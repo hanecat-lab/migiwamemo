@@ -624,13 +624,14 @@
         <label for="rainFreqRange">雨の降る頻度 <output id="rainFreqVal" for="rainFreqRange">ふつう</output></label>
         <input type="range" id="rainFreqRange" min="1" max="10" step="1" value="5" aria-label="雨の降る頻度" />
         <div class="rain-hint"><span>まばら</span><span>しとしと</span><span>どしゃ降り</span></div>
+        <p class="rain-hint" style="margin-top:4px;"><span>雨音も連動します</span><span id="rainSoundVal">雨音 約45%</span></p>
       </div>
       <div class="rain-control">
         <label for="showcaseSecRange">カードの入れ替わり <output id="showcaseSecVal" for="showcaseSecRange">5秒ごと</output></label>
         <input type="range" id="showcaseSecRange" min="3" max="20" step="1" value="5" aria-label="カードの入れ替わりの時間（秒）" />
         <div class="rain-hint"><span>3秒（速い）</span><span>20秒（ゆっくり）</span></div>
       </div>
-      <p class="rain-panel-note">スライダーはすぐに反映されます。設定はこの端末に保存され、次回の鑑賞でも使われます。</p>
+      <p class="rain-panel-note">頻度を上げるほど雨音も強くなります：滴り音の音量が大きくなるだけでなく、7以上では雨の「ざーっ」という音の層と、雨粒が水面を打つ雫音が重なって厚みが出ます。スライダーはすぐに反映され、設定はこの端末に保存されます。</p>
     </div>
 
     <div class="today-notice" id="todayNotice" hidden role="status" aria-label="今日の一枚の知らせ">
@@ -788,6 +789,7 @@ amb: "assets/soul_serenity_sounds-water-noises-241049.mp3",
 rain: "assets/dragon-studio-water-dripping-364450.mp3"
 };
 var audioCtx = null, masterGain = null, rainGainNode = null, rainSourceNode = null, ambientGainNode = null, sampleGainNode = null;
+var rainPatterSourceNode = null, rainPatterGainNode = null, lastRainPlinkMs = 0;
 var dropBuf = null, splashBuf = null, ambBuf = null, rainBuf = null, soundLoadStarted = false;
 var ambientSourceNode = null, ambientFilterNode = null, ambientUsesRec = false, rainUsesRec = false;
 function loadSoundBuffers(){
@@ -875,14 +877,67 @@ return audioCtx;
 }
 function rainGainForFreq(){
 var f = state.rainFreq || 5;
-return 0.025 + f * 0.011;
+/* synth fallback: widened curve so 1→10 is clearly audible (was 0.036→0.135) */
+return 0.02 + f * 0.018 + f * f * 0.0015;
 }
 function rainRecGainForFreq(){
 var f = state.rainFreq || 5;
-return 0.2 + f * 0.05;
+/* dripping recording: steeper, slightly curved gain.
+   1:0.18  5:0.46  8:0.71  10:0.92 — about 5x louder at the top than the bottom,
+   so pushing the frequency slider is heard, not just seen. */
+return 0.12 + f * 0.055 + f * f * 0.0025;
+}
+function rainPatterGainForFreq(){
+var f = state.rainFreq || 5;
+/* the "sha-" rain layer: silent in light rain, then grows quadratically.
+   A single dripping loop cannot sound like heavy rain on its own —
+   heavy rain needs this broad patter underneath it. */
+if(f <= 3) return 0;
+var t = (f - 3) / 7;
+return t * t * 0.42;
+}
+function rainSoundPercent(){
+var f = state.rainFreq || 5;
+/* what the panel shows: overall perceived rain-sound strength 0–100% */
+return Math.round(Math.min(1, rainRecGainForFreq() / 0.92) * 100);
+}
+function ensureRainPatter(){
+if(!audioCtx || rainPatterSourceNode) return;
+try{
+rainPatterSourceNode = audioCtx.createBufferSource();
+rainPatterSourceNode.buffer = makeNoiseBuffer(audioCtx); rainPatterSourceNode.loop = true;
+rainPatterSourceNode.playbackRate.value = 0.85;
+var bp = audioCtx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 1800; bp.Q.value = 0.45;
+var lp = audioCtx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 3400;
+rainPatterGainNode = audioCtx.createGain(); rainPatterGainNode.gain.value = 0;
+rainPatterSourceNode.connect(bp); bp.connect(lp); lp.connect(rainPatterGainNode); rainPatterGainNode.connect(masterGain);
+rainPatterSourceNode.start();
+rainPatterGainNode.gain.setTargetAtTime(rainPatterGainForFreq(), audioCtx.currentTime, 0.5);
+}catch(e){ rainPatterSourceNode = null; rainPatterGainNode = null; }
+}
+function stopRainPatter(){
+if(!audioCtx || !rainPatterGainNode) return;
+try{
+rainPatterGainNode.gain.setTargetAtTime(0, audioCtx.currentTime, 0.3);
+var src = rainPatterSourceNode; rainPatterSourceNode = null; rainPatterGainNode = null;
+setTimeout(function(){ try{ if(src) src.stop(); }catch(e){} }, 900);
+}catch(e){}
+}
+function maybePlayRainPlink(){
+/* one soft plink for some of the visible raindrops: the denser the rain,
+   the more often a drop is heard, and a little louder — this is what
+   makes frequency read as "more rain" rather than "same loop, louder" */
+if(!state.soundOn || !audioCtx || !dropBuf || !raining) return;
+var f = state.rainFreq || 5;
+var nowMs = performance.now();
+var minGap = 950 - f * 78; /* 1:872ms … 5:560ms … 10:170ms between plinks */
+if(nowMs - lastRainPlinkMs < minGap + Math.random() * 220) return;
+lastRainPlinkMs = nowMs;
+try{ playBuffer(dropBuf, masterGain, 0.07 + f * 0.021, 0.88 + Math.random() * 0.34); }catch(e){}
 }
 function startRainAudio(){
 if(!audioCtx || !state.soundOn) return;
+ensureRainPatter();
 if(rainSourceNode){ rainGainNode.gain.setTargetAtTime(rainUsesRec? rainRecGainForFreq(): rainGainForFreq(), audioCtx.currentTime, 0.4); return; }
 if(rainBuf || ambBuf){
 try{
@@ -909,6 +964,7 @@ rainGainNode.gain.setTargetAtTime(rainGainForFreq(), audioCtx.currentTime, 0.5);
 }catch(e){}
 }
 function stopRainAudio(){
+stopRainPatter();
 if(!audioCtx || !rainGainNode) return;
 try{
 rainGainNode.gain.setTargetAtTime(0, audioCtx.currentTime, 0.3);
@@ -919,6 +975,11 @@ setTimeout(function(){ try{ if(src) src.stop(); }catch(e){} }, 900);
 function updateRainAudio(){
 if(audioCtx && rainGainNode && rainSourceNode){
 rainGainNode.gain.setTargetAtTime(rainUsesRec? rainRecGainForFreq(): rainGainForFreq(), audioCtx.currentTime, 0.25);
+}
+if(audioCtx && rainPatterGainNode && rainPatterSourceNode){
+rainPatterGainNode.gain.setTargetAtTime(rainPatterGainForFreq(), audioCtx.currentTime, 0.25);
+} else if(audioCtx && rainSourceNode){
+ensureRainPatter();
 }
 }
 function playDropSound(big){
@@ -1376,6 +1437,7 @@ rainTimer = Math.max(1, base + Math.random() * base * 0.7);
 var strength = 42 + (state.rainFreq || 5) * 5;
 var radius = 13 + (state.rainFreq || 5) * 0.7;
 dropAt(Math.random()*W, Math.random()*H, radius, strength);
+maybePlayRainPlink();
 if((state.rainFreq || 5) >= 9 && Math.random() < 0.45){
 dropAt(Math.random()*W, Math.random()*H, radius, strength * 0.8);
 }
@@ -2196,6 +2258,8 @@ if(rainFreqRange) rainFreqRange.value = String(state.rainFreq);
 if(showcaseSecRange) showcaseSecRange.value = String(state.showcaseSec);
 if(rainFreqVal) rainFreqVal.textContent = rainFreqLabel(state.rainFreq) + "（" + state.rainFreq + "/10）";
 if(showcaseSecVal) showcaseSecVal.textContent = state.showcaseSec + "秒ごと";
+var rsv = document.getElementById("rainSoundVal");
+if(rsv) rsv.textContent = "雨音 約" + rainSoundPercent() + "%" + (state.rainFreq >= 7 ? "（ざーっという層あり）" : state.rainFreq >= 4 ? "" : "（滴りのみ）");
 }
 syncRainControls();
 var rainCollapseBtn = document.getElementById("rainCollapseBtn");
