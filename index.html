@@ -118,7 +118,7 @@
 
       /* ---------- water sound samples panel ---------- */
       .sound-panel{
-        position:fixed; top:calc(64px + env(safe-area-inset-top)); left:12px; z-index:31;
+        position:fixed; top:calc(var(--topbar-h, 64px) + 10px); left:12px; z-index:31;
         width:min(300px, calc(100vw - 24px));
         background:var(--panel); border:1px solid var(--panel-line);
         backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
@@ -148,12 +148,12 @@
       .sound-sample .ss-play{flex:none; font-size:11.5px; font-weight:700; color:var(--accent); white-space:nowrap;}
       .sound-sample.playing{border-color:var(--accent); box-shadow:0 0 0 2px rgba(46,139,154,.22);}
       @media (max-width:560px){
-        .sound-panel{top:calc(108px + env(safe-area-inset-top));}
+        .sound-panel{top:calc(var(--topbar-h, 120px) + 8px);}
       }
 
       /* ---------- rain showcase controls ---------- */
       .rain-panel{
-        position:fixed; top:calc(64px + env(safe-area-inset-top)); right:12px; z-index:31;
+        position:fixed; top:calc(var(--topbar-h, 64px) + 10px); right:12px; z-index:31;
         width:min(320px, calc(100vw - 24px));
         background:var(--panel); border:1px solid var(--panel-line);
         backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
@@ -189,7 +189,7 @@
       }
       .rain-panel-note{margin:10px 0 0; font-size:11px; line-height:1.6; color:var(--ink-soft);}
       @media (max-width:560px){
-        .rain-panel{top:calc(108px + env(safe-area-inset-top)); left:12px; right:12px; width:auto;}
+        .rain-panel{top:calc(var(--topbar-h, 120px) + 8px); left:12px; right:12px; width:auto;}
         .rain-panel.collapsed{left:auto; width:auto;}
       }
 
@@ -410,6 +410,21 @@
         padding:6px 8px; font-size:13px; min-height:36px;
         display:inline-flex; align-items:center; cursor:pointer;
       }
+      /* settings row under the shore list: the animation on/off switch.
+         The app setting wins over the device's reduce-motion setting. */
+      .drawer-settings{
+        border-top:1px solid var(--panel-line); margin-top:12px; padding-top:12px;
+        display:flex; align-items:center; justify-content:space-between; gap:12px;
+      }
+      .ds-label{font-size:13.5px; font-weight:700;}
+      .ds-note{font-size:10.5px; color:var(--ink-soft); margin-top:2px; line-height:1.55;}
+      .anim-toggle{
+        flex:none; border:1px solid var(--panel-line); border-radius:999px;
+        background:rgba(255,255,255,.55); color:var(--ink-soft);
+        padding:6px 16px; font-size:13px; font-weight:700; min-height:36px; min-width:78px;
+      }
+      html[data-theme="evening"] .anim-toggle, html[data-theme="night"] .anim-toggle{background:rgba(255,255,255,.88); color:#22343c;}
+      .anim-toggle[aria-pressed="true"]{color:var(--accent); border-color:var(--accent); background:rgba(255,255,255,.8);}
 
       /* ---------- detail sheet ---------- */
       .sheet-backdrop{
@@ -483,10 +498,10 @@
         border-bottom-color:rgba(198,158,78,.55);
         color:#3d3016;
         background:
-          linear-gradient(158deg, rgba(255,255,255,.66) 0%, rgba(252,240,200,.42) 38%, rgba(238,205,130,.38) 78%, rgba(203,163,80,.42) 100%),
-          rgba(250,238,196,.55);
-        backdrop-filter:blur(4px) saturate(1.3) brightness(1.05);
-        -webkit-backdrop-filter:blur(4px) saturate(1.3) brightness(1.05);
+          linear-gradient(158deg, rgba(255,255,255,.66) 0%, rgba(252,240,200,.55) 38%, rgba(238,205,130,.5) 78%, rgba(203,163,80,.42) 100%),
+          rgba(250,238,196,.68);
+        backdrop-filter:blur(10px) saturate(1.25) brightness(1.05);
+        -webkit-backdrop-filter:blur(10px) saturate(1.25) brightness(1.05);
         box-shadow:0 0 0 3px rgba(216,178,95,.48), 0 0 0 4px rgba(255,250,225,.34), 0 0 14px 4px rgba(198,158,70,.26), inset 0 1px 1px rgba(255,255,255,.95), inset 0 -9px 14px rgba(160,120,45,.26), inset 7px 0 14px rgba(255,255,255,.22), inset -7px 0 14px rgba(160,120,45,.14);
         animation:todayRise 1.3s cubic-bezier(.22,.8,.3,1) both;
       }
@@ -546,13 +561,29 @@
         .memo[data-type="quote"] .memo-text{font-size:14px;}
         .memo-card{padding:9px 11px 8px;}
         .composer{padding:10px 12px;}
-        .topbar{flex-wrap:wrap;}
       }
-      @media (prefers-reduced-motion: reduce){
-        .memo.emerging .memo-card, .sheet, .today-card{animation-duration:.01s;}
-        .drawer{transition:none;}
-        .topbar .seg button, .top-actions .pill-btn, button.fuwo{animation:none !important;}
+      @media (max-width:640px){
+        /* phone: the top cluster becomes compact stacked rows (time-of-day,
+           then the actions) instead of three loose wrapped ones, and the
+           floating words keep clear of it via the measured --topbar-h band */
+        .topbar{flex-direction:column; align-items:stretch; gap:1px; padding:calc(8px + env(safe-area-inset-top)) 10px 0;}
+        .seg{gap:1px; padding:0;}
+        .seg button{font-size:12.5px; padding:4px 7px; min-height:32px;}
+        .top-actions{justify-content:flex-start; gap:1px 2px;}
+        .pill-btn{font-size:12.5px; padding:4px 7px; min-height:32px; gap:5px;}
+        .pill-btn svg{width:13px; height:13px;}
       }
+      /* animation on/off is decided in JS and published as html.reduce-motion:
+         the in-app setting (under 汀リスト) wins over the device's
+         prefers-reduced-motion, so these rules key off the class, not the
+         media query */
+      html.reduce-motion .memo.emerging .memo-card,
+      html.reduce-motion .sheet,
+      html.reduce-motion .today-card{animation-duration:.01s;}
+      html.reduce-motion .drawer{transition:none;}
+      html.reduce-motion .topbar .seg button,
+      html.reduce-motion .top-actions .pill-btn,
+      html.reduce-motion button.fuwo{animation:none !important;}
     </style>
   </head>
   <body>
@@ -692,6 +723,13 @@
         <button type="button" data-filter="pinned" aria-pressed="false">固定のみ</button>
       </div>
       <div class="shore-list" id="shoreList"></div>
+      <div class="drawer-settings">
+        <div>
+          <div class="ds-label">アニメーション</div>
+          <div class="ds-note">ボタンの揺れや言葉の浮き上がりなど。端末の「視差効果を減らす」設定より優先されます</div>
+        </div>
+        <button type="button" class="anim-toggle" id="animToggle" aria-pressed="true">オン</button>
+      </div>
       <div class="drawer-foot">
         <button type="button" id="exportJsonBtn">JSONで書き出す</button>
         <button type="button" id="exportTxtBtn">テキストで書き出す</button>
@@ -719,7 +757,9 @@
 (function(){
 "use strict";
 var STORE_KEY = "migiwamemo.v1";
-var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+var motionQuery = window.matchMedia? window.matchMedia("(prefers-reduced-motion: reduce)"): null;
+function osReduceMotion(){ return motionQuery? !!motionQuery.matches: false; }
+var reduceMotion = osReduceMotion();
 
 /* ---------------- state ---------------- */
 function uid(){ return "m" + Date.now().toString(36) + Math.random().toString(36).slice(2,7);}
@@ -741,7 +781,7 @@ try{
 var raw = localStorage.getItem(STORE_KEY);
 if(raw){ var p = JSON.parse(raw); if(p && Array.isArray(p.memos)){ state = p; return;}}
 }catch(e){}
-state = { memos: starterMemos(), theme: "day", initialized: true, rainFreq: 5, showcaseSec: 5, themeMode: "auto", soundOn: false, tagVortex: true};
+state = { memos: starterMemos(), theme: "day", initialized: true, rainFreq: 5, showcaseSec: 5, themeMode: "auto", soundOn: false, tagVortex: true, anim: null};
 save();
 }
 load();
@@ -754,6 +794,30 @@ state.rainFreq = Math.min(10, Math.max(1, Math.round(state.rainFreq)));
 if(typeof state.showcaseSec !== "number" || isNaN(state.showcaseSec)) state.showcaseSec = 5;
 state.showcaseSec = Math.min(20, Math.max(3, Math.round(state.showcaseSec)));
 if(typeof state.rainPanelCollapsed !== "boolean") state.rainPanelCollapsed = false;
+if(state.anim !== "on" && state.anim !== "off") state.anim = null;
+/* animation setting: state.anim is "on" | "off" | null (null = follow the
+   device). The toggle under 汀リスト sets it explicitly, and from then on
+   it wins over the device's prefers-reduced-motion — so on a phone the
+   bobbing and press animations can run even when the OS asks to reduce
+   motion. reduceMotion (used all over the render loop) is re-derived here,
+   and the html.reduce-motion class carries the same decision into CSS. */
+function effectiveReduceMotion(){
+return state.anim === "off" || (state.anim !== "on" && osReduceMotion());
+}
+function applyAnimSetting(){
+reduceMotion = effectiveReduceMotion();
+document.documentElement.classList.toggle("reduce-motion", reduceMotion);
+var ab = document.getElementById("animToggle");
+if(ab){
+var on = !reduceMotion;
+ab.setAttribute("aria-pressed", on? "true": "false");
+ab.textContent = on? "オン": "オフ";
+}
+}
+applyAnimSetting();
+if(motionQuery && motionQuery.addEventListener){
+motionQuery.addEventListener("change", function(){ if(!state.anim) applyAnimSetting(); });
+}
 
 /* ---------------- dom ---------------- */
 var canvas = document.getElementById("water");
@@ -765,6 +829,21 @@ var toastTimer = null;
 function toast(msg){
 toastEl.textContent = msg; toastEl.classList.add("show");
 clearTimeout(toastTimer); toastTimer = setTimeout(function(){ toastEl.classList.remove("show");}, 2600);
+}
+/* the top button cluster is the one fixed thing the floating words must
+   never slide under: measure its real height (it wraps taller on phones)
+   and keep a clear band below it. --topbar-h also parks the side panels
+   just under the cluster at any width. */
+var topbarEl = document.querySelector(".topbar");
+var topbarH = 0;
+function measureTopbar(){
+if(!topbarEl) return;
+topbarH = topbarEl.offsetHeight || 0;
+document.documentElement.style.setProperty("--topbar-h", topbarH + "px");
+}
+function topMinFy(){
+var need = (topbarH + 16) / Math.max(H || 800, 1);
+return Math.min(0.34, Math.max(0.10, need));
 }
 
 /* ---------------- water sound (real recordings, separate MP3 files) ----------------
@@ -1231,6 +1310,7 @@ DPR = Math.min(window.devicePixelRatio || 1, 2);
 W = window.innerWidth; H = window.innerHeight;
 canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
 ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+measureTopbar();
 if(typeof hCur !== "undefined" && hCur) initField();
 }
 window.addEventListener("resize", resize); resize();
@@ -1473,9 +1553,11 @@ function renderMemos(emergeAll, submergeId){
 computeTodayPick();
 layer.innerHTML = ""; memoEls = {};
 if(emergeAll && W < 640){
-/* narrow screens: lay words out in a loose 2-column shoal so nothing covers another */
+/* narrow screens: lay words out in a loose 2-column shoal so nothing covers another,
+   starting below the measured button cluster */
 var byAge = state.memos.slice().sort(function(a,b){ return a.createdAt - b.createdAt; });
-var rowFy = [0.17, 0.38, 0.58];
+var baseFy = Math.max(0.17, topMinFy() + 0.02);
+var rowFy = [baseFy, Math.min(0.58, baseFy + 0.21), Math.min(0.62, baseFy + 0.41)];
 byAge.forEach(function(m, i){
 m.fx = (i % 2 === 0) ? 0.03 : 0.525;
 m.fy = rowFy[Math.floor(i / 2) % rowFy.length];
@@ -1483,6 +1565,7 @@ m.fy = rowFy[Math.floor(i / 2) % rowFy.length];
 }
 var sorted = state.memos.slice().sort(function(a,b){ return a.fx - b.fx;});
 sorted.forEach(function(m, idx){
+if(m.fy < topMinFy()) m.fy = topMinFy(); /* no word starts under the top buttons */
 var outer = document.createElement("div");
 outer.className = "memo" + (m.pinned? " pinned": "") + (isSunk(m)? " sunk": "")
 + (m.id === todayPickId? " today-pick": "") + (anniversaryIds[m.id]? " anniversary": "");
@@ -1539,6 +1622,7 @@ return window.innerWidth < 640 ? 0.46 : 0.30;
 }
 /* keep floating words readable: nudge overlapping cards apart (pinned ones stay) */
 function resolveOverlaps(){
+var minFyR = topMinFy();
 var items = state.memos.map(function(m){
 var rec = memoEls[m.id]; if(!rec) return null;
 /* refresh the cached size here (a few times a minute at most) so the
@@ -1566,8 +1650,8 @@ var lower = by >= ay ? B : A, upper = by >= ay ? A : B;
 var maxFyFor = function(it){ return Math.max(0.12, Math.min(0.62, 1 - it.h / Math.max(H,1) - bottomReserve())); };
 if(!lower.m.pinned && lower.m.fy + shift <= maxFyFor(lower) + 0.001){
 lower.m.fy = Math.min(maxFyFor(lower), lower.m.fy + shift);
-} else if(!upper.m.pinned && upper.m.fy - shift >= 0.10){
-upper.m.fy = Math.max(0.10, upper.m.fy - shift);
+} else if(!upper.m.pinned && upper.m.fy - shift >= minFyR){
+upper.m.fy = Math.max(minFyR, upper.m.fy - shift);
 } else {
 /* no vertical room: slide sideways instead */
 var mover = !B.m.pinned ? B : (!A.m.pinned ? A : null);
@@ -1624,6 +1708,7 @@ rec.outer.style.transform = "translate3d(" + (rec.dx - 6).toFixed(1) + "px," + r
 });
 return;
 }
+var minFyNow = topMinFy();
 /* tag vortex: centroids of each shared-tag group (2+ cards), so the
    drift loop can pull same-tag words gently toward each other and
    slightly around the group centre — a slow whirl, not a clump */
@@ -1706,7 +1791,7 @@ var maxFy = Math.min(0.62, Math.max(0.2, 1 - h / Math.max(H,1) - bottomReserve()
    follows it around, so the card makes a soft U-turn, not a bounce */
 if(m.fx < 0.02){ m.fx = 0.02; rec.vx = Math.abs(rec.vx);}
 if(m.fx > maxFx){ m.fx = maxFx; rec.vx = -Math.abs(rec.vx);}
-if(m.fy < 0.10){ m.fy = 0.10; rec.vy = Math.abs(rec.vy);}
+if(m.fy < minFyNow){ m.fy = minFyNow; rec.vy = Math.abs(rec.vy);}
 if(m.fy > maxFy){ m.fy = maxFy; rec.vy = -Math.abs(rec.vy);}
 rec.tx = m.fx * W; rec.ty = m.fy * H;
 } else {
@@ -1739,7 +1824,8 @@ function shuffleMemos(){
 state.memos.forEach(function(m){
 if(m.pinned) return;
 m.fx = 0.06 + Math.random() * 0.6;
-m.fy = 0.12 + Math.random() * 0.48;
+var sfyMin = topMinFy() + 0.02;
+m.fy = sfyMin + Math.random() * Math.max(0.08, 0.60 - sfyMin);
 });
 save();
 state.memos.forEach(function(m, i){
@@ -1762,7 +1848,7 @@ if(!pool.length) return;
 pool.sort(function(a,b){ return (a.surfacedAt||0) - (b.surfacedAt||0);});
 var pick = pool[Math.floor(Math.random() * Math.min(3, pool.length))];
 pick.surfacedAt = Date.now();
-pick.fy = Math.max(0.12, pick.fy - 0.06);
+pick.fy = Math.max(topMinFy() + 0.02, pick.fy - 0.06);
 save();
 var rec = memoEls[pick.id];
 if(rec){ rec.outer.classList.remove("sunk");}
@@ -1999,7 +2085,7 @@ clearComposer(); closeComposer(); return;
 }
 /* tag vortex: a new word with a tag that already floats here
    surfaces near its tag-mates instead of at a random spot */
-var spawnFx = 0.12 + Math.random() * 0.5, spawnFy = 0.16 + Math.random() * 0.36;
+var spawnFx = 0.12 + Math.random() * 0.5, spawnFy = Math.max(topMinFy() + 0.02, 0.16 + Math.random() * 0.36);
 var newTag = composerType === "memory"? inputTag.value.trim(): "";
 if(newTag && state.tagVortex){
 var mates = state.memos.filter(function(x){ return (x.tag || "").trim() === newTag; });
@@ -2007,7 +2093,7 @@ if(mates.length){
 var msx = 0, msy = 0;
 mates.forEach(function(x){ msx += x.fx; msy += x.fy; });
 spawnFx = Math.min(0.82, Math.max(0.04, msx / mates.length + (Math.random() - 0.5) * 0.1));
-spawnFy = Math.min(0.55, Math.max(0.12, msy / mates.length + (Math.random() - 0.5) * 0.08));
+spawnFy = Math.max(topMinFy() + 0.02, Math.min(0.55, Math.max(0.12, msy / mates.length + (Math.random() - 0.5) * 0.08)));
 }
 }
 var m = {
@@ -2100,6 +2186,16 @@ drawerHideTimer = setTimeout(function(){ drawer.hidden = true; }, 360);
 document.getElementById("listBtn").addEventListener("click", openDrawer);
 document.getElementById("drawerClose").addEventListener("click", closeDrawer);
 drawerBackdrop.addEventListener("click", closeDrawer);
+/* animation on/off, under the shore list: an explicit choice here is
+   saved on the device and overrides its reduce-motion setting */
+var animToggle = document.getElementById("animToggle");
+if(animToggle){
+animToggle.addEventListener("click", function(){
+state.anim = reduceMotion? "on": "off";
+save(); applyAnimSetting();
+toast(reduceMotion? "アニメーションをオフにしました": "アニメーションをオンにしました");
+});
+}
 searchInput.addEventListener("input", renderList);
 Array.prototype.forEach.call(document.querySelectorAll("[data-filter]"), function(btn){
 btn.addEventListener("click", function(){
@@ -2537,11 +2633,16 @@ if(anniversaryIds[mm.id]){ mm.surfacedAt = Date.now(); changed = true; }
 });
 m.surfacedAt = Date.now(); changed = true;
 if(changed) save();
+var pickMinFy = Math.max(0.19, topMinFy() + 0.02);
 if(!m.pinned){
 var rec0 = memoEls[m.id];
 var maxFx0 = rec0? Math.max(0.05, 1 - (rec0.w || 180) / Math.max(W, 1) - 0.015): 0.6;
 m.fx = Math.min(maxFx0, Math.max(0.04, W < 640? 0.24: 0.33));
-m.fy = 0.19;
+m.fy = pickMinFy;
+positionMemo(m);
+} else if(m.fy < pickMinFy){
+/* even a pinned pick must not hide under the top button cluster */
+m.fy = pickMinFy;
 positionMemo(m);
 }
 Object.keys(memoEls).forEach(function(id){
@@ -2565,6 +2666,10 @@ setTimeout(function(){ if(!showcaseActive) featureTodayPick(); }, reduceMotion? 
 [350, 1000, 1700].forEach(function(ms, i){
 setTimeout(function(){ dropAt(W * (0.25 + 0.25 * i), H * (0.3 + 0.15 * i), 34, 120);}, ms);
 });
+/* webfonts can change the button cluster's height once they arrive:
+   re-measure so the clear band and the panels stay in step */
+measureTopbar();
+if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ measureTopbar(); });
 })();
 </script>
 </body>
