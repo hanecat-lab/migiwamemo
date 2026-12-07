@@ -81,8 +81,66 @@
         pointer-events:none;
       }
       .topbar > *{pointer-events:auto;}
-      /* buttons on the water: no solid plate — just the name resting on the
-         surface, readable through a soft halo, drifting with a gentle bob */
+      /* 時間 / 季節 selectors: two translucent water-slab triggers on the
+         left. Each opens a small translucent menu to pick from, instead
+         of a row of always-visible options. The slab material matches
+         the rain panel / drawer (light film on top, deeper water below,
+         blur) so the words sit on dark ink and stay readable in every
+         theme, including evening and night. */
+      .top-selectors{display:flex; gap:8px; flex-wrap:wrap;}
+      .selector-group{position:relative;}
+      .selector-btn{
+        border:1px solid rgba(255,255,255,.68);
+        border-bottom-color:rgba(120,190,210,.5);
+        background:linear-gradient(158deg, rgba(255,255,255,.60) 0%, rgba(214,242,248,.36) 38%, rgba(126,196,220,.34) 78%, rgba(84,160,192,.40) 100%);
+        backdrop-filter:blur(7px) saturate(1.35) brightness(1.05);
+        -webkit-backdrop-filter:blur(7px) saturate(1.35) brightness(1.05);
+        box-shadow:0 0 0 2px rgba(110,180,208,.28), 0 4px 14px rgba(10,50,75,.16), inset 0 1px 1px rgba(255,255,255,.85), inset 0 -6px 10px rgba(35,105,135,.18);
+        color:#1e323c;
+        border-radius:999px;
+        padding:6px 12px 6px 13px; min-height:38px;
+        display:inline-flex; align-items:center; gap:7px;
+        font-size:13.5px; letter-spacing:.04em; cursor:pointer;
+      }
+      .selector-btn .selector-label{font-weight:700;}
+      .selector-btn .selector-value{font-weight:700; color:#17707f;}
+      .selector-btn svg{width:12px; height:12px; flex:none; color:#17707f; transition:transform .22s ease;}
+      .selector-btn[aria-expanded="true"] svg{transform:rotate(180deg);}
+      .selector-btn[aria-expanded="true"]{border-color:rgba(23,112,127,.55);}
+      .selector-menu{
+        position:absolute; top:calc(100% + 7px); left:0; z-index:35;
+        min-width:168px; padding:7px;
+        background:linear-gradient(158deg, rgba(255,255,255,.66) 0%, rgba(214,242,248,.42) 38%, rgba(126,196,220,.40) 78%, rgba(84,160,192,.46) 100%);
+        border:1px solid rgba(255,255,255,.72);
+        border-bottom-color:rgba(120,190,210,.55);
+        color:#1e323c;
+        backdrop-filter:blur(9px) saturate(1.4) brightness(1.06);
+        -webkit-backdrop-filter:blur(9px) saturate(1.4) brightness(1.06);
+        border-radius:14px; box-shadow:var(--shadow);
+        display:flex; flex-direction:column; gap:2px;
+        overflow:hidden;
+      }
+      .selector-menu::before{
+        content:""; position:absolute; left:0; right:0; top:0; height:52%;
+        background:linear-gradient(168deg, rgba(255,255,255,.5) 0%, rgba(255,255,255,.12) 52%, rgba(255,255,255,0) 100%);
+        pointer-events:none;
+      }
+      .selector-menu[hidden]{display:none !important;}
+      .selector-menu button{
+        position:relative; z-index:1;
+        border:0; border-radius:9px; background:rgba(255,255,255,.38);
+        color:#243b46; text-align:left;
+        padding:7px 11px; min-height:38px; font-size:13.5px; font-weight:500; letter-spacing:.05em; cursor:pointer;
+        display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%;
+      }
+      .selector-menu button:hover{background:rgba(255,255,255,.62);}
+      .selector-menu button[aria-pressed="true"]{
+        background:rgba(255,255,255,.82); color:#17707f; font-weight:700;
+      }
+      .selector-menu button[aria-pressed="true"]::after{
+        content:""; width:7px; height:7px; border-radius:50%; background:#17707f; flex:none;
+      }
+      /* legacy row kept for any stray references — no longer rendered */
       .seg{display:flex; gap:4px; padding:2px 0;}
       .seg button{
         border:0; background:transparent; color:var(--ink-soft);
@@ -734,9 +792,12 @@
         /* phone: the top cluster becomes compact stacked rows (time-of-day,
            then the actions) instead of three loose wrapped ones, and the
            floating words keep clear of it via the measured --topbar-h band */
-        .topbar{flex-direction:column; align-items:stretch; gap:1px; padding:calc(8px + env(safe-area-inset-top)) 10px 0;}
+        .topbar{flex-direction:column; align-items:stretch; gap:6px; padding:calc(8px + env(safe-area-inset-top)) 10px 0;}
         .seg{gap:1px; padding:0;}
         .seg button{font-size:12.5px; padding:4px 7px; min-height:32px;}
+        .top-selectors{gap:6px;}
+        .selector-btn{font-size:12.5px; padding:5px 10px 5px 11px; min-height:34px;}
+        .selector-menu{min-width:150px;}
         .top-actions{justify-content:flex-start; gap:1px 2px;}
         .pill-btn{font-size:12.5px; padding:4px 7px; min-height:32px; gap:5px;}
         .pill-btn svg{width:13px; height:13px;}
@@ -759,12 +820,33 @@
     <div id="floatLayer" aria-label="水面に浮かぶメモ"></div>
 
     <div class="topbar">
-      <div class="seg" role="group" aria-label="時間帯">
-        <button type="button" data-theme-btn="auto" aria-pressed="true">自動</button>
-        <button type="button" data-theme-btn="morning" aria-pressed="false">朝</button>
-        <button type="button" data-theme-btn="day" aria-pressed="true">昼</button>
-        <button type="button" data-theme-btn="evening" aria-pressed="false">夕</button>
-        <button type="button" data-theme-btn="night" aria-pressed="false">夜</button>
+      <div class="top-selectors">
+        <div class="selector-group">
+          <button type="button" class="selector-btn" id="timeMenuBtn" aria-haspopup="true" aria-expanded="false" aria-controls="timeMenu">
+            <span class="selector-label">時間</span><span class="selector-value" id="timeMenuValue">自動</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="selector-menu" id="timeMenu" hidden role="group" aria-label="時間の選択">
+            <button type="button" data-theme-btn="auto" aria-pressed="true">自動</button>
+            <button type="button" data-theme-btn="morning" aria-pressed="false">朝</button>
+            <button type="button" data-theme-btn="day" aria-pressed="false">昼</button>
+            <button type="button" data-theme-btn="evening" aria-pressed="false">夕</button>
+            <button type="button" data-theme-btn="night" aria-pressed="false">夜</button>
+          </div>
+        </div>
+        <div class="selector-group">
+          <button type="button" class="selector-btn" id="seasonMenuBtn" aria-haspopup="true" aria-expanded="false" aria-controls="seasonMenu">
+            <span class="selector-label">季節</span><span class="selector-value" id="seasonMenuValue">冬</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="selector-menu" id="seasonMenu" hidden role="group" aria-label="季節の選択">
+            <button type="button" data-season-btn="auto" aria-pressed="true">自動</button>
+            <button type="button" data-season-btn="spring" aria-pressed="false">春</button>
+            <button type="button" data-season-btn="summer" aria-pressed="false">夏</button>
+            <button type="button" data-season-btn="autumn" aria-pressed="false">秋</button>
+            <button type="button" data-season-btn="winter" aria-pressed="false">冬</button>
+          </div>
+        </div>
       </div>
       <div class="top-actions">
         <button type="button" class="pill-btn pill-accent" id="composeBtn" aria-expanded="false" aria-controls="composer">
@@ -790,10 +872,6 @@
         <button type="button" class="pill-btn" id="vortexBtn" aria-pressed="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M17 3v4h-4"/></svg>
           タグの渦
-        </button>
-        <button type="button" class="pill-btn" id="seasonBtn" aria-label="季節を切り替える（汀リストが開きます）">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-7"/><path d="M12 15C12 10 9 6.5 4 6c0 5 3 8.5 8 9z"/><path d="M12 11c0-4 2.5-7 7-7.5C19 8.5 16.5 11.5 12 11z"/></svg>
-          <span id="seasonBtnLabel">季節：冬</span>
         </button>
         <button type="button" class="pill-btn" id="listBtn">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
@@ -929,8 +1007,8 @@
         <div class="help-body" id="helpBody" hidden>
           <p>水面をなでると波紋が広がって近くの言葉を押し流し、沈んでいた記憶も浮かび上がります</p>
           <p>大波は「大波」ボタンかダブルクリックのときだけ来ます（自動では来ません）</p>
-          <p>同じタグの言葉は「タグの渦」で近くに寄り合い、テーマは「自動」で時刻に合わせて変わります</p>
-          <p>季節は日付で自動で変わります：春は桜の花びらが舞い、夏は花火が水面に映り、秋は紅葉が漂います。上の「季節」から手動でも切り替えられます</p>
+          <p>同じタグの言葉は「タグの渦」で近くに寄り合い、時間は左上の「時間」ボタンから選べます（「自動」では時刻に合わせて変わります）</p>
+          <p>季節は日付で自動で変わります：春は桜の花びらが舞い、夏は花火が水面に映り、秋は紅葉が漂います。左上の「季節」ボタンから手動でも切り替えられます</p>
         </div>
       </div>
       <div class="drawer-foot">
@@ -1602,10 +1680,10 @@ moonGlints.push({ v: Math.pow(moonRand(), 0.75), u: moonRand() * 2 - 1, rx: 7 + 
    pinned by hand from the 季節 control under 汀リスト, so spring,
    summer and autumn can be checked on a winter's day too.
    spring: cherry petals dance down, land, and drift a while.
-   summer: fireworks lie on the water as still rings of light —
-           glints seated on concentric circles that do not move
-           until a real wave (a tap ripple, a stir) travels
-           through them and sways them, as the moon's road sways.
+   summer: fireworks burst on the water — dotted rays spread
+           from the centre in every direction and their heads
+           come to lie on an expanding circle; a tap ripple
+           passing through sways the dots as it passes.
    autumn: maple leaves ride the surface, bobbing and tilting
            with the actual waves under them.
    winter: the pond as it has always been (moon, rain, ripples). */
@@ -1648,29 +1726,30 @@ var season = effectiveSeason();
 if(season === "spring"){ var np = reduceMotion ? 12 : 26; for(var i = 0; i < np; i++) petals.push(spawnPetal(false)); }
 if(season === "autumn"){ var nm = reduceMotion ? 9 : 18; for(var j = 0; j < nm; j++){ var lf = spawnMaple(false); if(j % 3 !== 0){ lf.mode = "float"; lf.floatT = Math.random() * 14; } maples.push(lf); } }
 }
-/* a firework is a ring of light lying on the water: glints seated
-   on three concentric circles around a soft heart of glow. The
-   burst itself makes NO ripple and nothing in it drifts or
-   twinkles — it hangs perfectly still until a real wave travels
-   through it (see the summer branch of drawSeasonal). */
+/* a firework bursts from its centre: dotted rays shoot out in
+   every direction and, as they lengthen, their heads come to
+   lie on one expanding circle — the classic burst, lying on the
+   water. Each ray is a trail of dots (not a solid line); the head
+   dot is brightest, the trail behind it thins and fades. The
+   burst makes no ripple of its own, and once fully opened the
+   circle lingers a moment, swaying only where a real tap ripple
+   passes through it, then fades. */
 function launchFirework(){
-if(fwBursts.length >= 2) return;
-var cx = W * (0.18 + Math.random() * 0.64), cy = H * (0.18 + Math.random() * 0.36);
+if(fwBursts.length >= 3) return;
+var cx = W * (0.18 + Math.random() * 0.64), cy = H * (0.18 + Math.random() * 0.38);
 var col = FW_COLORS[Math.floor(Math.random() * FW_COLORS.length)];
-var glints = [];
-var rings = [[0.45, 9], [0.72, 14], [1.0, 20]];
-for(var ri = 0; ri < rings.length; ri++){
-var rf = rings[ri][0], n = rings[ri][1];
-for(var i = 0; i < n; i++){
-glints.push({
-a: (i / n) * Math.PI * 2 + ri * 0.35 + (Math.random() - 0.5) * 0.14,
-rf: rf + (Math.random() - 0.5) * 0.05,
-sz: 1.5 + Math.random() * 1.9 + rf * 0.8,
+var rays = [];
+var rayCount = 16;
+var baseA = Math.random() * Math.PI * 2;
+for(var i = 0; i < rayCount; i++){
+rays.push({
+a: baseA + (i / rayCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.06,
+len: 0.97 + Math.random() * 0.06,
+dots: 7,
 ox: 0, oy: 0
 });
 }
-}
-fwBursts.push({ x: cx, y: cy, col: col, R: 52 + Math.random() * 34, life: 0, ttl: 3.6 + Math.random() * 0.9, glints: glints });
+fwBursts.push({ x: cx, y: cy, col: col, R: 58 + Math.random() * 36, life: 0, ttl: 3.4 + Math.random() * 0.8, rays: rays });
 }
 var MAPLE_PTS = [[0,-11],[2,-5],[7,-8],[5.5,-3],[11,-3],[7,1],[10,5],[4.5,4],[6,9],[1.5,6],[0.8,11],[-0.8,11],[-1.5,6],[-6,9],[-4.5,4],[-10,5],[-7,1],[-11,-3],[-5.5,-3],[-7,-8],[-2,-5]];
 /* ---- petal & leaf textures, painted once into sprites ----
@@ -1854,82 +1933,77 @@ var t = (now - startTime) / 1000;
 if(season === "spring"){ if(!petals.length) resetSeasonParticles(); updateDrifters(petals, t, dt, true); return; }
 if(season === "autumn"){ if(!maples.length) resetSeasonParticles(); updateDrifters(maples, t, dt, false); return; }
 if(season === "summer"){
-/* fireworks as rings of light lying ON the water. A burst is
-   drawn perfectly still — a soft glow disc at the centre, two
-   faint continuous rings, and glints seated on three concentric
-   circles. Nothing in the burst moves on its own: no drift, no
-   twinkle, and the burst makes no ripple of its own. Every
-   glint and ring point reads the live height field where it
-   sits, and only a real wave travelling through — a tap ripple,
-   a stir — pushes it sideways (low-passed, so it trails the
-   wave like the moon-road ellipses), stretches it along its
-   tangent and makes it flare. On calm water the ring hangs
-   motionless; when your ripple reaches it, the light sways. */
-var nightBoost = (state.theme === "night" || state.theme === "evening") ? 1 : 0.62;
+/* fireworks: dotted rays bursting from the centre in every
+   direction. Each burst starts as a bright point, then 16 rays
+   — each a trail of 7 dots, never a solid line — shoot outward
+   fast at first and ease as they go (ease-out over ~0.9s). The
+   heads of the rays land on one expanding radius, so as the
+   dotted lines lengthen they trace out a growing circle, which
+   is clearest at full expansion. After opening, the circle
+   hangs a moment and fades. A real tap ripple passing through
+   still sways the dots (sampled height offsets each dot,
+   scaled by its distance along the ray), so the burst sits IN
+   the water rather than printed on top of it. */
+var nightBoost = (state.theme === "night" || state.theme === "evening") ? 1 : 0.68;
 fwTimer -= dt;
-if(fwTimer <= 0){ launchFirework(); fwTimer = (reduceMotion ? 6.5 : 3.8) + Math.random() * 2.8; }
+if(fwTimer <= 0){ launchFirework(); fwTimer = (reduceMotion ? 6.5 : 3.6) + Math.random() * 2.6; }
 ctx.save();
 ctx.globalCompositeOperation = "lighter";
 for(var bi2 = fwBursts.length - 1; bi2 >= 0; bi2--){
 var fb = fwBursts[bi2]; fb.life += dt;
 if(fb.life >= fb.ttl){ fwBursts.splice(bi2, 1); continue; }
 var lt2 = fb.life / fb.ttl;
-var env = Math.min(1, fb.life / 0.22) * (lt2 > 0.55 ? Math.max(0, 1 - (lt2 - 0.55) / 0.45) : 1) * nightBoost;
-var grow = 0.55 + 0.45 * (1 - Math.pow(1 - Math.min(1, fb.life / 0.85), 3));
-var fR = fb.R * grow;
+var fadeIn = Math.min(1, fb.life / 0.12);
+var fadeOut = lt2 > 0.62 ? Math.max(0, 1 - (lt2 - 0.62) / 0.38) : 1;
+var env = fadeIn * fadeOut * nightBoost;
+if(env <= 0.01) continue;
+var expandT = reduceMotion ? 1 : Math.min(1, fb.life / 0.92);
+var easeOut = 1 - Math.pow(1 - expandT, 3);
+var fR = Math.max(2, fb.R * easeOut);
 var fcol = fb.col[0] + "," + fb.col[1] + "," + fb.col[2];
-/* the still heart of light at the centre */
-var cg = ctx.createRadialGradient(fb.x, fb.y, 1, fb.x, fb.y, fR * 1.02);
-cg.addColorStop(0, "rgba(" + fcol + "," + (0.13 * env).toFixed(3) + ")");
-cg.addColorStop(0.65, "rgba(" + fcol + "," + (0.055 * env).toFixed(3) + ")");
+/* soft heart of light at the centre, strongest while bursting */
+var cgR = Math.max(10, fR * 0.55);
+var cg = ctx.createRadialGradient(fb.x, fb.y, 1, fb.x, fb.y, cgR);
+cg.addColorStop(0, "rgba(" + fcol + "," + (0.20 * env * (1 - expandT * 0.45)).toFixed(3) + ")");
 cg.addColorStop(1, "rgba(" + fcol + ",0)");
 ctx.fillStyle = cg;
-ctx.beginPath(); ctx.arc(fb.x, fb.y, fR * 1.02, 0, Math.PI * 2); ctx.fill();
-/* two continuous rings: each point's radius is breathed on by
-   whatever wave is passing under it — a perfect circle while
-   the water is calm */
-var ringFs = [0.7, 1.0];
-for(var rfi = 0; rfi < ringFs.length; rfi++){
-var rr0 = fR * ringFs[rfi];
-ctx.beginPath();
-for(var pi2 = 0; pi2 <= 72; pi2++){
-var pa = (pi2 / 72) * Math.PI * 2;
-var px2 = fb.x + Math.cos(pa) * rr0, py2 = fb.y + Math.sin(pa) * rr0;
-var prr = rr0 + sampleHSmooth(px2, py2) * 0.045;
-var qx = fb.x + Math.cos(pa) * prr, qy = fb.y + Math.sin(pa) * prr;
-if(pi2 === 0) ctx.moveTo(qx, qy); else ctx.lineTo(qx, qy);
-}
-ctx.strokeStyle = "rgba(" + fcol + "," + ((rfi === 1 ? 0.13 : 0.09) * env).toFixed(3) + ")";
-ctx.lineWidth = 2;
-ctx.stroke();
-}
-/* the glints seated on the circles: still on calm water,
-   swaying, stretching and flaring only while a wave is
-   actually passing under them */
-for(var gi3 = 0; gi3 < fb.glints.length; gi3++){
-var gl3 = fb.glints[gi3];
-var bx3 = fb.x + Math.cos(gl3.a) * fR * gl3.rf, by3 = fb.y + Math.sin(gl3.a) * fR * gl3.rf;
+ctx.beginPath(); ctx.arc(fb.x, fb.y, cgR, 0, Math.PI * 2); ctx.fill();
+/* centre spark */
+ctx.beginPath(); ctx.arc(fb.x, fb.y, 2.4, 0, Math.PI * 2);
+ctx.fillStyle = "rgba(255,252,240," + (0.85 * env).toFixed(3) + ")";
+ctx.fill();
+/* the dotted rays */
+for(var ri2 = 0; ri2 < fb.rays.length; ri2++){
+var ray = fb.rays[ri2];
+var cosA = Math.cos(ray.a), sinA = Math.sin(ray.a);
+var rayR = fR * ray.len;
+for(var di = 0; di < ray.dots; di++){
+var frac = (di + 1) / ray.dots; /* 1/7 … 1 — head is frac 1 */
+var rr = rayR * frac;
+var bx3 = fb.x + cosA * rr, by3 = fb.y + sinA * rr;
+/* sway from a real wave under this dot, growing along the ray */
 var hh3 = sampleHSmooth(bx3, by3);
-var gg3 = sampleGrad(bx3, by3);
-var wv3 = Math.min(1, Math.abs(hh3) * 0.012 + (Math.abs(gg3[0]) + Math.abs(gg3[1])) * 0.010);
-var tx3 = Math.max(-16, Math.min(16, -gg3[0] * 0.22));
-var ty3 = Math.max(-9, Math.min(9, -gg3[1] * 0.14)) + Math.max(-6, Math.min(6, hh3 * 0.028));
-if(reduceMotion){ gl3.ox = tx3; gl3.oy = ty3; }
-else { gl3.ox += (tx3 - gl3.ox) * 0.085; gl3.oy += (ty3 - gl3.oy) * 0.085; }
-var gx3 = bx3 + gl3.ox, gy3 = by3 + gl3.oy;
-var ga3 = env * (0.36 + 0.58 * wv3);
-if(ga3 <= 0.015) continue;
-var stretch3 = 1 + wv3 * 1.15 + Math.min(0.3, Math.abs(gl3.ox) * 0.016);
-var erx = gl3.sz * 2.3 * stretch3, ery = Math.max(0.9, erx * 0.24 * (1 - wv3 * 0.2));
-var eang = gl3.a + Math.PI / 2 + Math.max(-0.2, Math.min(0.2, gl3.ox * 0.011 + gg3[0] * 0.0016));
-ctx.beginPath();
-ctx.ellipse(gx3, gy3, erx, ery, eang, 0, Math.PI * 2);
-ctx.fillStyle = "rgba(" + fcol + "," + (ga3 * 0.42).toFixed(3) + ")";
+var swayX = hh3 * 0.020 * frac, swayY = hh3 * 0.013 * frac;
+var dx3 = bx3 + swayX, dy3 = by3 + swayY;
+/* trail dots thin and fade toward the centre; the head is largest and brightest */
+var isHead = di === ray.dots - 1;
+var dotR = isHead ? 2.9 : 1.1 + frac * 1.35;
+var dotA = env * (isHead ? 0.95 : 0.18 + frac * 0.58);
+if(dotA <= 0.02) continue;
+/* soft halo around each dot */
+ctx.beginPath(); ctx.arc(dx3, dy3, dotR * 2.15, 0, Math.PI * 2);
+ctx.fillStyle = "rgba(" + fcol + "," + (dotA * 0.32).toFixed(3) + ")";
 ctx.fill();
-ctx.beginPath();
-ctx.ellipse(gx3, gy3, erx * 0.45, ery * 0.55, eang, 0, Math.PI * 2);
-ctx.fillStyle = "rgba(255,252,240," + Math.min(0.92, ga3).toFixed(3) + ")";
+/* the dot itself */
+ctx.beginPath(); ctx.arc(dx3, dy3, dotR, 0, Math.PI * 2);
+ctx.fillStyle = "rgba(" + fcol + "," + dotA.toFixed(3) + ")";
 ctx.fill();
+if(isHead){
+ctx.beginPath(); ctx.arc(dx3, dy3, dotR * 0.48, 0, Math.PI * 2);
+ctx.fillStyle = "rgba(255,252,240," + Math.min(0.95, dotA).toFixed(3) + ")";
+ctx.fill();
+}
+}
 }
 }
 ctx.restore();
@@ -3227,6 +3301,8 @@ var pressed = b.dataset.themeBtn === "auto"? state.themeMode === "auto"
 : state.themeMode !== "auto" && b.dataset.themeBtn === state.theme;
 b.setAttribute("aria-pressed", pressed? "true": "false");
 });
+var tv = document.getElementById("timeMenuValue");
+if(tv) tv.textContent = state.themeMode === "auto" ? "自動" : ({morning:"朝",day:"昼",evening:"夕",night:"夜"})[state.theme] || "自動";
 }
 function applyTheme(name, instant){
 if(name === "auto"){
@@ -3270,6 +3346,8 @@ var cur = document.getElementById("seasonCurrent");
 if(cur) cur.textContent = "いまは" + SEASON_LABELS[eff] + (state.seasonMode === "auto" ? "（自動）" : "（手動）");
 var lbl = document.getElementById("seasonBtnLabel");
 if(lbl) lbl.textContent = "季節：" + SEASON_LABELS[eff];
+var sv = document.getElementById("seasonMenuValue");
+if(sv) sv.textContent = state.seasonMode === "auto" ? "自動・" + SEASON_LABELS[eff] : SEASON_LABELS[eff];
 }
 function applySeason(mode){
 state.seasonMode = mode;
@@ -3288,6 +3366,39 @@ toast(b.dataset.seasonBtn === "auto"
 });
 var seasonBtn = document.getElementById("seasonBtn");
 if(seasonBtn) seasonBtn.addEventListener("click", function(){ openDrawer(); });
+/* ---------------- 時間 / 季節 selector menus (top-left) ----------------
+   Each translucent trigger opens its own translucent menu; picking
+   an item applies it (the data-theme-btn / data-season-btn handlers
+   above) and closes the menu. Opening one closes the other, a tap
+   anywhere else closes both, and Escape closes both too. */
+var timeMenuBtn = document.getElementById("timeMenuBtn");
+var timeMenu = document.getElementById("timeMenu");
+var seasonMenuBtn = document.getElementById("seasonMenuBtn");
+var seasonMenu = document.getElementById("seasonMenu");
+function closeSelectorMenus(){
+if(timeMenu){ timeMenu.hidden = true; }
+if(seasonMenu){ seasonMenu.hidden = true; }
+if(timeMenuBtn) timeMenuBtn.setAttribute("aria-expanded", "false");
+if(seasonMenuBtn) seasonMenuBtn.setAttribute("aria-expanded", "false");
+}
+function toggleSelectorMenu(which){
+var btn = which === "time" ? timeMenuBtn : seasonMenuBtn;
+var menu = which === "time" ? timeMenu : seasonMenu;
+if(!btn || !menu) return;
+var willOpen = menu.hidden;
+closeSelectorMenus();
+if(willOpen){ menu.hidden = false; btn.setAttribute("aria-expanded", "true"); }
+}
+if(timeMenuBtn) timeMenuBtn.addEventListener("click", function(e){ e.stopPropagation(); toggleSelectorMenu("time"); });
+if(seasonMenuBtn) seasonMenuBtn.addEventListener("click", function(e){ e.stopPropagation(); toggleSelectorMenu("season"); });
+if(timeMenu) timeMenu.addEventListener("click", function(){ closeSelectorMenus(); });
+if(seasonMenu) seasonMenu.addEventListener("click", function(){ closeSelectorMenus(); });
+document.addEventListener("click", function(e){
+var t = e.target;
+if(t && t.closest && (t.closest(".selector-group"))) return;
+closeSelectorMenus();
+});
+document.addEventListener("keydown", function(e){ if(e.key === "Escape") closeSelectorMenus(); });
 setInterval(function(){
 /* in auto mode the season rolls over at a month boundary without a reload */
 if(state.seasonMode === "auto"){ syncSeasonUI(); }
