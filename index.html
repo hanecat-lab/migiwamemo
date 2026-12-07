@@ -577,13 +577,14 @@
          behind the translucent sheet there is nothing but the living
          water surface: no top buttons, no floating words, no rain
          panel, no notices showing through. */
-      .topbar, #floatLayer, .rain-panel, .today-notice, .empty-hint{
+      .topbar, #floatLayer, .rain-panel, .today-notice, .empty-hint, .surface-bar{
         transition:opacity .35s ease, visibility .35s ease;
       }
       body.writing .topbar,
       body.writing #floatLayer,
       body.writing .rain-panel,
       body.writing .today-notice,
+      body.writing .surface-bar,
       body.writing .empty-hint{
         opacity:0 !important; visibility:hidden; pointer-events:none;
       }
@@ -891,6 +892,35 @@
       }
       .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
 
+      /* ---------- surface bar: how much of the pond is showing ----------
+         A quiet water-slab pill at the bottom centre, present only
+         while some floatable words are waiting below the surface
+         (or while the view is rotated away from the newest). It
+         carries the count and the two ways through the rest:
+         rotate to older words, or come back to the newest. */
+      .surface-bar{
+        position:fixed; left:50%; bottom:calc(14px + env(safe-area-inset-bottom)); transform:translateX(-50%);
+        z-index:32; display:flex; align-items:center; gap:4px;
+        max-width:calc(100vw - 20px); white-space:nowrap;
+        border:1px solid rgba(255,255,255,.68);
+        border-bottom-color:rgba(120,190,210,.5);
+        background:linear-gradient(158deg, rgba(255,255,255,.60) 0%, rgba(214,242,248,.36) 38%, rgba(126,196,220,.34) 78%, rgba(84,160,192,.40) 100%);
+        backdrop-filter:blur(7px) saturate(1.35) brightness(1.05);
+        -webkit-backdrop-filter:blur(7px) saturate(1.35) brightness(1.05);
+        box-shadow:0 0 0 2px rgba(110,180,208,.28), 0 4px 14px rgba(10,50,75,.16), inset 0 1px 1px rgba(255,255,255,.85), inset 0 -6px 10px rgba(35,105,135,.18);
+        color:#1e323c; border-radius:999px; padding:4px 6px 4px 14px;
+        font-size:12.5px; letter-spacing:.03em;
+      }
+      .surface-bar[hidden]{display:none !important;}
+      .surface-bar span{font-weight:600;}
+      .surface-bar button{
+        border:0; border-radius:999px; background:rgba(255,255,255,.55);
+        color:#17707f; font-weight:700; font-size:12.5px;
+        padding:5px 11px; min-height:32px; cursor:pointer; white-space:nowrap;
+      }
+      .surface-bar button:hover{background:rgba(255,255,255,.85);}
+      .surface-bar button[hidden]{display:none !important;}
+
       /* ---------- today's pick / anniversary ---------- */
       /* today's pick notice: a pale-gold water card at the centre of the
          pond, in the same material as the floating memo cards (water
@@ -1121,6 +1151,11 @@
     </div>
 
     <p class="empty-hint" id="emptyHint" hidden>まだ何も浮かんでいません<br /><small>右上の「記入」から書いて水に落とすと、ここに浮かびます。「水面」ボタンで今日のメモにも切り替えられます</small></p>
+    <div class="surface-bar" id="surfaceBar" hidden role="status" aria-label="水面の表示件数">
+      <span id="surfaceBarText"></span>
+      <button type="button" id="surfaceMoreBtn">ほかの言葉を浮かべる</button>
+      <button type="button" id="surfaceResetBtn" hidden>最新に戻る</button>
+    </div>
     <div class="write-screen" id="writeScreen" hidden role="dialog" aria-modal="true" aria-label="書く画面">
       <div class="write-frost" id="writeFrost"></div>
       <div class="write-sheet" id="writeSheet">
@@ -1196,6 +1231,13 @@
         </div>
         <button type="button" class="anim-toggle" id="soundBtn" aria-pressed="false">オフ</button>
       </div>
+      <div class="drawer-settings">
+        <div>
+          <div class="ds-label">水面に出す数</div>
+          <div class="ds-note">一度に浮かべる言葉の上限です。ブイで固定したものと今日の一枚・記念日の記憶は数に入らず常に浮かび、残りは新しい順に選ばれます。待っている言葉は汀リストから選ぶと浮かび上がります</div>
+        </div>
+        <button type="button" class="anim-toggle" id="floatLimitBtn" aria-label="水面に出す数の切り替え">6枚</button>
+      </div>
       <div class="drawer-sound">
         <div class="ds-label">音サンプル</div>
         <div class="ds-note">合成ではなく実録音です。タップで再生します。水音がオフでも試聴できます</div>
@@ -1218,6 +1260,7 @@
           <p>同じタグの言葉は「タグの渦」で近くに寄り合い、時間は左上の「時間」ボタンから選べます（「自動」では時刻に合わせて変わります）</p>
           <p>季節は日付で自動で変わります：春は桜の花びらが舞い、夏は花火が水面に映り、秋は紅葉が漂います。左上の「季節」ボタンから手動でも切り替えられます</p>
           <p>左上の「水面」ボタンで、浮かべる項目を「言葉（名言・記憶）」「今日のメモ」「言葉＋メモ」に切り替えられます。メモは日付（その日）の分だけが「今日のメモ」に浮かびます</p>
+          <p>水面に一度に出る言葉は数に限りがあります：ブイで固定したものと今日の一枚・記念日の記憶は常に浮かび、残りは新しい順に上限までです。待っている言葉は汀リストに残り、一覧から選ぶと水面に浮かび上がります。水面の下のボタンで古い言葉へ入れ替えることもできます。上限は「設定」の「水面に出す数」で変えられます</p>
           <p>「記入」を開くと、水面だけを背景にした大画面で書けます。名言・記憶・メモ・日記はすべて同じ画面で、書いている間はボタンも浮かぶ言葉も隠れて、水面だけが見えます。日記は水面には浮かばず、汀リストの「日記」に残ります。書きかけの日記は下書きとして自動で残ります</p>
           <p>「読み込む」では、person-memo形式のJSON（records／peopleを持つファイル）も取り込めます。名言（kotono）は本文末尾の発言者名と作品タグから出典を作り、日付もそのまま記録します（日付はカード表面には出ず、詳細と汀リストで見られます）。hobby／workは記憶、quickは日記として取り込み、peopleIdsの人物名はタグに入るので名前でも探せます</p>
         </div>
@@ -1290,6 +1333,11 @@ state.showcaseSec = Math.min(20, Math.max(3, Math.round(state.showcaseSec)));
 if(typeof state.bobAmp !== "number" || isNaN(state.bobAmp)) state.bobAmp = 5;
 state.bobAmp = Math.min(10, Math.max(0, Math.round(state.bobAmp)));
 if(typeof state.rainPanelCollapsed !== "boolean") state.rainPanelCollapsed = false;
+/* how many words may ride the surface at once (the 水面に出す数
+   setting under 汀リスト): 4 / 6 / 8 / 12, or 0 for すべて (no
+   limit). Buoy-pinned words and today's pick are not counted —
+   they always float; the limit fills the rest, newest first. */
+if([4, 6, 8, 12, 0].indexOf(state.floatLimit) === -1) state.floatLimit = 6;
 /* the date (YYYY-MM-DD) on which the anniversary centre notice was
    last shown. The anniversary memory is featured in the centre of
    the pond only on the first open of its day; later opens on the
@@ -1817,6 +1865,66 @@ return m.type === "quote" || m.type === "memory";
 }
 function floatingMemos(){
 return state.memos.filter(shouldFloat);
+}
+/* ---- which of the floatable words are actually on the surface ----
+   However many words are kept, only a few ride the surface at
+   once — with everything out, the cards pile up and nothing can
+   be read. The selection is:
+     1. buoy-pinned words — always, they were fixed by hand;
+     2. today's pick and today's anniversary memories — always,
+        they are today's feature;
+     3. words the reader asked for by name (picked in the 汀リスト,
+        or resurfaced by a stir) — they take slots from the limit;
+     4. the rest of the limit fills with the NEWEST words first
+        (createdAt order, the same order the shore list uses).
+   surfaceOffset rotates step 4's window toward older words (the
+   surface bar's ほかの言葉を浮かべる); 0 is the default newest
+   view. During the rain showcase the limit is lifted: every
+   floatable word is rendered and the showcase shows them one at
+   a time, as before. Words waiting below stay in the 汀リスト. */
+var surfaceOffset = 0;
+var extraSurfaceIds = [];
+function byNewest(a, b){
+var d = (b.createdAt || 0) - (a.createdAt || 0);
+if(d) return d;
+var dd = String(b.date || "").localeCompare(String(a.date || ""));
+if(dd) return dd;
+return String(b.id).localeCompare(String(a.id));
+}
+function isForcedSurface(m){
+return !!m.pinned || m.id === todayPickId || !!anniversaryIds[m.id];
+}
+function visibleMemos(){
+var pool = floatingMemos();
+if(showcaseActive) return pool.slice().sort(byNewest);
+var forced = [], rest = [];
+pool.forEach(function(m){ (isForcedSurface(m)? forced: rest).push(m); });
+forced.sort(byNewest); rest.sort(byNewest);
+if(state.floatLimit === 0) return forced.concat(rest);
+/* words asked for by name keep their place ahead of the window */
+var picked = [];
+extraSurfaceIds = extraSurfaceIds.filter(function(id){
+for(var i = 0; i < rest.length; i++){
+if(rest[i].id === id){ picked.push(rest[i]); return true; }
+}
+return false;
+});
+var restWindow = rest.filter(function(m){ return picked.indexOf(m) === -1; });
+if(surfaceOffset >= restWindow.length) surfaceOffset = 0;
+var slots = Math.max(0, (state.floatLimit || 6) - picked.length);
+return forced.concat(picked, restWindow.slice(surfaceOffset, surfaceOffset + slots));
+}
+/* bring a waiting word up because the reader picked it (in the
+   shore list): it joins the surface ahead of the newest window,
+   displacing the oldest shown words, and the view returns to the
+   newest page so the word is easy to find */
+function surfaceMemoByRequest(id){
+if(extraSurfaceIds.indexOf(id) === -1){
+extraSurfaceIds.push(id);
+if(extraSurfaceIds.length > 3) extraSurfaceIds.shift();
+}
+surfaceOffset = 0;
+renderMemos(false);
 }
 function typeLabel(type){
 return type === "quote"? "名言": type === "memory"? "記憶": type === "memo"? "メモ": type === "diary"? "日記": "名言";
@@ -2829,10 +2937,13 @@ return m.type === "memory" && (Date.now() - (m.surfacedAt || m.createdAt) > 1000
 function renderMemos(emergeAll, submergeId){
 computeTodayPick();
 layer.innerHTML = ""; memoEls = {};
+var visList = visibleMemos();
 if(emergeAll && W < 640){
-/* narrow screens: lay words out in a loose 2-column shoal so nothing covers another,
-   starting below the measured button cluster */
-var byAge = floatingMemos().slice().sort(function(a,b){ return a.createdAt - b.createdAt; });
+/* narrow screens: lay the visible words out in a loose 2-column
+   shoal so nothing covers another, starting below the measured
+   button cluster — newest first, so the newest words take the
+   top slots */
+var byAge = visList.slice().sort(byNewest);
 var baseFy = Math.max(0.17, topMinFy() + 0.02);
 var rowFy = [baseFy, Math.min(0.58, baseFy + 0.21), Math.min(0.62, baseFy + 0.41)];
 byAge.forEach(function(m, i){
@@ -2840,7 +2951,7 @@ m.fx = (i % 2 === 0) ? 0.03 : 0.525;
 m.fy = rowFy[Math.floor(i / 2) % rowFy.length];
 });
 }
-var sorted = floatingMemos().slice().sort(function(a,b){ return a.fx - b.fx;});
+var sorted = visList.slice().sort(function(a,b){ return a.fx - b.fx;});
 sorted.forEach(function(m, idx){
 if(m.fy < topMinFy()) m.fy = topMinFy(); /* no word starts under the top buttons */
 var outer = document.createElement("div");
@@ -2886,9 +2997,60 @@ setTimeout(function(){ emergeMemo(m.id);}, delay);
 }
 });
 if(showcaseActive) applyShowcaseVisibility();
-emptyHint.hidden = floatingMemos().length > 0;
+emptyHint.hidden = visList.length > 0;
 renderList();
+updateSurfaceBar();
 requestAnimationFrame(resolveOverlaps);
+}
+/* the surface bar under the pond: it appears only while words are
+   waiting below (or the view is rotated to older words), and says
+   how much of the floatable set is up. During the rain showcase
+   every word takes its turn, so the bar steps aside. */
+function updateSurfaceBar(){
+var bar = document.getElementById("surfaceBar");
+if(!bar) return;
+var total = floatingMemos().length;
+var shown = Object.keys(memoEls).length;
+if(showcaseActive || !total || (total <= shown && surfaceOffset === 0)){ bar.hidden = true; return; }
+bar.hidden = false;
+var txt = document.getElementById("surfaceBarText");
+if(txt) txt.textContent = "水面に " + shown + " / " + total + " 件";
+var more = document.getElementById("surfaceMoreBtn");
+if(more) more.hidden = total <= shown;
+var reset = document.getElementById("surfaceResetBtn");
+if(reset) reset.hidden = surfaceOffset === 0;
+}
+var surfaceMoreBtn = document.getElementById("surfaceMoreBtn");
+if(surfaceMoreBtn){
+surfaceMoreBtn.addEventListener("click", function(){
+/* rotate the newest-first window one page toward older words;
+   pinned and today's words stay up throughout. Stepping past
+   the oldest page wraps back to the newest. */
+var pool = floatingMemos().filter(function(m){
+return !isForcedSurface(m) && extraSurfaceIds.indexOf(m.id) === -1;
+});
+/* step by exactly the window now on show, so no word is skipped */
+var step = visibleMemos().filter(function(m){
+return !isForcedSurface(m) && extraSurfaceIds.indexOf(m.id) === -1;
+}).length;
+surfaceOffset += Math.max(1, step);
+if(surfaceOffset >= pool.length){
+surfaceOffset = 0;
+renderMemos(false);
+toast("最新の言葉に戻りました");
+} else {
+renderMemos(false);
+toast("古い言葉を浮かべました");
+}
+});
+}
+var surfaceResetBtn = document.getElementById("surfaceResetBtn");
+if(surfaceResetBtn){
+surfaceResetBtn.addEventListener("click", function(){
+surfaceOffset = 0;
+renderMemos(false);
+toast("最新の言葉に戻りました");
+});
 }
 function bottomReserve(){
 /* writing happens on the full screen now (the floating words are
@@ -2992,7 +3154,7 @@ if(state.tagVortex){
 var tagGroups = {};
 state.memos.forEach(function(mm){
 var tg = (mm.tag || "").trim();
-if(!tg || mm.pinned || !shouldFloat(mm)) return;
+if(!tg || mm.pinned || !shouldFloat(mm) || !memoEls[mm.id]) return;
 if(showcaseActive && mm.id !== showcaseCurrentId) return;
 (tagGroups[tg] = tagGroups[tg] || []).push(mm);
 });
@@ -3100,7 +3262,7 @@ rec.outer.style.transform = "translate3d(" + (rec.dx - 8).toFixed(2) + "px," + (
 function findMemo(id){ for(var i=0;i<state.memos.length;i++) if(state.memos[i].id === id) return state.memos[i]; return null;}
 function shuffleMemos(){
 state.memos.forEach(function(m){
-if(m.pinned || !shouldFloat(m)) return;
+if(m.pinned || !shouldFloat(m) || !memoEls[m.id]) return;
 m.fx = 0.06 + Math.random() * 0.6;
 var sfyMin = topMinFy() + 0.02;
 m.fy = sfyMin + Math.random() * Math.max(0.08, 0.60 - sfyMin);
@@ -3121,13 +3283,25 @@ if(showcaseActive){
 if(state.memos.length > 1){ showNextShowcaseCard();}
 return;
 }
-var pool = state.memos.filter(function(m){ return!m.pinned && shouldFloat(m);});
+/* prefer words that are waiting below the surface: a stir is
+   how older words come back up now that the surface is limited.
+   Only when everything floatable is already up does a stir pick
+   among the words on show, as it did before. */
+var pool = state.memos.filter(function(m){ return!m.pinned && shouldFloat(m) && !memoEls[m.id];});
+if(!pool.length) pool = state.memos.filter(function(m){ return!m.pinned && shouldFloat(m);});
 if(!pool.length) return;
 pool.sort(function(a,b){ return (a.surfacedAt||0) - (b.surfacedAt||0);});
 var pick = pool[Math.floor(Math.random() * Math.min(3, pool.length))];
 pick.surfacedAt = Date.now();
 pick.fy = Math.max(topMinFy() + 0.02, pick.fy - 0.06);
 save();
+if(!memoEls[pick.id]){
+if(extraSurfaceIds.indexOf(pick.id) === -1){
+extraSurfaceIds.push(pick.id);
+if(extraSurfaceIds.length > 3) extraSurfaceIds.shift();
+}
+renderMemos(false);
+}
 var rec = memoEls[pick.id];
 if(rec){ rec.outer.classList.remove("sunk");}
 positionMemo(pick);
@@ -3221,6 +3395,10 @@ showcaseActive = true;
 showcaseOrder = shuffledShowcaseIds(null);
 showcaseIdx = -1;
 showcaseCurrentId = null;
+/* the showcase lifts the surface limit: render every floatable
+   word (they stay hidden until their turn) so words that were
+   waiting below can take a turn too */
+renderMemos(false);
 clearTimeout(showcaseTimer); clearTimeout(showcaseHideTimer);
 /* first close whatever is open, then close every card on the surface */
 if(typeof closeSheet === "function") closeSheet();
@@ -3242,7 +3420,9 @@ showcaseCurrentId = null;
 showcaseOrder = []; showcaseIdx = -1;
 clearTimeout(showcaseTimer); clearTimeout(showcaseHideTimer);
 if(!wasActive) return;
-/* rain is over: every card surfaces again, staggered left to right */
+/* rain is over: rebuild the limited surface (pinned + today's +
+   newest), then the words on it surface again, staggered */
+renderMemos(false);
 var sorted = state.memos.slice().sort(function(a,b){ return a.fx - b.fx;});
 sorted.forEach(function(m, i){
 var rec = memoEls[m.id]; if(!rec) return;
@@ -3457,6 +3637,10 @@ renderMemos(false);
 toast("日記を書き直しました（汀リストに残っています）");
 } else {
 if(em.type === "memo" && isTodayMemo(em) && state.surfaceMode === "words") applySurfaceMode("todayMemo");
+/* the word just rewritten comes back up, even if it is old:
+   it takes a requested slot ahead of the newest window */
+surfaceOffset = 0;
+if(shouldFloat(em) && extraSurfaceIds.indexOf(em.id) === -1){ extraSurfaceIds.push(em.id); if(extraSurfaceIds.length > 3) extraSurfaceIds.shift(); }
 if(shouldFloat(em)){ renderMemos(false, em.id); emergeMemo(em.id); focusMemo(em.id); }
 else renderMemos(false);
 toast("書き直しました");
@@ -3512,7 +3696,9 @@ renderMemos(false);
 toast("メモを残しました（" + m.date + " の「今日のメモ」に浮かびます）");
 return;
 }
-/* the new words start out submerged — they never flash onto the surface fully formed */
+/* the new words start out submerged — they never flash onto the surface fully formed.
+   A new word is the newest, so the view returns to the newest page for it */
+surfaceOffset = 0;
 renderMemos(false, m.id);
 addRipple(m.fx * W + 50, m.fy * H + 14, true);
 setTimeout(function(){ emergeMemo(m.id); focusMemo(m.id);}, 200);
@@ -3671,6 +3857,25 @@ save(); applyAnimSetting();
 toast(reduceMotion? "アニメーションをオフにしました": "アニメーションをオンにしました");
 });
 }
+/* 水面に出す数, in the same settings fold: each press steps the
+   limit 4 → 6 → 8 → 12 → すべて. Pinned words and today's pick
+   always float on top of the limit; the rest is newest first. */
+var floatLimitBtn = document.getElementById("floatLimitBtn");
+var FLOAT_LIMIT_STEPS = [4, 6, 8, 12, 0];
+function floatLimitLabel(v){ return v === 0? "すべて": v + "枚"; }
+function syncFloatLimitBtn(){ if(floatLimitBtn) floatLimitBtn.textContent = floatLimitLabel(state.floatLimit); }
+syncFloatLimitBtn();
+if(floatLimitBtn){
+floatLimitBtn.addEventListener("click", function(){
+var i = FLOAT_LIMIT_STEPS.indexOf(state.floatLimit);
+state.floatLimit = FLOAT_LIMIT_STEPS[(i + 1) % FLOAT_LIMIT_STEPS.length];
+surfaceOffset = 0;
+save(); syncFloatLimitBtn();
+if(showcaseActive) stopShowcase();
+renderMemos(false);
+toast(state.floatLimit === 0? "水面に出す数を「すべて」にしました": "水面に出す数を" + state.floatLimit + "枚にしました（固定したものは常に浮かびます）");
+});
+}
 /* 操作説明 at the bottom of the drawer: folded by default, the button
    opens and closes the hints that used to float at the bottom left */
 var helpToggle = document.getElementById("helpToggle");
@@ -3720,7 +3925,9 @@ if(hay.indexOf(q) === -1) return false;
 }
 return true;
 });
-drawerCount.textContent = "全" + state.memos.length + "件（水面に" + floatingMemos().length + "件・日記" + state.memos.filter(function(x){ return x.type === "diary"; }).length + "件）";
+drawerCount.textContent = "全" + state.memos.length + "件（水面に" + visibleMemos().length + "件／対象" + floatingMemos().length + "件・日記" + state.memos.filter(function(x){ return x.type === "diary"; }).length + "件）";
+var visIds = {};
+visibleMemos().forEach(function(m){ visIds[m.id] = true; });
 shoreList.innerHTML = "";
 if(!items.length){
 var empty = document.createElement("p"); empty.className = "shore-empty";
@@ -3746,11 +3953,15 @@ meta.appendChild(badge);
 var mt = m.type === "quote"? [m.source, m.tag, m.date].filter(Boolean).join(" ・ "): [m.date, m.tag].filter(Boolean).join(" ・ ");
 if(mt){ var s = document.createElement("span"); s.textContent = mt; meta.appendChild(s);}
 if(m.pinned){ var p = document.createElement("span"); p.textContent = "⚓ 固定中"; meta.appendChild(p);}
+if(shouldFloat(m) && !visIds[m.id]){ var wt = document.createElement("span"); wt.textContent = "水面は待機中"; meta.appendChild(wt);}
 if(isSunk(m)){ var sk = document.createElement("span"); sk.textContent = "水底近く"; meta.appendChild(sk);}
 btn.appendChild(t); btn.appendChild(meta);
 btn.addEventListener("click", function(){
 closeDrawer();
 if(m.type === "diary" || !shouldFloat(m)){ openSheet(m.id); return; }
+/* a word waiting below the surface is brought up first, so the
+   reader sees it float before its detail sheet opens */
+if(!memoEls[m.id]) surfaceMemoByRequest(m.id);
 focusMemo(m.id); emergeMemo(m.id);
 setTimeout(function(){ openSheet(m.id);}, 350);
 });
@@ -3927,7 +4138,7 @@ createdAt: m.createdAt || Date.now(), surfacedAt: Date.now()
 };
 });
 }
-state.memos = cleaned; save(); renderMemos(true);
+state.memos = cleaned; surfaceOffset = 0; extraSurfaceIds = []; save(); renderMemos(true);
 if(drawer && drawer.classList.contains("open")) renderList();
 toast(cleaned.length + "件を読み込みました" + breakdown);
 }catch(err){ toast("読み込めませんでした。JSONファイルを確認してください");}
@@ -4035,6 +4246,7 @@ state.surfaceMode = mode;
 save();
 syncSurfaceUI();
 if(!changed) return;
+surfaceOffset = 0; extraSurfaceIds = [];
 if(showcaseActive) stopShowcase();
 renderMemos(false);
 }
