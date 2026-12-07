@@ -604,13 +604,11 @@
         <strong>水音サンプル — 聞き比べ</strong>
         <button type="button" class="rain-collapse-btn" id="soundPanelClose" aria-label="水音サンプルを閉じる">閉じる</button>
       </div>
-      <p class="sound-panel-note">全部この端末で合成している音です（音源ファイルなし）。タップで再生します。水音がオフでも試聴できます。</p>
+      <p class="sound-panel-note">合成ではなく実録音です。タップで再生します。水音がオフでも試聴できます。</p>
       <div class="sound-sample-list">
-        <button type="button" class="sound-sample" data-sample="1"><span class="ss-num">1</span><span class="ss-body"><span class="ss-name">ぽちゃん（丸い泡）</span><span class="ss-desc">今の音。低い泡の音がポトッと沈む</span></span><span class="ss-play">▶ 再生</span></button>
-        <button type="button" class="sound-sample" data-sample="2"><span class="ss-num">2</span><span class="ss-body"><span class="ss-name">ぽとり（小さい雫）</span><span class="ss-desc">小さく短い一滴。軽くて控えめ</span></span><span class="ss-play">▶ 再生</span></button>
-        <button type="button" class="sound-sample" data-sample="3"><span class="ss-num">3</span><span class="ss-body"><span class="ss-name">ちゃぽん（広がる水面）</span><span class="ss-desc">少し大きめの一滴＋水面が広がる余韻</span></span><span class="ss-play">▶ 再生</span></button>
-        <button type="button" class="sound-sample" data-sample="4"><span class="ss-num">4</span><span class="ss-body"><span class="ss-name">ぽこぽこ（泡が続く）</span><span class="ss-desc">小さな泡が数回続いて浮かび上がる</span></span><span class="ss-play">▶ 再生</span></button>
-        <button type="button" class="sound-sample" data-sample="5"><span class="ss-num">5</span><span class="ss-body"><span class="ss-name">しずくの連なり（雨粒）</span><span class="ss-desc">雫が間をあけて数滴落ちる、雨の始まり</span></span><span class="ss-play">▶ 再生</span></button>
+        <button type="button" class="sound-sample" data-sample="1"><span class="ss-num">1</span><span class="ss-body"><span class="ss-name">水滴（タップ音）</span><span class="ss-desc">実録音 — freesound_community「water drop」。タップや波紋のたびに鳴ります</span></span><span class="ss-play">▶ 再生</span></button>
+        <button type="button" class="sound-sample" data-sample="2"><span class="ss-num">2</span><span class="ss-body"><span class="ss-name">水しぶき（大波）</span><span class="ss-desc">実録音 — universfield「water splash」。大波のときに鳴ります</span></span><span class="ss-play">▶ 再生</span></button>
+        <button type="button" class="sound-sample" data-sample="3"><span class="ss-num">3</span><span class="ss-body"><span class="ss-name">水の環境音（雨の鑑賞）</span><span class="ss-desc">実録音 — soul_serenity_sounds「water noises」。雨の鑑賞で流れます（試聴は冒頭だけ）</span></span><span class="ss-play">▶ 再生</span></button>
       </div>
     </div>
 
@@ -768,11 +766,59 @@ toastEl.textContent = msg; toastEl.classList.add("show");
 clearTimeout(toastTimer); toastTimer = setTimeout(function(){ toastEl.classList.remove("show");}, 2600);
 }
 
-/* ---------------- water sound (synthesized, no audio files) ----------------
-Rain, ripples and the big wave are all Web Audio synthesis. The context
-is only created/resumed from a user gesture, and everything stays
-silent until 水音 is switched on. */
+/* ---------------- water sound (real recordings, separate MP3 files) ----------------
+The three water sounds are real recordings kept as separate MP3 files
+in assets/ — never embedded in this HTML — and pushed to the GitHub
+repo alongside it:
+  drop    freesound_community-water-drop-85731.mp3        (tap / ripple)
+  splash  universfield-water-splash-02-352021.mp3         (big wave)
+  ambience soul_serenity_sounds-water-noises-241049.mp3   (rain viewing)
+They are fetched and decoded once the audio context exists (a user
+gesture). Until a file arrives — or if it cannot be loaded at all —
+the synthesized sounds below remain as a quiet fallback. Everything
+stays silent until 水音 is switched on. */
+var SOUND_FILES = {
+drop: "assets/freesound_community-water-drop-85731.mp3",
+splash: "assets/universfield-water-splash-02-352021.mp3",
+amb: "assets/soul_serenity_sounds-water-noises-241049.mp3"
+};
 var audioCtx = null, masterGain = null, rainGainNode = null, rainSourceNode = null, ambientGainNode = null, sampleGainNode = null;
+var dropBuf = null, splashBuf = null, ambBuf = null, soundLoadStarted = false;
+var ambientSourceNode = null, ambientFilterNode = null, ambientUsesRec = false, rainUsesRec = false;
+function loadSoundBuffers(){
+if(soundLoadStarted || !audioCtx) return; soundLoadStarted = true;
+function load(url, done){
+try{
+fetch(url).then(function(r){ if(!r.ok) throw new Error("http"); return r.arrayBuffer(); })
+.then(function(ab){ return audioCtx.decodeAudioData(ab); })
+.then(done).catch(function(){});
+}catch(e){}
+}
+load(SOUND_FILES.drop, function(b){ dropBuf = b; });
+load(SOUND_FILES.splash, function(b){ splashBuf = b; });
+load(SOUND_FILES.amb, function(b){ ambBuf = b; swapAmbientToRecording(); });
+}
+/* once the ambience recording is decoded, retire the synthesized
+   noise bed and loop the real water ambience underneath instead */
+function swapAmbientToRecording(){
+if(!audioCtx || !ambBuf || ambientUsesRec || !ambientGainNode || !ambientFilterNode) return;
+try{
+var old = ambientSourceNode;
+var src = audioCtx.createBufferSource(); src.buffer = ambBuf; src.loop = true;
+src.connect(ambientFilterNode); src.start();
+ambientSourceNode = src; ambientUsesRec = true;
+ambientGainNode.gain.setTargetAtTime(0.34, audioCtx.currentTime, 0.8);
+if(old) setTimeout(function(){ try{ old.stop(); }catch(e){} }, 1200);
+}catch(e){}
+}
+function playBuffer(buf, dest, vol, rate){
+var src = audioCtx.createBufferSource(); src.buffer = buf;
+if(rate) src.playbackRate.value = rate;
+var g = audioCtx.createGain(); g.gain.value = vol;
+src.connect(g); g.connect(dest || masterGain);
+src.start();
+return src;
+}
 function makeNoiseBuffer(ac){
 var len = ac.sampleRate * 2;
 var buf = ac.createBuffer(1, len, ac.sampleRate);
@@ -794,13 +840,16 @@ masterGain.connect(audioCtx.destination);
 sampleGainNode = audioCtx.createGain();
 sampleGainNode.gain.value = 0.9;
 sampleGainNode.connect(audioCtx.destination);
-/* quiet ambient water bed: looped noise through a low filter */
+/* quiet ambient water bed: starts as looped noise through a low
+   filter, then swaps to the real ambience recording once decoded */
 var ambSrc = audioCtx.createBufferSource();
 ambSrc.buffer = makeNoiseBuffer(audioCtx); ambSrc.loop = true;
 var ambFilter = audioCtx.createBiquadFilter(); ambFilter.type = "lowpass"; ambFilter.frequency.value = 420;
 ambientGainNode = audioCtx.createGain(); ambientGainNode.gain.value = 0.014;
 ambSrc.connect(ambFilter); ambFilter.connect(ambientGainNode); ambientGainNode.connect(masterGain);
 ambSrc.start();
+ambientSourceNode = ambSrc; ambientFilterNode = ambFilter;
+loadSoundBuffers();
 if(typeof raining !== "undefined" && raining) startRainAudio();
 return audioCtx;
 }catch(e){ return null; }
@@ -809,9 +858,25 @@ function rainGainForFreq(){
 var f = state.rainFreq || 5;
 return 0.025 + f * 0.011;
 }
+function rainRecGainForFreq(){
+var f = state.rainFreq || 5;
+return 0.2 + f * 0.05;
+}
 function startRainAudio(){
 if(!audioCtx || !state.soundOn) return;
-if(rainSourceNode){ rainGainNode.gain.setTargetAtTime(rainGainForFreq(), audioCtx.currentTime, 0.4); return; }
+if(rainSourceNode){ rainGainNode.gain.setTargetAtTime(rainUsesRec? rainRecGainForFreq(): rainGainForFreq(), audioCtx.currentTime, 0.4); return; }
+if(ambBuf){
+try{
+rainSourceNode = audioCtx.createBufferSource();
+rainSourceNode.buffer = ambBuf; rainSourceNode.loop = true;
+rainGainNode = audioCtx.createGain(); rainGainNode.gain.value = 0;
+rainSourceNode.connect(rainGainNode); rainGainNode.connect(masterGain);
+rainSourceNode.start();
+rainUsesRec = true;
+rainGainNode.gain.setTargetAtTime(rainRecGainForFreq(), audioCtx.currentTime, 0.5);
+}catch(e){ rainSourceNode = null; rainGainNode = null; rainUsesRec = false; }
+return;
+}
 try{
 rainSourceNode = audioCtx.createBufferSource();
 rainSourceNode.buffer = makeNoiseBuffer(audioCtx); rainSourceNode.loop = true;
@@ -828,16 +893,24 @@ function stopRainAudio(){
 if(!audioCtx || !rainGainNode) return;
 try{
 rainGainNode.gain.setTargetAtTime(0, audioCtx.currentTime, 0.3);
-var src = rainSourceNode; rainSourceNode = null;
+var src = rainSourceNode; rainSourceNode = null; rainUsesRec = false;
 setTimeout(function(){ try{ if(src) src.stop(); }catch(e){} }, 900);
 }catch(e){}
 }
 function updateRainAudio(){
 if(audioCtx && rainGainNode && rainSourceNode){
-rainGainNode.gain.setTargetAtTime(rainGainForFreq(), audioCtx.currentTime, 0.25);
+rainGainNode.gain.setTargetAtTime(rainUsesRec? rainRecGainForFreq(): rainGainForFreq(), audioCtx.currentTime, 0.25);
 }
 }
 function playDropSound(big){
+if(!state.soundOn || !audioCtx) return;
+if(dropBuf){
+try{ playBuffer(dropBuf, masterGain, big? 0.9: 0.62, big? 0.85: 0.94 + Math.random() * 0.12); }catch(e){}
+return;
+}
+playDropSynth(big);
+}
+function playDropSynth(big){
 if(!state.soundOn || !audioCtx) return;
 try{
 /* soft "pochan": the previous version was almost all band-passed
@@ -911,6 +984,14 @@ o3.start(t1); o3.stop(t1 + 0.2);
 }
 function playWaveSound(){
 if(!state.soundOn || !audioCtx) return;
+if(splashBuf){
+try{ playBuffer(splashBuf, masterGain, 0.9, 0.97 + Math.random() * 0.06); }catch(e){}
+return;
+}
+playWaveSynth();
+}
+function playWaveSynth(){
+if(!state.soundOn || !audioCtx) return;
 try{
 var t0 = audioCtx.currentTime;
 var src = audioCtx.createBufferSource(); src.buffer = makeNoiseBuffer(audioCtx);
@@ -927,8 +1008,10 @@ src.start(t0); src.stop(t0 + 1.1);
 }catch(e){}
 }
 
-/* ---------------- water sound samples (5 synthesized variants) ----------------
-Five auditionable variants, all synthesized — no audio files.
+/* ---------------- water sound samples ----------------
+The panel auditions the three real recordings above. The five
+synthesized variants below stay only as a fallback for when a
+recording cannot be loaded.
 Built from two primitives on the audition bus: a low-passed bubble
 tone (sine whose pitch sinks as the bubble collapses) and a faint
 low-passed noise wash. No bandpass knocks, no bright sweeps. */
@@ -977,6 +1060,26 @@ src.connect(flt); flt.connect(g); g.connect(sampleGainNode);
 src.start(t0, Math.random() * 1.2); src.stop(t0 + o.dur + 0.05);
 }
 function playWaterSample(n){
+if(!ensureAudio() || !sampleGainNode) return 600;
+try{
+if(n === 1 && dropBuf){ playBuffer(dropBuf, sampleGainNode, 0.85, 1); return 3400; }
+if(n === 2 && splashBuf){ playBuffer(splashBuf, sampleGainNode, 0.9, 1); return 4700; }
+if(n === 3 && ambBuf){
+/* ambience preview: the first seconds of the recording, faded out */
+var t0 = audioCtx.currentTime;
+var src = audioCtx.createBufferSource(); src.buffer = ambBuf;
+var g = audioCtx.createGain();
+g.gain.setValueAtTime(0.85, t0);
+g.gain.setValueAtTime(0.85, t0 + 5.6);
+g.gain.linearRampToValueAtTime(0.001, t0 + 7);
+src.connect(g); g.connect(sampleGainNode);
+src.start(t0, 0, 7.1);
+return 7000;
+}
+}catch(e){}
+return playSynthSample(n === 3? 5: n === 2? 3: 1);
+}
+function playSynthSample(n){
 if(!ensureAudio() || !sampleGainNode) return;
 try{
 var now = audioCtx.currentTime + 0.02;
