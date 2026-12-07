@@ -2525,23 +2525,50 @@ paint();
 input.addEventListener("input", paint);
 input.addEventListener("change", paint);
 var dragging = false, lastX = 0, lastT = 0, lastVal = parseFloat(input.value);
-var stretch = 0, stretchVel = 0, rafId = null, lastRipple = 0;
-function setStretch(s){
-stretch = s;
-input.style.setProperty("--stretch", s.toFixed(3));
+var stretch = 0, stretchVel = 0, stretchTarget = 0;
+var swell = 1, swellVel = 0, swellTarget = 1;
+var rafId = null, lastFrameT = 0, lastRipple = 0;
+function paintVars(){
+input.style.setProperty("--stretch", stretch.toFixed(3));
+input.style.setProperty("--swell", swell.toFixed(3));
 }
-function springStep(){
-stretchVel += (-stretch * 0.16 - stretchVel * 0.14);
-stretch += stretchVel;
-if(Math.abs(stretch) < 0.002 && Math.abs(stretchVel) < 0.002){ setStretch(0); rafId = null; return; }
-setStretch(stretch);
-rafId = requestAnimationFrame(springStep);
+/* the spring back: BOTH the stretch and the held puff are driven by
+   real damped springs integrated on elapsed time — not per-frame
+   constants — so the wobble takes the same ~1 second and overshoots
+   past round two or three times on 60Hz and 120Hz screens alike.
+   (The previous version stepped the spring once per frame, so on a
+   120Hz phone it finished in half the time and was gone in a blink;
+   and it set --swell straight back to 1 on release, so half the
+   deformation snapped off instantly instead of springing.) */
+function springLoop(now){
+var dt = Math.min(0.04, Math.max(0.001, (now - lastFrameT) / 1000));
+lastFrameT = now;
+if(dragging && now - lastT > 90) stretchTarget = 0; /* held still: relax back toward round */
+var steps = Math.max(1, Math.ceil(dt / 0.008)), h = dt / steps, i;
+for(i = 0; i < steps; i++){
+stretchVel += (-(stretch - stretchTarget) * 175 - stretchVel * 6.4) * h;
+stretch += stretchVel * h;
+swellVel += (-(swell - swellTarget) * 155 - swellVel * 5.8) * h;
+swell += swellVel * h;
+}
+paintVars();
+var settled = !dragging &&
+Math.abs(stretch - stretchTarget) < 0.002 && Math.abs(stretchVel) < 0.02 &&
+Math.abs(swell - swellTarget) < 0.002 && Math.abs(swellVel) < 0.02;
+if(settled){ stretch = stretchTarget; swell = swellTarget; paintVars(); rafId = null; return; }
+rafId = requestAnimationFrame(springLoop);
+}
+function kickSpring(){
+if(rafId) return;
+lastFrameT = performance.now();
+rafId = requestAnimationFrame(springLoop);
 }
 input.addEventListener("pointerdown", function(e){
 dragging = true; lastX = e.clientX; lastT = performance.now(); lastVal = parseFloat(input.value);
-if(rafId){ cancelAnimationFrame(rafId); rafId = null; }
 input.classList.add("dragging");
-input.style.setProperty("--swell", reduceMotion? "1": "1.14");
+if(reduceMotion){ stretchTarget = 0; swellTarget = 1; stretch = 0; swell = 1; stretchVel = 0; swellVel = 0; paintVars(); return; }
+swellTarget = 1.16; /* the puff itself now springs in and back out */
+kickSpring();
 });
 input.addEventListener("pointermove", function(e){
 if(!dragging) return;
@@ -2549,8 +2576,9 @@ var now = performance.now();
 var dt = Math.max(1, now - lastT);
 var v = parseFloat(input.value);
 if(!reduceMotion){
-var target = Math.max(-0.42, Math.min(0.42, (v - lastVal) * 0.16 + (e.clientX - lastX) / dt * 0.05));
-setStretch(stretch + (target - stretch) * 0.45);
+var pxPerSec = (e.clientX - lastX) / dt * 1000;
+stretchTarget = Math.max(-0.5, Math.min(0.5, pxPerSec / 2200 + (v - lastVal) * 0.10));
+kickSpring();
 }
 lastX = e.clientX; lastT = now; lastVal = v;
 if(now - lastRipple > 130){
@@ -2564,10 +2592,14 @@ function endDrag(){
 if(!dragging) return;
 dragging = false;
 input.classList.remove("dragging");
-input.style.setProperty("--swell", "1");
-if(reduceMotion){ setStretch(0); return; }
-stretchVel += stretch * 0.35; /* flick it back so it wobbles past round */
-if(!rafId) rafId = requestAnimationFrame(springStep);
+if(reduceMotion){ stretchTarget = 0; swellTarget = 1; stretch = 0; swell = 1; stretchVel = 0; swellVel = 0; paintVars(); return; }
+/* let go: both springs now aim at rest (round, unpuffed). With the
+   light damping above they overshoot — the droplet squashes the
+   other way, wobbles back, and settles to round over ~1 second
+   instead of snapping straight back. */
+stretchTarget = 0;
+swellTarget = 1;
+kickSpring();
 }
 input.addEventListener("pointerup", endDrag);
 input.addEventListener("pointercancel", endDrag);
