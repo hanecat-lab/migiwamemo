@@ -411,6 +411,12 @@
           var(--card-memory);
         border-radius:16px;
       }
+      .memo[data-type="memo"] .memo-card{
+        background:
+          linear-gradient(158deg, rgba(255,255,255,.62) 0%, rgba(214,246,224,.34) 38%, rgba(140,210,170,.30) 78%, rgba(84,170,140,.36) 100%),
+          rgba(226,248,232,.54);
+        border-radius:10px;
+      }
       .memo-card::before{ /* sunlight lying across the flat top face */
         content:""; position:absolute; left:0; right:0; top:0; height:56%;
         background:linear-gradient(168deg, rgba(255,255,255,.58) 0%, rgba(255,255,255,.14) 52%, rgba(255,255,255,0) 100%);
@@ -442,6 +448,7 @@
       }
       .memo[data-type="quote"] .memo-type{background:rgba(46,139,154,.16); color:#22606e;}
       .memo[data-type="memory"] .memo-type{background:rgba(196,132,52,.18); color:#8a5a1d;}
+      .memo[data-type="memo"] .memo-type{background:rgba(46,140,90,.18); color:#1d6b40;}
       .memo .buoy{
         position:absolute; top:-7px; right:-4px; width:16px; height:16px; border-radius:50%;
         background:radial-gradient(circle at 35% 30%, #ffb27a, var(--buoy) 65%);
@@ -847,6 +854,17 @@
             <button type="button" data-season-btn="winter" aria-pressed="false">冬</button>
           </div>
         </div>
+        <div class="selector-group">
+          <button type="button" class="selector-btn" id="surfaceMenuBtn" aria-haspopup="true" aria-expanded="false" aria-controls="surfaceMenu">
+            <span class="selector-label">水面</span><span class="selector-value" id="surfaceMenuValue">言葉</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="selector-menu" id="surfaceMenu" hidden role="group" aria-label="水面に浮かべる項目の選択">
+            <button type="button" data-surface-btn="words" aria-pressed="true">言葉（名言・記憶）</button>
+            <button type="button" data-surface-btn="todayMemo" aria-pressed="false">今日のメモ</button>
+            <button type="button" data-surface-btn="all" aria-pressed="false">言葉＋メモ</button>
+          </div>
+        </div>
       </div>
       <div class="top-actions">
         <button type="button" class="pill-btn pill-accent" id="composeBtn" aria-expanded="false" aria-controls="composer">
@@ -932,12 +950,14 @@
       </div>
     </div>
 
-    <p class="empty-hint" id="emptyHint" hidden>まだ言葉が浮かんでいません<br /><small>右上の「記入」から書いて水に落とすと、ここに浮かびます</small></p>
+    <p class="empty-hint" id="emptyHint" hidden>まだ何も浮かんでいません<br /><small>右上の「記入」から書いて水に落とすと、ここに浮かびます。「水面」ボタンで今日のメモにも切り替えられます</small></p>
     <section class="composer closed" id="composer" aria-label="メモを書く">
       <div class="composer-head">
         <div class="type-toggle" role="group" aria-label="メモの種類">
           <button type="button" id="typeQuote" aria-pressed="true">名言</button>
           <button type="button" id="typeMemory" aria-pressed="false">記憶</button>
+          <button type="button" id="typeMemo" aria-pressed="false">メモ</button>
+          <button type="button" id="typeDiary" aria-pressed="false">日記</button>
         </div>
         <button type="button" class="ghost-btn" id="collapseBtn">閉じる</button>
       </div>
@@ -973,6 +993,8 @@
         <button type="button" data-filter="all" aria-pressed="true">すべて</button>
         <button type="button" data-filter="quote" aria-pressed="false">名言</button>
         <button type="button" data-filter="memory" aria-pressed="false">記憶</button>
+        <button type="button" data-filter="memo" aria-pressed="false">メモ</button>
+        <button type="button" data-filter="diary" aria-pressed="false">日記</button>
         <button type="button" data-filter="pinned" aria-pressed="false">固定のみ</button>
       </div>
       <div class="shore-list" id="shoreList"></div>
@@ -1009,6 +1031,8 @@
           <p>大波は「大波」ボタンかダブルクリックのときだけ来ます（自動では来ません）</p>
           <p>同じタグの言葉は「タグの渦」で近くに寄り合い、時間は左上の「時間」ボタンから選べます（「自動」では時刻に合わせて変わります）</p>
           <p>季節は日付で自動で変わります：春は桜の花びらが舞い、夏は花火が水面に映り、秋は紅葉が漂います。左上の「季節」ボタンから手動でも切り替えられます</p>
+          <p>左上の「水面」ボタンで、浮かべる項目を「言葉（名言・記憶）」「今日のメモ」「言葉＋メモ」に切り替えられます。メモは日付（その日）の分だけが「今日のメモ」に浮かびます</p>
+          <p>日記は水面には浮かびません。日付とタグを付けて、汀リストの「日記」からいつでも読み返せます</p>
         </div>
       </div>
       <div class="drawer-foot">
@@ -1062,13 +1086,14 @@ try{
 var raw = localStorage.getItem(STORE_KEY);
 if(raw){ var p = JSON.parse(raw); if(p && Array.isArray(p.memos)){ state = p; return;}}
 }catch(e){}
-state = { memos: starterMemos(), theme: "day", initialized: true, rainFreq: 5, showcaseSec: 5, bobAmp: 5, themeMode: "auto", seasonMode: "auto", soundOn: false, tagVortex: true, anim: null};
+state = { memos: starterMemos(), theme: "day", initialized: true, rainFreq: 5, showcaseSec: 5, bobAmp: 5, themeMode: "auto", seasonMode: "auto", surfaceMode: "words", soundOn: false, tagVortex: true, anim: null};
 save();
 }
 load();
 if(!state.theme) state.theme = "day";
 if(typeof state.themeMode !== "string" || (state.themeMode !== "auto" && state.themeMode !== "manual")) state.themeMode = "auto";
 if(["auto","spring","summer","autumn","winter"].indexOf(state.seasonMode) === -1) state.seasonMode = "auto";
+if(["words","todayMemo","all"].indexOf(state.surfaceMode) === -1) state.surfaceMode = "words";
 if(typeof state.soundOn !== "boolean") state.soundOn = false;
 if(typeof state.tagVortex !== "boolean") state.tagVortex = true;
 if(typeof state.rainFreq !== "number" || isNaN(state.rainFreq)) state.rainFreq = 5;
@@ -1569,17 +1594,39 @@ return parts[1] === String(d.getMonth() + 1).padStart(2, "0") && parts[2] === St
 var anniversaryIds = {};
 var todayPickId = null;
 var todayIsAnniversary = false;
+/* ---- what floats on the surface ----
+   名言・記憶 are the "words". メモ floats only in the 今日のメモ
+   view (and only the ones dated today — undated memos count as
+   today's), or alongside the words in the 言葉＋メモ view.
+   日記 NEVER floats, in any view: it lives only in the 汀リスト,
+   kept by date and tag. */
+function isTodayMemo(m){
+return m.type === "memo" && (!m.date || m.date === todayKeyOf());
+}
+function shouldFloat(m){
+if(!m || m.type === "diary") return false;
+if(state.surfaceMode === "todayMemo") return isTodayMemo(m);
+if(state.surfaceMode === "all") return m.type === "quote" || m.type === "memory" || m.type === "memo";
+return m.type === "quote" || m.type === "memory";
+}
+function floatingMemos(){
+return state.memos.filter(shouldFloat);
+}
+function typeLabel(type){
+return type === "quote"? "名言": type === "memory"? "記憶": type === "memo"? "メモ": type === "diary"? "日記": "名言";
+}
 function computeTodayPick(){
 anniversaryIds = {};
 var ann = [];
 state.memos.forEach(function(m){ if(isAnniversaryMemo(m)){ anniversaryIds[m.id] = true; ann.push(m); } });
+var words = state.memos.filter(function(m){ return m.type === "quote" || m.type === "memory"; });
 if(ann.length){
 ann.sort(function(a, b){ return (b.createdAt || 0) - (a.createdAt || 0); });
 todayPickId = ann[0].id; todayIsAnniversary = true;
-} else if(state.memos.length){
+} else if(words.length){
 var key = todayKeyOf(); var hash = 0;
 for(var i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
-todayPickId = state.memos[hash % state.memos.length].id; todayIsAnniversary = false;
+todayPickId = words[hash % words.length].id; todayIsAnniversary = false;
 } else { todayPickId = null; todayIsAnniversary = false; }
 return todayPickId;
 }
@@ -2578,7 +2625,7 @@ layer.innerHTML = ""; memoEls = {};
 if(emergeAll && W < 640){
 /* narrow screens: lay words out in a loose 2-column shoal so nothing covers another,
    starting below the measured button cluster */
-var byAge = state.memos.slice().sort(function(a,b){ return a.createdAt - b.createdAt; });
+var byAge = floatingMemos().slice().sort(function(a,b){ return a.createdAt - b.createdAt; });
 var baseFy = Math.max(0.17, topMinFy() + 0.02);
 var rowFy = [baseFy, Math.min(0.58, baseFy + 0.21), Math.min(0.62, baseFy + 0.41)];
 byAge.forEach(function(m, i){
@@ -2586,7 +2633,7 @@ m.fx = (i % 2 === 0) ? 0.03 : 0.525;
 m.fy = rowFy[Math.floor(i / 2) % rowFy.length];
 });
 }
-var sorted = state.memos.slice().sort(function(a,b){ return a.fx - b.fx;});
+var sorted = floatingMemos().slice().sort(function(a,b){ return a.fx - b.fx;});
 sorted.forEach(function(m, idx){
 if(m.fy < topMinFy()) m.fy = topMinFy(); /* no word starts under the top buttons */
 var outer = document.createElement("div");
@@ -2595,13 +2642,13 @@ outer.className = "memo" + (m.pinned? " pinned": "") + (isSunk(m)? " sunk": "")
 if(emergeAll || m.id === submergeId) outer.classList.add("submerged");
 outer.dataset.type = m.type; outer.dataset.id = m.id;
 outer.setAttribute("role", "button"); outer.setAttribute("tabindex", "0");
-outer.setAttribute("aria-label", (m.type === "quote"? "名言：": "記憶：") + m.text.slice(0, 40));
+outer.setAttribute("aria-label", typeLabel(m.type) + "：" + m.text.slice(0, 40));
 var card = document.createElement("div"); card.className = "memo-card";
 var buoy = document.createElement("span"); buoy.className = "buoy";
 var txt = document.createElement("div"); txt.className = "memo-text"; txt.textContent = m.text;
 var meta = document.createElement("div"); meta.className = "memo-meta";
 var badge = document.createElement("span"); badge.className = "memo-type";
-badge.textContent = m.type === "quote"? "名言": "記憶";
+badge.textContent = typeLabel(m.type);
 meta.appendChild(badge);
 var metaText = m.type === "quote"? (m.source || ""): [m.date, m.tag].filter(Boolean).join(" ・ ");
 if(metaText){ var ms = document.createElement("span"); ms.textContent = metaText; meta.appendChild(ms);}
@@ -2632,7 +2679,7 @@ setTimeout(function(){ emergeMemo(m.id);}, delay);
 }
 });
 if(showcaseActive) applyShowcaseVisibility();
-emptyHint.hidden = state.memos.length > 0;
+emptyHint.hidden = floatingMemos().length > 0;
 renderList();
 requestAnimationFrame(resolveOverlaps);
 }
@@ -2740,7 +2787,7 @@ if(state.tagVortex){
 var tagGroups = {};
 state.memos.forEach(function(mm){
 var tg = (mm.tag || "").trim();
-if(!tg || mm.pinned) return;
+if(!tg || mm.pinned || !shouldFloat(mm)) return;
 if(showcaseActive && mm.id !== showcaseCurrentId) return;
 (tagGroups[tg] = tagGroups[tg] || []).push(mm);
 });
@@ -2848,7 +2895,7 @@ rec.outer.style.transform = "translate3d(" + (rec.dx - 8).toFixed(2) + "px," + (
 function findMemo(id){ for(var i=0;i<state.memos.length;i++) if(state.memos[i].id === id) return state.memos[i]; return null;}
 function shuffleMemos(){
 state.memos.forEach(function(m){
-if(m.pinned) return;
+if(m.pinned || !shouldFloat(m)) return;
 m.fx = 0.06 + Math.random() * 0.6;
 var sfyMin = topMinFy() + 0.02;
 m.fy = sfyMin + Math.random() * Math.max(0.08, 0.60 - sfyMin);
@@ -2869,7 +2916,7 @@ if(showcaseActive){
 if(state.memos.length > 1){ showNextShowcaseCard();}
 return;
 }
-var pool = state.memos.filter(function(m){ return!m.pinned;});
+var pool = state.memos.filter(function(m){ return!m.pinned && shouldFloat(m);});
 if(!pool.length) return;
 pool.sort(function(a,b){ return (a.surfacedAt||0) - (b.surfacedAt||0);});
 var pick = pool[Math.floor(Math.random() * Math.min(3, pool.length))];
@@ -2896,7 +2943,7 @@ turns surfacing one at a time in a shuffled order. When the whole
 deck has been shown it is reshuffled (never repeating the last card
 first). Stopping the rain brings every card back. */
 function shuffledShowcaseIds(exceptFirstId){
-var ids = state.memos.map(function(m){ return m.id;});
+var ids = floatingMemos().map(function(m){ return m.id;});
 for(var i = ids.length - 1; i > 0; i--){
 var j = Math.floor(Math.random() * (i + 1));
 var tmp = ids[i]; ids[i] = ids[j]; ids[j] = tmp;
@@ -2909,7 +2956,7 @@ return ids;
 function applyShowcaseVisibility(){
 if(!showcaseActive) return;
 /* cards added while showcasing join the end of the rotation */
-state.memos.forEach(function(m){ if(showcaseOrder.indexOf(m.id) === -1) showcaseOrder.push(m.id);});
+floatingMemos().forEach(function(m){ if(showcaseOrder.indexOf(m.id) === -1) showcaseOrder.push(m.id);});
 /* if the card on show was deleted, move the turn on promptly */
 if(showcaseCurrentId && !findMemo(showcaseCurrentId)){
 showcaseCurrentId = null;
@@ -2933,7 +2980,7 @@ showcaseIdx++;
 /* skip cards deleted while showcasing; reshuffle when the deck runs out */
 while(showcaseIdx < showcaseOrder.length && !findMemo(showcaseOrder[showcaseIdx])) showcaseIdx++;
 if(showcaseIdx >= showcaseOrder.length){
-if(!state.memos.length){ showcaseCurrentId = null; return;}
+if(!floatingMemos().length){ showcaseCurrentId = null; return;}
 showcaseOrder = shuffledShowcaseIds(showcaseCurrentId);
 showcaseIdx = 0;
 }
@@ -2951,7 +2998,7 @@ function showNextShowcaseCard(){
 if(!showcaseActive) return;
 var prevId = showcaseCurrentId;
 var prevRec = prevId? memoEls[prevId]: null;
-if(prevRec && state.memos.length > 1){
+if(prevRec && floatingMemos().length > 1){
 /* the current card sinks back under before the next one takes its turn */
 prevRec.outer.classList.add("submerged");
 showcaseTimer = setTimeout(function(){
@@ -2964,7 +3011,7 @@ advanceShowcase();
 }
 }
 function startShowcase(){
-if(!state.memos.length){ showcaseActive = false; return;}
+if(!floatingMemos().length){ showcaseActive = false; return;}
 showcaseActive = true;
 showcaseOrder = shuffledShowcaseIds(null);
 showcaseIdx = -1;
@@ -3047,6 +3094,8 @@ var inputDate = document.getElementById("inputDate");
 var inputTag = document.getElementById("inputTag");
 var typeQuoteBtn = document.getElementById("typeQuote");
 var typeMemoryBtn = document.getElementById("typeMemory");
+var typeMemoBtn = document.getElementById("typeMemo");
+var typeDiaryBtn = document.getElementById("typeDiary");
 var dropBtn = document.getElementById("dropBtn");
 var dropBtnLabel = document.getElementById("dropBtnLabel");
 var editBanner = document.getElementById("editBanner");
@@ -3056,13 +3105,28 @@ function setComposerType(type){
 composerType = type;
 typeQuoteBtn.setAttribute("aria-pressed", type === "quote"? "true": "false");
 typeMemoryBtn.setAttribute("aria-pressed", type === "memory"? "true": "false");
-inputSource.hidden = type!== "quote";
-inputDate.hidden = type!== "memory";
-inputTag.hidden = type!== "memory";
-inputText.placeholder = type === "quote"? "心に残しておきたい言葉を…": "残しておきたい場面や出来事を…";
+if(typeMemoBtn) typeMemoBtn.setAttribute("aria-pressed", type === "memo"? "true": "false");
+if(typeDiaryBtn) typeDiaryBtn.setAttribute("aria-pressed", type === "diary"? "true": "false");
+inputSource.hidden = type !== "quote";
+inputDate.hidden = type === "quote";
+inputTag.hidden = !(type === "memory" || type === "diary");
+inputTag.placeholder = type === "diary"? "タグ（例：旅）": "ひとことタグ（例：旅）";
+if((type === "memo" || type === "diary") && !inputDate.value) inputDate.value = todayKeyOf();
+inputText.placeholder = type === "quote"? "心に残しておきたい言葉を…"
+: type === "memo"? "その日にすることを…（例：買い物、電話する）"
+: type === "diary"? "今日あったこと、感じたことを…"
+: "残しておきたい場面や出来事を…";
+var noteEl = document.querySelector(".composer-note");
+if(noteEl) noteEl.textContent = type === "diary"? "日記は水面には浮かばず、汀リストに日付とタグで残ります"
+: type === "memo"? "メモは「水面：今日のメモ」でその日の分が見られます"
+: "この端末の中だけに保存されます";
+var lblEl = document.getElementById("dropBtnLabel");
+if(lblEl && !editingId) lblEl.textContent = type === "diary"? "日記に残す": type === "memo"? "メモを落とす": "水に落とす";
 }
 typeQuoteBtn.addEventListener("click", function(){ setComposerType("quote");});
 typeMemoryBtn.addEventListener("click", function(){ setComposerType("memory");});
+if(typeMemoBtn) typeMemoBtn.addEventListener("click", function(){ setComposerType("memo");});
+if(typeDiaryBtn) typeDiaryBtn.addEventListener("click", function(){ setComposerType("diary");});
 
 var composer = document.getElementById("composer");
 var collapseBtn = document.getElementById("collapseBtn");
@@ -3089,7 +3153,8 @@ else { openComposer(); inputText.focus();}
 
 function clearComposer(){
 inputText.value = ""; inputSource.value = ""; inputTag.value = ""; inputDate.value = "";
-editingId = null; editBanner.classList.remove("show"); dropBtnLabel.textContent = "水に落とす";
+editingId = null; editBanner.classList.remove("show");
+setComposerType(composerType);
 }
 document.getElementById("cancelEditBtn").addEventListener("click", clearComposer);
 
@@ -3101,18 +3166,27 @@ var em = findMemo(editingId);
 if(em){
 em.text = text; em.type = composerType;
 em.source = composerType === "quote"? inputSource.value.trim(): "";
-em.date = composerType === "memory"? inputDate.value: "";
-em.tag = composerType === "memory"? inputTag.value.trim(): "";
+em.date = composerType === "quote"? "": (inputDate.value || (composerType === "memo" || composerType === "diary"? todayKeyOf(): ""));
+em.tag = (composerType === "memory" || composerType === "diary")? inputTag.value.trim(): "";
 em.surfacedAt = Date.now();
-save(); renderMemos(false, em.id); emergeMemo(em.id); focusMemo(em.id);
-toast("書き直して浮かべました");
+if(em.type === "diary"){ em.pinned = false; }
+save();
+if(em.type === "diary"){
+renderMemos(false);
+toast("日記を書き直しました（汀リストに残っています）");
+} else {
+if(em.type === "memo" && isTodayMemo(em) && state.surfaceMode === "words") applySurfaceMode("todayMemo");
+if(shouldFloat(em)){ renderMemos(false, em.id); emergeMemo(em.id); focusMemo(em.id); }
+else renderMemos(false);
+toast("書き直しました");
+}
 }
 clearComposer(); closeComposer(); return;
 }
 /* tag vortex: a new word with a tag that already floats here
    surfaces near its tag-mates instead of at a random spot */
 var spawnFx = 0.12 + Math.random() * 0.5, spawnFy = Math.max(topMinFy() + 0.02, 0.16 + Math.random() * 0.36);
-var newTag = composerType === "memory"? inputTag.value.trim(): "";
+var newTag = (composerType === "memory" || composerType === "diary")? inputTag.value.trim(): "";
 if(newTag && state.tagVortex){
 var mates = state.memos.filter(function(x){ return (x.tag || "").trim() === newTag; });
 if(mates.length){
@@ -3125,19 +3199,34 @@ spawnFy = Math.max(topMinFy() + 0.02, Math.min(0.55, Math.max(0.12, msy / mates.
 var m = {
 id: uid(), type: composerType, text: text,
 source: composerType === "quote"? inputSource.value.trim(): "",
-date: composerType === "memory"? inputDate.value: "",
-tag: composerType === "memory"? inputTag.value.trim(): "",
+date: composerType === "quote"? "": (inputDate.value || (composerType === "memo" || composerType === "diary"? todayKeyOf(): "")),
+tag: (composerType === "memory" || composerType === "diary")? inputTag.value.trim(): "",
 pinned: false,
 fx: spawnFx, fy: spawnFy,
 createdAt: Date.now(), surfacedAt: Date.now()
 };
 state.memos.push(m); save();
+clearComposer(); closeComposer();
+if(m.type === "diary"){
+/* diary never floats: it is kept only in the shore list, by date and tag */
+renderMemos(false);
+toast("日記を残しました（水面には浮かばず、汀リストの日記にあります）");
+return;
+}
+if(m.type === "memo" && isTodayMemo(m) && state.surfaceMode === "words"){
+/* a memo for today: switch the surface so it can be seen at once */
+applySurfaceMode("todayMemo");
+}
+if(m.type === "memo" && !isTodayMemo(m) && state.surfaceMode !== "all"){
+renderMemos(false);
+toast("メモを残しました（" + m.date + " の「今日のメモ」に浮かびます）");
+return;
+}
 /* the new words start out submerged — they never flash onto the surface fully formed */
 renderMemos(false, m.id);
 addRipple(m.fx * W + 50, m.fy * H + 14, true);
 setTimeout(function(){ emergeMemo(m.id); focusMemo(m.id);}, 200);
-clearComposer(); closeComposer();
-toast(composerType === "quote"? "名言を水に落としました": "記憶を水に落としました");
+toast(composerType === "quote"? "名言を水に落としました": composerType === "memo"? "今日のメモを水に落としました": "記憶を水に落としました");
 });
 
 /* ---------------- detail sheet ---------------- */
@@ -3151,18 +3240,21 @@ var m = findMemo(id); if(!m) return;
 selectedId = id;
 m.surfacedAt = Date.now(); save();
 var rec = memoEls[id]; if(rec) rec.outer.classList.remove("sunk");
-sheetType.textContent = m.type === "quote"? "名言": "記憶";
+sheetType.textContent = typeLabel(m.type);
 sheetText.textContent = m.text;
 var lines = [];
 if(m.type === "quote" && m.source) lines.push("出典：" + m.source);
-if(m.type === "memory" && m.date) lines.push("日付：" + m.date);
-if(m.type === "memory" && m.tag) lines.push("タグ：" + m.tag);
-lines.push(m.pinned? "ブイで固定中（流れません）": "波に漂っています");
+if(m.type !== "quote" && m.date) lines.push("日付：" + m.date);
+if((m.type === "memory" || m.type === "diary") && m.tag) lines.push("タグ：" + m.tag);
+if(m.type === "diary") lines.push("日記は水面には浮かばず、汀リストに残ります");
+else if(m.type === "memo") lines.push(isTodayMemo(m)? "今日のメモとして浮かびます": "日付の日に「今日のメモ」へ浮かびます");
+else lines.push(m.pinned? "ブイで固定中（流れません）": "波に漂っています");
 sheetMeta.textContent = lines.join("\n");
 sheetMeta.style.whiteSpace = "pre-line";
+sheetPinBtn.style.display = m.type === "diary"? "none": "";
 sheetPinBtn.textContent = m.pinned? "固定を外す": "ブイで固定する";
 sheetBackdrop.classList.add("open");
-addRipple(m.fx * W + 50, m.fy * H + 14, false);
+if(shouldFloat(m)) addRipple(m.fx * W + 50, m.fy * H + 14, false);
 }
 function closeSheet(){ sheetBackdrop.classList.remove("open"); selectedId = null;}
 document.getElementById("sheetCloseBtn").addEventListener("click", closeSheet);
@@ -3249,6 +3341,8 @@ var q = (searchInput.value || "").trim().toLowerCase();
 var items = state.memos.filter(function(m){
 if(listFilter === "quote" && m.type!== "quote") return false;
 if(listFilter === "memory" && m.type!== "memory") return false;
+if(listFilter === "memo" && m.type!== "memo") return false;
+if(listFilter === "diary" && m.type!== "diary") return false;
 if(listFilter === "pinned" &&!m.pinned) return false;
 if(q){
 var hay = (m.text + " " + (m.source||"") + " " + (m.tag||"") + " " + (m.date||"")).toLowerCase();
@@ -3256,21 +3350,27 @@ if(hay.indexOf(q) === -1) return false;
 }
 return true;
 });
-drawerCount.textContent = state.memos.length + "件が水面に浮かんでいます";
+drawerCount.textContent = "全" + state.memos.length + "件（水面に" + floatingMemos().length + "件・日記" + state.memos.filter(function(x){ return x.type === "diary"; }).length + "件）";
 shoreList.innerHTML = "";
 if(!items.length){
 var empty = document.createElement("p"); empty.className = "shore-empty";
-empty.textContent = state.memos.length? "条件に合う言葉が見つかりませんでした": "まだ何も浮かんでいません";
+empty.textContent = state.memos.length? "条件に合う項目が見つかりませんでした": "まだ何も残されていません";
 shoreList.appendChild(empty); return;
 }
-items.slice().sort(function(a,b){ return b.createdAt - a.createdAt;}).forEach(function(m){
+items.slice().sort(function(a,b){
+if(listFilter === "diary" || listFilter === "memo"){
+var dd = String(b.date || "").localeCompare(String(a.date || ""));
+if(dd !== 0) return dd;
+}
+return b.createdAt - a.createdAt;
+}).forEach(function(m){
 var btn = document.createElement("button"); btn.type = "button"; btn.className = "shore-item";
 var t = document.createElement("div"); t.className = "si-text"; t.textContent = m.text;
 var meta = document.createElement("div"); meta.className = "si-meta";
 var badge = document.createElement("span"); badge.className = "memo-type";
-badge.textContent = m.type === "quote"? "名言": "記憶";
-badge.style.background = m.type === "quote"? "rgba(46,139,154,.16)": "rgba(196,132,52,.18)";
-badge.style.color = m.type === "quote"? "#22606e": "#8a5a1d";
+badge.textContent = typeLabel(m.type);
+badge.style.background = m.type === "quote"? "rgba(46,139,154,.16)": m.type === "memory"? "rgba(196,132,52,.18)": m.type === "memo"? "rgba(46,140,90,.18)": "rgba(120,100,90,.20)";
+badge.style.color = m.type === "quote"? "#22606e": m.type === "memory"? "#8a5a1d": m.type === "memo"? "#1d6b40": "#6b5546";
 badge.style.fontSize = "10px"; badge.style.fontWeight = "700"; badge.style.padding = "1px 6px"; badge.style.borderRadius = "999px";
 meta.appendChild(badge);
 var mt = m.type === "quote"? (m.source||""): [m.date, m.tag].filter(Boolean).join(" ・ ");
@@ -3279,7 +3379,9 @@ if(m.pinned){ var p = document.createElement("span"); p.textContent = "⚓ 固�
 if(isSunk(m)){ var sk = document.createElement("span"); sk.textContent = "水底近く"; meta.appendChild(sk);}
 btn.appendChild(t); btn.appendChild(meta);
 btn.addEventListener("click", function(){
-closeDrawer(); focusMemo(m.id); emergeMemo(m.id);
+closeDrawer();
+if(m.type === "diary" || !shouldFloat(m)){ openSheet(m.id); return; }
+focusMemo(m.id); emergeMemo(m.id);
 setTimeout(function(){ openSheet(m.id);}, 350);
 });
 shoreList.appendChild(btn);
@@ -3300,7 +3402,7 @@ toast("JSONで書き出しました");
 });
 document.getElementById("exportTxtBtn").addEventListener("click", function(){
 var lines = state.memos.map(function(m){
-var head = m.type === "quote"? "": "";
+var head = "【" + typeLabel(m.type) + "】";
 var meta = m.type === "quote"? (m.source? " ― " + m.source: ""): (["", m.date, m.tag].filter(Boolean).join(" ・ "));
 return head + " " + m.text.replace(/\n/g, " ") + meta;
 });
@@ -3319,9 +3421,9 @@ if(!Array.isArray(arr)) throw new Error("bad format");
 var cleaned = arr.filter(function(m){ return m && typeof m.text === "string" && m.text.trim();}).map(function(m){
 return {
 id: typeof m.id === "string"? m.id: uid(),
-type: m.type === "memory"? "memory": "quote",
+type: ["quote","memory","memo","diary"].indexOf(m.type) !== -1? m.type: "quote",
 text: String(m.text), source: String(m.source||""), date: String(m.date||""), tag: String(m.tag||""),
-pinned:!!m.pinned,
+pinned: m.type === "diary"? false: !!m.pinned,
 fx: typeof m.fx === "number"? Math.min(0.9, Math.max(0.04, m.fx)): 0.15 + Math.random()*0.5,
 fy: typeof m.fy === "number"? Math.min(0.6, Math.max(0.1, m.fy)): 0.15 + Math.random()*0.4,
 createdAt: m.createdAt || Date.now(), surfacedAt: Date.now()
@@ -3415,6 +3517,35 @@ toast(b.dataset.seasonBtn === "auto"
 });
 var seasonBtn = document.getElementById("seasonBtn");
 if(seasonBtn) seasonBtn.addEventListener("click", function(){ openDrawer(); });
+/* ---------------- surface control (水面に浮かべる項目) ----------------
+   言葉 shows 名言・記憶 as before; 今日のメモ shows only today's
+   メモ (the things to do that day); 言葉＋メモ shows both. 日記
+   never floats in any mode. The choice is saved on the device. */
+var SURFACE_LABELS = { words: "言葉", todayMemo: "今日のメモ", all: "言葉＋メモ" };
+function syncSurfaceUI(){
+Array.prototype.forEach.call(document.querySelectorAll("[data-surface-btn]"), function(b){
+b.setAttribute("aria-pressed", b.dataset.surfaceBtn === state.surfaceMode ? "true" : "false");
+});
+var sv2 = document.getElementById("surfaceMenuValue");
+if(sv2) sv2.textContent = SURFACE_LABELS[state.surfaceMode] || "言葉";
+}
+function applySurfaceMode(mode){
+if(["words","todayMemo","all"].indexOf(mode) === -1) mode = "words";
+var changed = state.surfaceMode !== mode;
+state.surfaceMode = mode;
+save();
+syncSurfaceUI();
+if(!changed) return;
+if(showcaseActive) stopShowcase();
+renderMemos(false);
+}
+Array.prototype.forEach.call(document.querySelectorAll("[data-surface-btn]"), function(b){
+b.addEventListener("click", function(){
+applySurfaceMode(b.dataset.surfaceBtn);
+toast("水面を「" + (SURFACE_LABELS[state.surfaceMode] || "言葉") + "」に切り替えました" + (state.surfaceMode === "todayMemo"? "（" + todayKeyOf() + " のメモ）": ""));
+});
+});
+syncSurfaceUI();
 /* ---------------- 時間 / 季節 selector menus (top-left) ----------------
    Each translucent trigger opens its own translucent menu; picking
    an item applies it (the data-theme-btn / data-season-btn handlers
@@ -3424,15 +3555,19 @@ var timeMenuBtn = document.getElementById("timeMenuBtn");
 var timeMenu = document.getElementById("timeMenu");
 var seasonMenuBtn = document.getElementById("seasonMenuBtn");
 var seasonMenu = document.getElementById("seasonMenu");
+var surfaceMenuBtn = document.getElementById("surfaceMenuBtn");
+var surfaceMenu = document.getElementById("surfaceMenu");
 function closeSelectorMenus(){
 if(timeMenu){ timeMenu.hidden = true; }
 if(seasonMenu){ seasonMenu.hidden = true; }
+if(surfaceMenu){ surfaceMenu.hidden = true; }
 if(timeMenuBtn) timeMenuBtn.setAttribute("aria-expanded", "false");
 if(seasonMenuBtn) seasonMenuBtn.setAttribute("aria-expanded", "false");
+if(surfaceMenuBtn) surfaceMenuBtn.setAttribute("aria-expanded", "false");
 }
 function toggleSelectorMenu(which){
-var btn = which === "time" ? timeMenuBtn : seasonMenuBtn;
-var menu = which === "time" ? timeMenu : seasonMenu;
+var btn = which === "time" ? timeMenuBtn : which === "season" ? seasonMenuBtn : surfaceMenuBtn;
+var menu = which === "time" ? timeMenu : which === "season" ? seasonMenu : surfaceMenu;
 if(!btn || !menu) return;
 var willOpen = menu.hidden;
 closeSelectorMenus();
@@ -3440,8 +3575,10 @@ if(willOpen){ menu.hidden = false; btn.setAttribute("aria-expanded", "true"); }
 }
 if(timeMenuBtn) timeMenuBtn.addEventListener("click", function(e){ e.stopPropagation(); toggleSelectorMenu("time"); });
 if(seasonMenuBtn) seasonMenuBtn.addEventListener("click", function(e){ e.stopPropagation(); toggleSelectorMenu("season"); });
+if(surfaceMenuBtn) surfaceMenuBtn.addEventListener("click", function(e){ e.stopPropagation(); toggleSelectorMenu("surface"); });
 if(timeMenu) timeMenu.addEventListener("click", function(){ closeSelectorMenus(); });
 if(seasonMenu) seasonMenu.addEventListener("click", function(){ closeSelectorMenus(); });
+if(surfaceMenu) surfaceMenu.addEventListener("click", function(){ closeSelectorMenus(); });
 document.addEventListener("click", function(e){
 var t = e.target;
 if(t && t.closest && (t.closest(".selector-group"))) return;
@@ -3716,7 +3853,7 @@ if(raining){
 setRainPanelVisible(true);
 if(state.soundOn){ ensureAudio(); startRainAudio(); }
 startShowcase();
-toast(state.memos.length? "雨の鑑賞をはじめました。言葉がひとつずつ、交代で浮かび上がります": "雨が降り始めました");
+toast(floatingMemos().length? "雨の鑑賞をはじめました。言葉がひとつずつ、交代で浮かび上がります": "雨が降り始めました");
 } else {
 setRainPanelVisible(false);
 stopRainAudio();
