@@ -662,7 +662,12 @@
         <input type="range" id="showcaseSecRange" min="3" max="20" step="1" value="5" aria-label="カードの入れ替わりの時間（秒）" />
         <div class="rain-hint"><span>3秒（速い）</span><span>20秒（ゆっくり）</span></div>
       </div>
-      <p class="rain-panel-note">頻度を上げるほど雨音も強くなります：滴り音の音量が大きくなるだけでなく、7以上では雨の「ざーっ」という音の層と、雨粒が水面を打つ雫音が重なって厚みが出ます。スライダーはすぐに反映され、設定はこの端末に保存されます。</p>
+      <div class="rain-control">
+        <label for="bobAmpRange">カードの浮き沈み <output id="bobAmpVal" for="bobAmpRange">ふつう</output></label>
+        <input type="range" id="bobAmpRange" min="0" max="10" step="1" value="5" aria-label="カードの浮き沈みの強さ" />
+        <div class="rain-hint"><span>0（ほぼ平ら）</span><span>5（ふつう）</span><span>10（大きく揺れる）</span></div>
+      </div>
+      <p class="rain-panel-note">頻度を上げるほど雨音も強くなります：滴り音の音量が大きくなるだけでなく、7以上では雨の「ざーっ」という音の層と、雨粒が水面を打つ雫音が重なって厚みが出ます。「浮き沈み」は、浮かんでいるカードが波で上下したり傾いたりする大きさです。スライダーはすぐに反映され、設定はこの端末に保存されます。</p>
     </div>
 
     <div class="today-notice" id="todayNotice" hidden role="status" aria-label="今日の一枚の知らせ">
@@ -772,7 +777,7 @@ return [
 { id: uid()+"d", type:"memory", text:"（サンプル）初めて海を見た日。波の音が大きくて少し怖かったのに、ずっと笑っていた。", source:"", date:"", tag:"サンプル", pinned:false, fx:0.24, fy:0.52, createdAt:now-1000, surfacedAt:now}
 ];
 }
-var state = { memos: [], theme: "day", initialized: false, rainFreq: 5, showcaseSec: 5};
+var state = { memos: [], theme: "day", initialized: false, rainFreq: 5, showcaseSec: 5, bobAmp: 5};
 function save(){
 try{ localStorage.setItem(STORE_KEY, JSON.stringify(state));}catch(e){}
 }
@@ -781,7 +786,7 @@ try{
 var raw = localStorage.getItem(STORE_KEY);
 if(raw){ var p = JSON.parse(raw); if(p && Array.isArray(p.memos)){ state = p; return;}}
 }catch(e){}
-state = { memos: starterMemos(), theme: "day", initialized: true, rainFreq: 5, showcaseSec: 5, themeMode: "auto", soundOn: false, tagVortex: true, anim: null};
+state = { memos: starterMemos(), theme: "day", initialized: true, rainFreq: 5, showcaseSec: 5, bobAmp: 5, themeMode: "auto", soundOn: false, tagVortex: true, anim: null};
 save();
 }
 load();
@@ -793,6 +798,8 @@ if(typeof state.rainFreq !== "number" || isNaN(state.rainFreq)) state.rainFreq =
 state.rainFreq = Math.min(10, Math.max(1, Math.round(state.rainFreq)));
 if(typeof state.showcaseSec !== "number" || isNaN(state.showcaseSec)) state.showcaseSec = 5;
 state.showcaseSec = Math.min(20, Math.max(3, Math.round(state.showcaseSec)));
+if(typeof state.bobAmp !== "number" || isNaN(state.bobAmp)) state.bobAmp = 5;
+state.bobAmp = Math.min(10, Math.max(0, Math.round(state.bobAmp)));
 if(typeof state.rainPanelCollapsed !== "boolean") state.rainPanelCollapsed = false;
 if(state.anim !== "on" && state.anim !== "off") state.anim = null;
 /* animation setting: state.anim is "on" | "off" | null (null = follow the
@@ -1431,6 +1438,22 @@ if(f <= 6) return "ふつう";
 if(f <= 8) return "多め";
 return "どしゃ降り";
 }
+function bobLabel(b){
+if(b <= 0) return "平ら";
+if(b <= 3) return "小さい";
+if(b <= 6) return "ふつう";
+if(b <= 8) return "大きい";
+return "とても大きい";
+}
+/* bob strength from the rain panel: 5 = the feel as it has always been,
+   0 = the sheet lies almost flat on the surface, 10 = about 2.4x the
+   vertical travel and tilt, so the range reads clearly at both ends */
+function bobMultiplier(){
+var b = state.bobAmp;
+if(typeof b !== "number" || isNaN(b)) b = 5;
+if(b <= 0) return 0;
+return Math.pow(b / 5, 1.25);
+}
 
 function addRipple(x, y, big){
 dropAt(x, y, big? 72: 38, big? 320: 210);
@@ -1807,7 +1830,10 @@ rec.tx = m.fx * W; rec.ty = m.fy * H;
 var kPos = 1 - Math.exp(-dt * 4.5);
 rec.dx += (rec.tx - rec.dx) * kPos;
 rec.dy += (rec.ty - rec.dy) * kPos;
-var amp = m.pinned? 0.35: 1;
+/* the rain panel's 浮き沈み slider scales both the vertical travel and
+   the tilt of the bob (they share this amp), so one setting tunes the
+   whole floating feel; pinned sheets keep their calmer 0.35 share */
+var amp = (m.pinned? 0.35: 1) * bobMultiplier();
 /* low-pass the bob and tilt with the same dt-based easing */
 var targetH = waveH(cx, cy, t + rec.bobSeed) * amp;
 if(rec.sH === null) rec.sH = targetH;
@@ -2349,11 +2375,15 @@ var rainFreqRange = document.getElementById("rainFreqRange");
 var rainFreqVal = document.getElementById("rainFreqVal");
 var showcaseSecRange = document.getElementById("showcaseSecRange");
 var showcaseSecVal = document.getElementById("showcaseSecVal");
+var bobAmpRange = document.getElementById("bobAmpRange");
+var bobAmpVal = document.getElementById("bobAmpVal");
 function syncRainControls(){
 if(rainFreqRange) rainFreqRange.value = String(state.rainFreq);
 if(showcaseSecRange) showcaseSecRange.value = String(state.showcaseSec);
+if(bobAmpRange) bobAmpRange.value = String(state.bobAmp);
 if(rainFreqVal) rainFreqVal.textContent = rainFreqLabel(state.rainFreq) + "（" + state.rainFreq + "/10）";
 if(showcaseSecVal) showcaseSecVal.textContent = state.showcaseSec + "秒ごと";
+if(bobAmpVal) bobAmpVal.textContent = bobLabel(state.bobAmp) + "（" + state.bobAmp + "/10）";
 var rsv = document.getElementById("rainSoundVal");
 if(rsv) rsv.textContent = "雨音 約" + rainSoundPercent() + "%" + (state.rainFreq >= 7 ? "（ざーっという層あり）" : state.rainFreq >= 4 ? "" : "（滴りのみ）");
 }
@@ -2394,6 +2424,14 @@ if(showcaseActive){
 /* restart the current card's turn with the new duration */
 scheduleShowcaseNext(reduceMotion? Math.min(4200, showcaseShowMs()): showcaseShowMs());
 }
+});
+}
+if(bobAmpRange){
+bobAmpRange.addEventListener("input", function(){
+state.bobAmp = Math.min(10, Math.max(0, parseInt(bobAmpRange.value, 10) || 0));
+save(); syncRainControls();
+/* nothing else to poke: updateMemos reads state.bobAmp every frame,
+   so the card on show starts riding higher or flatter at once */
 });
 }
 function setRainPanelVisible(v){
