@@ -581,6 +581,19 @@
       html[data-theme="evening"] .help-body, html[data-theme="night"] .help-body{background:rgba(255,255,255,.88);}
       .help-body p{margin:0;}
       .help-body p + p{margin-top:6px;}
+      /* 季節の切り替え: 日付で自動判定しつつ、確認用に手動でも選べる。
+         文章が載る部分なので一覧の行と同じ白っぽい下地で読みやすく保つ */
+      .drawer-season{border-top:1px solid var(--panel-line); margin-top:12px; padding-top:12px;}
+      .season-head{display:flex; align-items:baseline; justify-content:space-between; gap:8px;}
+      .season-current{font-size:11.5px; font-weight:700; color:var(--accent); white-space:nowrap;}
+      .season-row{display:flex; gap:4px; margin-top:8px; flex-wrap:wrap;}
+      .season-row button{
+        border:1px solid var(--panel-line); border-radius:999px;
+        background:rgba(255,255,255,.82); color:var(--ink-soft);
+        padding:5px 13px; font-size:13px; font-weight:600; min-height:36px; min-width:44px; cursor:pointer;
+      }
+      html[data-theme="evening"] .season-row button, html[data-theme="night"] .season-row button{background:rgba(255,255,255,.88); color:#22343c;}
+      .season-row button[aria-pressed="true"]{color:var(--accent); border-color:var(--accent); font-weight:700; background:rgba(255,255,255,.92);}
 
       /* ---------- detail sheet ---------- */
       .sheet-backdrop{
@@ -778,6 +791,10 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M17 3v4h-4"/></svg>
           タグの渦
         </button>
+        <button type="button" class="pill-btn" id="seasonBtn" aria-label="季節を切り替える（汀リストが開きます）">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-7"/><path d="M12 15C12 10 9 6.5 4 6c0 5 3 8.5 8 9z"/><path d="M12 11c0-4 2.5-7 7-7.5C19 8.5 16.5 11.5 12 11z"/></svg>
+          <span id="seasonBtnLabel">季節：冬</span>
+        </button>
         <button type="button" class="pill-btn" id="listBtn">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
           汀リスト
@@ -888,6 +905,22 @@
         </div>
         <button type="button" class="anim-toggle" id="animToggle" aria-pressed="true">オン</button>
       </div>
+      <div class="drawer-season">
+        <div class="season-head">
+          <div>
+            <div class="ds-label">季節</div>
+            <div class="ds-note">「自動」では日付で切り替わります（3–5月 春／6–8月 夏／9–11月 秋／12–2月 冬）。春・夏・秋を選ぶと、その季節の水辺をいつでも眺められます</div>
+          </div>
+          <span class="season-current" id="seasonCurrent"></span>
+        </div>
+        <div class="season-row" role="group" aria-label="季節の切り替え">
+          <button type="button" data-season-btn="auto" aria-pressed="true">自動</button>
+          <button type="button" data-season-btn="spring" aria-pressed="false">春</button>
+          <button type="button" data-season-btn="summer" aria-pressed="false">夏</button>
+          <button type="button" data-season-btn="autumn" aria-pressed="false">秋</button>
+          <button type="button" data-season-btn="winter" aria-pressed="false">冬</button>
+        </div>
+      </div>
       <div class="drawer-help">
         <button type="button" class="help-toggle" id="helpToggle" aria-expanded="false" aria-controls="helpBody">
           <span>操作説明</span>
@@ -897,6 +930,7 @@
           <p>水面をなでると波紋が広がって近くの言葉を押し流し、沈んでいた記憶も浮かび上がります</p>
           <p>大波は「大波」ボタンかダブルクリックのときだけ来ます（自動では来ません）</p>
           <p>同じタグの言葉は「タグの渦」で近くに寄り合い、テーマは「自動」で時刻に合わせて変わります</p>
+          <p>季節は日付で自動で変わります：春は桜の花びらが舞い、夏は花火が水面に映り、秋は紅葉が漂います。上の「季節」から手動でも切り替えられます</p>
         </div>
       </div>
       <div class="drawer-foot">
@@ -950,12 +984,13 @@ try{
 var raw = localStorage.getItem(STORE_KEY);
 if(raw){ var p = JSON.parse(raw); if(p && Array.isArray(p.memos)){ state = p; return;}}
 }catch(e){}
-state = { memos: starterMemos(), theme: "day", initialized: true, rainFreq: 5, showcaseSec: 5, bobAmp: 5, themeMode: "auto", soundOn: false, tagVortex: true, anim: null};
+state = { memos: starterMemos(), theme: "day", initialized: true, rainFreq: 5, showcaseSec: 5, bobAmp: 5, themeMode: "auto", seasonMode: "auto", soundOn: false, tagVortex: true, anim: null};
 save();
 }
 load();
 if(!state.theme) state.theme = "day";
 if(typeof state.themeMode !== "string" || (state.themeMode !== "auto" && state.themeMode !== "manual")) state.themeMode = "auto";
+if(["auto","spring","summer","autumn","winter"].indexOf(state.seasonMode) === -1) state.seasonMode = "auto";
 if(typeof state.soundOn !== "boolean") state.soundOn = false;
 if(typeof state.tagVortex !== "boolean") state.tagVortex = true;
 if(typeof state.rainFreq !== "number" || isNaN(state.rainFreq)) state.rainFreq = 5;
@@ -1561,6 +1596,178 @@ var moonGlints = [];
 for(var msi = 0; msi < 88; msi++){
 moonGlints.push({ v: Math.pow(moonRand(), 0.75), u: moonRand() * 2 - 1, rx: 7 + moonRand() * 15, ratio: 0.16 + moonRand() * 0.13, ph: moonRand() * Math.PI * 2, sp: 0.5 + moonRand() * 1.1, ox: 0, oy: 0 });
 }
+/* ---- seasons (季節の水辺) ----
+   The season follows the calendar by default — Mar–May spring,
+   Jun–Aug summer, Sep–Nov autumn, Dec–Feb winter — and can be
+   pinned by hand from the 季節 control under 汀リスト, so spring,
+   summer and autumn can be checked on a winter's day too.
+   spring: cherry petals dance down, land, and drift a while.
+   summer: fireworks burst and shimmer as reflections ON the
+           water — every spark is offset by the live wave field,
+           stretched vertically and lit additively, and each burst
+           strikes a soft ripple so the reflection breaks up.
+   autumn: maple leaves ride the surface, bobbing and tilting
+           with the actual waves under them.
+   winter: the pond as it has always been (moon, rain, ripples). */
+var SEASON_LABELS = { spring: "春", summer: "夏", autumn: "秋", winter: "冬" };
+function seasonForDate(d){
+var mo = (d || new Date()).getMonth() + 1;
+if(mo >= 3 && mo <= 5) return "spring";
+if(mo >= 6 && mo <= 8) return "summer";
+if(mo >= 9 && mo <= 11) return "autumn";
+return "winter";
+}
+function effectiveSeason(){
+return state.seasonMode === "auto" ? seasonForDate(new Date()) : state.seasonMode;
+}
+var petals = [], maples = [], fwSparks = [], fwGlows = [], fwTimer = 1.2, seasonLastMs = 0;
+var PETAL_COLORS = ["#f9c9d6", "#f6aec2", "#fbdce6", "#f29eb8"];
+var MAPLE_COLORS = ["#d96c33", "#c1442e", "#e09a3a", "#b8502a", "#e2793f"];
+var FW_COLORS = [[255,190,90], [255,110,120], [120,220,200], [150,190,255], [255,230,160], [255,150,80]];
+function spawnPetal(atTop){
+return {
+x: Math.random() * W, y: atTop ? -16 - Math.random() * 30 : Math.random() * H,
+s: 6.5 + Math.random() * 5.5, rot: Math.random() * Math.PI * 2,
+vr: (Math.random() - 0.5) * 1.6, ph: Math.random() * Math.PI * 2,
+fall: 13 + Math.random() * 13, sway: 14 + Math.random() * 20,
+col: PETAL_COLORS[Math.floor(Math.random() * PETAL_COLORS.length)],
+mode: "air", floatT: 0, drift: 5 + Math.random() * 7, alpha: 0.65 + Math.random() * 0.3
+};
+}
+function spawnMaple(atTop){
+return {
+x: Math.random() * W, y: atTop ? -20 - Math.random() * 30 : Math.random() * H,
+s: 9 + Math.random() * 7, rot: Math.random() * Math.PI * 2,
+vr: (Math.random() - 0.5) * 0.5, ph: Math.random() * Math.PI * 2,
+fall: 10 + Math.random() * 9, sway: 10 + Math.random() * 14,
+col: MAPLE_COLORS[Math.floor(Math.random() * MAPLE_COLORS.length)],
+mode: "air", floatT: 0, drift: 4 + Math.random() * 6, alpha: 0.8 + Math.random() * 0.2
+};
+}
+function resetSeasonParticles(){
+petals = []; maples = []; fwSparks = []; fwGlows = []; fwTimer = 0.9;
+var season = effectiveSeason();
+if(season === "spring"){ var np = reduceMotion ? 12 : 26; for(var i = 0; i < np; i++) petals.push(spawnPetal(false)); }
+if(season === "autumn"){ var nm = reduceMotion ? 9 : 18; for(var j = 0; j < nm; j++){ var lf = spawnMaple(false); if(j % 3 !== 0){ lf.mode = "float"; lf.floatT = Math.random() * 14; } maples.push(lf); } }
+}
+function launchFirework(){
+var cx = W * (0.2 + Math.random() * 0.6), cy = H * (0.16 + Math.random() * 0.3);
+var col = FW_COLORS[Math.floor(Math.random() * FW_COLORS.length)];
+var n = reduceMotion ? 26 : 48;
+for(var i = 0; i < n; i++){
+var ang = Math.random() * Math.PI * 2;
+var sp = 34 + Math.pow(Math.random(), 0.6) * 175;
+fwSparks.push({ x: cx, y: cy, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp * 0.82, life: 0, ttl: 1.3 + Math.random() * 1.2, col: col, sz: 1.4 + Math.random() * 1.8 });
+}
+fwGlows.push({ x: cx, y: cy, life: 0, ttl: 1.5, col: col, r: 60 + Math.random() * 50 });
+/* the burst strikes the surface: its reflection shimmers on real ripples */
+dropAt(cx, cy, 52, 95);
+if(Math.random() < 0.3) dropAt(cx + (Math.random() - 0.5) * 60, cy + (Math.random() - 0.5) * 40, 30, 55);
+}
+function drawPetalShape(s, col, alpha){
+ctx.beginPath();
+ctx.moveTo(0, -s);
+ctx.bezierCurveTo(s * 0.85, -s * 0.55, s * 0.8, s * 0.45, 0, s);
+ctx.bezierCurveTo(-s * 0.8, s * 0.45, -s * 0.85, -s * 0.55, 0, -s);
+ctx.fillStyle = col; ctx.globalAlpha = alpha; ctx.fill();
+/* the little notch at a sakura petal's tip, suggested with a
+   fine V line rather than a cut-out (a cut-out would erase the
+   water painted underneath on this same canvas) */
+ctx.beginPath();
+ctx.moveTo(-s * 0.17, -s * 0.94); ctx.lineTo(0, -s * 0.60); ctx.lineTo(s * 0.17, -s * 0.94);
+ctx.strokeStyle = "rgba(190,90,120,.55)"; ctx.lineWidth = Math.max(0.7, s * 0.09); ctx.stroke();
+ctx.globalAlpha = 1;
+}
+var MAPLE_PTS = [[0,-11],[2,-5],[7,-8],[5.5,-3],[11,-3],[7,1],[10,5],[4.5,4],[6,9],[1.5,6],[0.8,11],[-0.8,11],[-1.5,6],[-6,9],[-4.5,4],[-10,5],[-7,1],[-11,-3],[-5.5,-3],[-7,-8],[-2,-5]];
+function drawMapleShape(s, col, alpha){
+var k = s / 11;
+ctx.beginPath();
+for(var i = 0; i < MAPLE_PTS.length; i++){ var p = MAPLE_PTS[i]; if(i === 0) ctx.moveTo(p[0] * k, p[1] * k); else ctx.lineTo(p[0] * k, p[1] * k); }
+ctx.closePath();
+ctx.fillStyle = col; ctx.globalAlpha = alpha; ctx.fill();
+ctx.globalAlpha = alpha * 0.5;
+ctx.beginPath(); ctx.moveTo(0, -s * 0.7); ctx.lineTo(0, s * 0.95); ctx.strokeStyle = "rgba(90,30,10,.6)"; ctx.lineWidth = Math.max(0.7, s * 0.07); ctx.stroke();
+ctx.globalAlpha = 1;
+}
+function updateDrifters(list, t, dt, isPetal){
+for(var i = 0; i < list.length; i++){
+var p = list[i];
+if(p.mode === "air"){
+p.y += p.fall * dt * (reduceMotion ? 0.45 : 1);
+p.x += Math.sin(t * 1.15 + p.ph) * p.sway * dt;
+p.rot += p.vr * dt;
+if(p.y > H * (0.25 + (p.ph % 1) * 0.6)){ p.mode = "float"; p.floatT = 0; dropAt(p.x, p.y, isPetal ? 9 : 13, isPetal ? 16 : 22); }
+} else {
+p.floatT += dt;
+p.x += p.drift * dt;
+p.y += Math.cos(t * 0.5 + p.ph) * 2.2 * dt;
+p.rot += p.vr * 0.25 * dt;
+if(p.x > W + 30 || p.floatT > 26){ var np2 = isPetal ? spawnPetal(true) : spawnMaple(true); list[i] = np2; continue; }
+}
+var bob = p.mode === "float" ? sampleHSmooth(p.x, p.y) * 0.05 : 0;
+var tilt = p.mode === "float" ? Math.max(-0.5, Math.min(0.5, sampleTilt(p.x, p.y) * 0.006)) : 0;
+var fade = p.mode === "float" ? Math.min(1, Math.max(0, (26 - p.floatT) / 5)) : 1;
+ctx.save();
+ctx.translate(p.x, p.y + bob);
+ctx.rotate(p.rot + tilt);
+if(p.mode === "air") ctx.scale(1, 0.55 + 0.45 * Math.abs(Math.sin(t * 1.7 + p.ph)));
+if(isPetal) drawPetalShape(p.s, p.col, p.alpha * fade); else drawMapleShape(p.s, p.col, p.alpha * fade);
+ctx.restore();
+}
+}
+function drawSeasonal(now){
+var season = effectiveSeason();
+if(season === "winter") { seasonLastMs = now; return; }
+var dt = seasonLastMs ? Math.min(0.05, Math.max(0.001, (now - seasonLastMs) / 1000)) : 0.016;
+seasonLastMs = now;
+var t = (now - startTime) / 1000;
+if(season === "spring"){ if(!petals.length) resetSeasonParticles(); updateDrifters(petals, t, dt, true); return; }
+if(season === "autumn"){ if(!maples.length) resetSeasonParticles(); updateDrifters(maples, t, dt, false); return; }
+if(season === "summer"){
+/* fireworks, seen as reflections on the water: additive light,
+   each spark pushed sideways by the wave under it and stretched
+   along the vertical, the way light smears on a rippled surface.
+   Stronger after dark, still visible by day as coloured shimmer. */
+var nightBoost = (state.theme === "night" || state.theme === "evening") ? 1 : 0.62;
+fwTimer -= dt;
+if(fwTimer <= 0){ launchFirework(); fwTimer = (reduceMotion ? 6.5 : 3.8) + Math.random() * 2.8; }
+ctx.save();
+ctx.globalCompositeOperation = "lighter";
+for(var gi = fwGlows.length - 1; gi >= 0; gi--){
+var gl = fwGlows[gi]; gl.life += dt;
+var ga = Math.max(0, 1 - gl.life / gl.ttl);
+if(ga <= 0){ fwGlows.splice(gi, 1); continue; }
+var gx2 = gl.x + sampleHSmooth(gl.x, gl.y) * 0.05, gy2 = gl.y + gl.r * 0.35;
+var rg2 = ctx.createRadialGradient(gx2, gy2, 2, gx2, gy2, gl.r * (1 + gl.life * 0.5));
+rg2.addColorStop(0, "rgba(" + gl.col[0] + "," + gl.col[1] + "," + gl.col[2] + "," + (0.20 * ga * nightBoost).toFixed(3) + ")");
+rg2.addColorStop(1, "rgba(" + gl.col[0] + "," + gl.col[1] + "," + gl.col[2] + ",0)");
+ctx.fillStyle = rg2;
+ctx.fillRect(gx2 - gl.r * 1.6, gy2 - gl.r * 1.6, gl.r * 3.2, gl.r * 3.2);
+}
+for(var si2 = fwSparks.length - 1; si2 >= 0; si2--){
+var sp = fwSparks[si2]; sp.life += dt;
+if(sp.life >= sp.ttl){ fwSparks.splice(si2, 1); continue; }
+sp.x += sp.vx * dt; sp.y += sp.vy * dt;
+sp.vx *= (1 - 0.55 * dt); sp.vy = sp.vy * (1 - 0.55 * dt) + 26 * dt;
+/* reflection geometry: mirrored smear below the burst point,
+   displaced by the live wave height so ripples break it up */
+var wob = sampleHSmooth(sp.x, sp.y) * 0.085;
+var rx = sp.x + wob, ry = sp.y + Math.abs(sp.vy) * 0.012 + sampleHSmooth(sp.x, sp.y + 14) * 0.04;
+var lf = 1 - sp.life / sp.ttl;
+var tw = 0.75 + 0.25 * Math.sin(t * 22 + si2 * 1.7);
+var a = lf * 0.75 * nightBoost * tw;
+ctx.beginPath();
+ctx.ellipse(rx, ry, sp.sz * 0.8, sp.sz * (2.1 + Math.abs(sp.vy) * 0.012), 0, 0, Math.PI * 2);
+ctx.fillStyle = "rgba(" + sp.col[0] + "," + sp.col[1] + "," + sp.col[2] + "," + a.toFixed(3) + ")";
+ctx.fill();
+ctx.beginPath();
+ctx.ellipse(rx, ry, sp.sz * 0.34, sp.sz * 0.9, 0, 0, Math.PI * 2);
+ctx.fillStyle = "rgba(255,252,240," + (a * 0.8).toFixed(3) + ")";
+ctx.fill();
+}
+ctx.restore();
+}
+}
 function moonGeom(){
 var r = Math.max(46, Math.min(84, Math.min(W, H) * 0.115));
 var y = Math.max((topbarH || 0) + r * 0.55, H * 0.19);
@@ -2027,6 +2234,9 @@ heart.addColorStop(1, "rgba(244,249,255,0)");
 ctx.fillStyle = heart;
 ctx.fillRect(mgx - mgr * 0.85, mgy - mgr * 0.85, mgr * 1.7, mgr * 1.7);
 }
+
+/* the season's water: petals, fireworks' reflections, maple leaves */
+drawSeasonal(now);
 
 /* rain: drops striking the surface, each one a real round ripple */
 if(raining){
@@ -2880,6 +3090,44 @@ applyTheme(b.dataset.themeBtn, false);
 if(b.dataset.themeBtn === "auto") toast("テーマは時刻に合わせて自動で変わります（いまは" + ({morning:"朝",day:"昼",evening:"夕",night:"夜"})[state.theme] + "）");
 });
 });
+/* ---------------- season control ----------------
+   自動 follows the calendar; 春・夏・秋・冬 pin the season so any
+   season's water can be viewed on any day. The choice is saved on
+   the device, like the theme mode. */
+function syncSeasonUI(){
+var eff = effectiveSeason();
+Array.prototype.forEach.call(document.querySelectorAll("[data-season-btn]"), function(b){
+b.setAttribute("aria-pressed", b.dataset.seasonBtn === state.seasonMode ? "true" : "false");
+});
+var cur = document.getElementById("seasonCurrent");
+if(cur) cur.textContent = "いまは" + SEASON_LABELS[eff] + (state.seasonMode === "auto" ? "（自動）" : "（手動）");
+var lbl = document.getElementById("seasonBtnLabel");
+if(lbl) lbl.textContent = "季節：" + SEASON_LABELS[eff];
+}
+function applySeason(mode){
+state.seasonMode = mode;
+save();
+syncSeasonUI();
+resetSeasonParticles();
+}
+Array.prototype.forEach.call(document.querySelectorAll("[data-season-btn]"), function(b){
+b.addEventListener("click", function(){
+applySeason(b.dataset.seasonBtn);
+var eff = effectiveSeason();
+toast(b.dataset.seasonBtn === "auto"
+? "季節は日付に合わせて自動で変わります（いまは" + SEASON_LABELS[eff] + "）"
+: "季節を" + SEASON_LABELS[eff] + "に切り替えました");
+});
+});
+var seasonBtn = document.getElementById("seasonBtn");
+if(seasonBtn) seasonBtn.addEventListener("click", function(){ openDrawer(); });
+setInterval(function(){
+/* in auto mode the season rolls over at a month boundary without a reload */
+if(state.seasonMode === "auto"){ syncSeasonUI(); }
+}, 60000);
+syncSeasonUI();
+resetSeasonParticles();
+
 var rainBtn = document.getElementById("rainBtn");
 var rainPanel = document.getElementById("rainPanel");
 var rainFreqRange = document.getElementById("rainFreqRange");
