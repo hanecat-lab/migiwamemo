@@ -213,9 +213,11 @@
          reliably across browsers (in Chrome the thumb stayed a plain
          circle no matter what the spring computed). The visible
          droplet is a real element (.lever-drop) laid over the track,
-         and ITS transform is what the spring drives. --fill paints
-         how much of the groove is filled; --fillp (0..1) positions
-         the droplet; --stretch elongates it along the track and
+         and ITS position and transform are what the spring drives.
+         --fill paints how much of the groove is filled; --fillp
+         (0..1) is only the droplet's pre-JS parking spot — once JS
+         runs, a position spring writes its left every frame;
+         --stretch elongates it along the track and
          thins it, like a bead of water being pulled; --swell puffs
          it up a touch while held. All four vars live on .lever so
          both the input (track fill) and the droplet inherit them. */
@@ -251,13 +253,15 @@
         background:transparent; border:0; box-shadow:none;
         cursor:grab;
       }
-      /* the visible droplet: a real element over the track. Its left
-         edge follows the thumb's travel (13px inset at both ends,
-         matching the 26px thumb geometry); its transform is driven
-         every frame by the spring in JS — stretch it wide and thin
-         while pulled, let it fly past round into a tall squash on
-         release, then wobble back. The deformation is deliberately
-         large (±35% and beyond) so the overshoot reads at a glance. */
+      /* the visible droplet: a real element over the track. Both its
+         left (position) and its transform (shape) are driven every
+         frame by the position spring in JS: the centre trails the
+         finger while pulled, flies a little past its mark on
+         release and springs back onto the exact value position,
+         while the shape stretches along the flight, squashes at
+         the overshoot peak and stretches the other way coming
+         back. The deformation is deliberately large (±35% and
+         beyond) so the overshoot reads at a glance. */
       .rain-control .lever-drop{
         position:absolute; z-index:2; pointer-events:none;
         width:26px; height:26px;
@@ -767,7 +771,7 @@
         <div class="lever"><input type="range" id="bobAmpRange" min="0" max="10" step="1" value="5" aria-label="カードの浮き沈みの強さ" /><span class="lever-drop" aria-hidden="true"></span></div>
         <div class="rain-hint"><span>0（ほぼ平ら）</span><span>5（ふつう）</span><span>10（大きく揺れる）</span></div>
       </div>
-      <p class="rain-panel-note">頻度を上げるほど雨音も強くなります：滴り音の音量が大きくなるだけでなく、7以上では雨の「ざーっ」という音の層と、雨粒が水面を打つ雫音が重なって厚みが出ます。「浮き沈み」は、浮かんでいるカードが波で上下したり傾いたりする大きさです。レバーの水滴は、引く速さで水のように伸び、離すとぷるんと丸に戻ります。スライダーはすぐに反映され、設定はこの端末に保存されます。</p>
+      <p class="rain-panel-note">頻度を上げるほど雨音も強くなります：滴り音の音量が大きくなるだけでなく、7以上では雨の「ざーっ」という音の層と、雨粒が水面を打つ雫音が重なって厚みが出ます。「浮き沈み」は、浮かんでいるカードが波で上下したり傾いたりする大きさです。レバーの水滴は指に少し遅れてついてきて、離すと動いた方向へ少し行き過ぎてから、バネで元の位置に戻ります。スライダーはすぐに反映され、設定はこの端末に保存されます。</p>
     </div>
 
     <div class="today-notice" id="todayNotice" hidden role="status" aria-label="今日の一枚の知らせ">
@@ -2542,38 +2546,62 @@ save(); syncRainControls();
    The native input remains underneath, invisible-thumbed, purely
    for value and interaction. The vars live on the .lever wrapper:
    --fill keeps the groove's water level in step with the value and
-   --fillp positions the droplet; while dragging, --stretch follows
-   how fast the droplet is being pulled (it elongates along the
-   track and thins, like a bead of water dragged across a surface);
-   on release a small damped-spring simulation wobbles it back to
-   round, overshooting on the way. The fingertip also stirs a small
+   --fillp is only the droplet's pre-JS parking spot; once JS runs,
+   the droplet's centre is a damped POSITION spring (posX, written
+   to the element's left every frame): it trails the finger a
+   little while dragged, and on release its momentum carries the
+   droplet itself a few-to-~15px past the value's position before
+   the spring pulls it back onto the exact spot. --stretch and
+   --swell (the shape) are derived from that same spring, so shape
+   and position always agree. The fingertip also stirs a small
    ripple into the water just below the panel. */
+var leverRefreshers = [];
 function waterizeRange(input){
 if(!input) return;
 var wrap = input.parentElement; /* .lever */
+var dropEl = wrap.querySelector(".lever-drop");
 var min = parseFloat(input.min), max = parseFloat(input.max);
 var fillFrac = 0.5;
+/* the droplet's home: the px centre the current value says it sits on */
+function targetX(){
+var w = wrap.clientWidth || 0;
+return 13 + fillFrac * Math.max(0, w - 26);
+}
+var dragging = false;
+var posX = 0, posVel = 0, posInit = false, posW = -1; /* the droplet's actual centre, px — spring-driven; posW = track width posX was last snapped under */
+var stretch = 0;
+var swell = 1, swellVel = 0, swellTarget = 1;
+var rafId = null, lastFrameT = 0, lastRipple = 0;
+var samples = [];
 function paint(){
 var v = parseFloat(input.value);
 var p = (max > min)? ((v - min) / (max - min)) * 100: 0;
 fillFrac = p / 100;
 wrap.style.setProperty("--fill", p + "%");
 wrap.style.setProperty("--fillp", fillFrac.toFixed(4));
+kickSpring(); /* a new value is a new home: the position spring chases it */
 }
 paint();
 input.addEventListener("input", paint);
 input.addEventListener("change", paint);
-var dragging = false, lastT = 0;
-var stretch = 0, stretchVel = 0, stretchTarget = 0;
-var swell = 1, swellVel = 0, swellTarget = 1;
-var rafId = null, lastFrameT = 0, lastRipple = 0;
+/* the panel starts hidden, so the track has no width when this first
+   runs and posX gets snapped under a width of 0; whenever the real
+   width shows up (panel opened, window resized) re-snap the droplet
+   onto its home instead of letting it sit at the wrong end */
+function resnap(){
+if(dragging) return;
+var w = wrap.clientWidth || 0;
+if(posInit && w === posW) return;
+posX = targetX(); posVel = 0; posInit = true; posW = w;
+paintVars();
+}
+leverRefreshers.push(resnap);
+window.addEventListener("resize", resnap);
 /* drag velocity is measured over a ~120ms window of pointer samples,
    never from a single pointermove: one event spans only a few ms, so
-   per-event velocity is almost pure noise — the droplet chased that
-   noise and trembled instead of stretching in one steady pull, and
-   at release it sat near round with no coherent motion left, so
-   there was nothing to overshoot with. */
-var samples = [];
+   per-event velocity is almost pure noise. The windowed value is
+   only used at release, to hand the flick's momentum to the
+   position spring. */
 function pushSample(t, x){
 samples.push({t: t, x: x});
 var cut = t - 120;
@@ -2587,62 +2615,72 @@ if(dt < 20) return 0;
 return (b.x - a.x) / dt * 1000;
 }
 function paintVars(){
+if(dropEl) dropEl.style.left = posX.toFixed(1) + "px";
 wrap.style.setProperty("--stretch", stretch.toFixed(3));
 wrap.style.setProperty("--swell", swell.toFixed(3));
 }
-/* the spring back: BOTH the stretch and the held puff are driven by
-   real damped springs integrated on elapsed time — not per-frame
-   constants — so the wobble takes the same time on 60Hz and 120Hz
-   screens alike. Damping is phase-dependent: harder while held, so
-   the droplet follows the finger in one smooth pull with no tremble;
-   lighter once free, so the return flies past round and wobbles back
-   two or three times before settling. */
+/* THE position spring — this is the movement the eye follows. The
+   droplet's centre (posX) is a real damped spring chasing the
+   value's home position (targetX), integrated on elapsed time so
+   it runs at the same speed on 60Hz and 120Hz screens. While held
+   it is damped harder, so it trails the finger a little and leans
+   into the pull; once free the damping drops, so its momentum
+   carries the droplet itself PAST its mark — roughly 10px on a
+   flick — and the spring pulls it back onto the exact value
+   position, wobbling once or twice on the way. Earlier versions
+   sprang only the SHAPE while the centre stayed glued to the
+   value, so the ball just trembled where it stopped; now the
+   position overshoots and returns. The shape is derived from this
+   same spring every frame, so the two never disagree: stretched
+   long while it flies, squashed at the overshoot peak where it
+   has run past its mark, stretched the other way as it comes
+   back. The held puff (swell) keeps its own smaller spring. */
 function springLoop(now){
 var dt = Math.min(0.04, Math.max(0.001, (now - lastFrameT) / 1000));
 lastFrameT = now;
-if(dragging && now - lastT > 110) stretchTarget *= Math.exp(-dt * 2.2); /* held still: ease back toward round, keeping some shape for the release bounce */
-var cS = dragging? 8.5: 4.9;
+var tx = targetX();
+var cP = dragging? 11.5: 7.4;
 var cW = dragging? 7.5: 4.6;
 var steps = Math.max(1, Math.ceil(dt / 0.008)), h = dt / steps, i;
 for(i = 0; i < steps; i++){
-stretchVel += (-(stretch - stretchTarget) * 175 - stretchVel * cS) * h;
-stretch += stretchVel * h;
+posVel += (-(posX - tx) * 175 - posVel * cP) * h;
+posX += posVel * h;
 swellVel += (-(swell - swellTarget) * 155 - swellVel * cW) * h;
 swell += swellVel * h;
 }
+var sRaw = posVel / 1800 - (posX - tx) / 70;
+if(sRaw > 0.6) sRaw = 0.6; else if(sRaw < -0.6) sRaw = -0.6;
+stretch += (sRaw - stretch) * Math.min(1, dt * 22);
 paintVars();
 var settled = !dragging &&
-Math.abs(stretch - stretchTarget) < 0.004 && Math.abs(stretchVel) < 0.035 &&
+Math.abs(posX - tx) < 0.25 && Math.abs(posVel) < 6 &&
 Math.abs(swell - swellTarget) < 0.004 && Math.abs(swellVel) < 0.035;
-if(settled){ stretch = stretchTarget; swell = swellTarget; paintVars(); rafId = null; return; }
+if(settled){ posX = tx; stretch = 0; swell = swellTarget; paintVars(); rafId = null; return; }
 rafId = requestAnimationFrame(springLoop);
 }
 function kickSpring(){
+if(!posInit){ posX = targetX(); posInit = true; posW = wrap.clientWidth || 0; paintVars(); }
 if(rafId) return;
 lastFrameT = performance.now();
 rafId = requestAnimationFrame(springLoop);
 }
 input.addEventListener("pointerdown", function(e){
-dragging = true; lastT = performance.now();
-samples = [{t: lastT, x: e.clientX}];
+dragging = true;
+samples = [{t: performance.now(), x: e.clientX}];
 input.classList.add("dragging");
 try{ input.setPointerCapture(e.pointerId); }catch(_){ }
-if(reduceMotion){ stretchTarget = 0; swellTarget = 1; stretch = 0; swell = 1; stretchVel = 0; swellVel = 0; paintVars(); return; }
+if(reduceMotion){ posX = targetX(); posVel = 0; stretch = 0; swellTarget = 1; swell = 1; swellVel = 0; paintVars(); return; }
 swellTarget = 1.15; /* the puff itself springs in and back out */
 kickSpring();
 });
 input.addEventListener("pointermove", function(e){
 if(!dragging) return;
 var now = performance.now();
-lastT = now;
 pushSample(now, e.clientX);
-if(!reduceMotion){
-var raw = Math.max(-0.55, Math.min(0.55, windowVel() / 2000));
-/* blend toward the windowed target: one steady elongation that
-   tracks how fast the droplet is being pulled, not a tremble */
-stretchTarget += (raw - stretchTarget) * 0.38;
-kickSpring();
-}
+/* no shape chasing here any more: while dragging, the input events
+   keep moving the value (and with it targetX), the position spring
+   trails the finger on its own, and the shape is derived from that
+   spring's velocity and displacement every frame */
 if(now - lastRipple > 130){
 lastRipple = now;
 var r = input.getBoundingClientRect();
@@ -2653,21 +2691,21 @@ function endDrag(){
 if(!dragging) return;
 dragging = false;
 input.classList.remove("dragging");
-if(reduceMotion){ stretchTarget = 0; swellTarget = 1; stretch = 0; swell = 1; stretchVel = 0; swellVel = 0; paintVars(); return; }
-/* let go — the overshoot is made here, not just allowed. The old
-   code only re-aimed the springs at rest, so a droplet that had
-   already settled round while held (or was barely deformed by a
-   tap) had nothing left to bounce with. Now release also injects
-   velocity: the flick's windowed momentum becomes stretch velocity
-   and carries the droplet past round into the opposite squash,
-   and the puff gets a fixed plop — swell dives below 1, rebounds
-   above 1, then settles. Every release visibly overshoots and
-   comes back (行きすぎて戻る), over roughly a second. */
-var flick = Math.max(-3.4, Math.min(3.4, windowVel() / 800));
-stretchVel += flick + stretch * 2.2;
-if(stretchVel > 6) stretchVel = 6; else if(stretchVel < -6) stretchVel = -6;
+if(reduceMotion){ posX = targetX(); posVel = 0; stretch = 0; swellTarget = 1; swell = 1; swellVel = 0; paintVars(); return; }
+/* let go: hand the flick's momentum to the POSITION spring, so the
+   droplet ITSELF — not just its shape — flies a little past the
+   position it was left at (はっきり見える量、10px前後) and the
+   spring pulls it back onto the exact value position. A tap or a
+   still hold has no flick to hand over, so it gets a minimum hop
+   instead: even those overshoot a few px and come back. The puff
+   keeps its plop alongside: swell dives below 1, rebounds above
+   1, then settles. */
+var flick = windowVel();
+posVel += Math.max(-260, Math.min(260, flick * 0.3));
+if(Math.abs(flick) < 60 && Math.abs(posVel) < 170){
+posVel += (fillFrac <= 0.5? 150: -150);
+}
 swellVel -= 2.1;
-stretchTarget = 0;
 swellTarget = 1;
 kickSpring();
 }
@@ -2681,6 +2719,13 @@ waterizeRange(bobAmpRange);
 function setRainPanelVisible(v){
 if(!rainPanel) return;
 rainPanel.hidden = !v;
+if(v){
+/* the levers were measured while the panel was hidden (width 0):
+   once it is laid out, snap each droplet onto its real home */
+requestAnimationFrame(function(){
+for(var i = 0; i < leverRefreshers.length; i++) leverRefreshers[i]();
+});
+}
 }
 rainBtn.addEventListener("click", function(){
 raining =!raining;
