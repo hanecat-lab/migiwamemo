@@ -206,15 +206,27 @@
       .rain-control label{display:flex; justify-content:space-between; align-items:baseline; gap:8px; font-size:13px; font-weight:600;}
       .rain-control label output{font-size:12.5px; font-weight:700; color:#17707f; white-space:nowrap;}
       .rain-control .rain-hint{display:flex; justify-content:space-between; font-size:10.5px; color:rgba(30,50,60,.62); margin-top:2px;}
-      /* levers: a groove of water with a droplet for a thumb. --fill
-         paints how much of the groove is filled; --stretch (set from JS
-         while dragging, then sprung back on release) elongates the
-         droplet along the track and thins it, like a bead of water
-         being pulled; --swell puffs it up a touch while held. */
+      /* levers: a groove of water with a droplet for a thumb. The
+         native input stays for value + interaction only — its own
+         thumb is painted invisible, because transforms on
+         ::-webkit-slider-thumb / ::-moz-range-thumb do not render
+         reliably across browsers (in Chrome the thumb stayed a plain
+         circle no matter what the spring computed). The visible
+         droplet is a real element (.lever-drop) laid over the track,
+         and ITS transform is what the spring drives. --fill paints
+         how much of the groove is filled; --fillp (0..1) positions
+         the droplet; --stretch elongates it along the track and
+         thins it, like a bead of water being pulled; --swell puffs
+         it up a touch while held. All four vars live on .lever so
+         both the input (track fill) and the droplet inherit them. */
+      .rain-control .lever{
+        position:relative;
+        --fill:50%; --fillp:.5; --stretch:0; --swell:1;
+      }
       .rain-control input[type="range"]{
         -webkit-appearance:none; appearance:none;
         width:100%; margin:9px 0 3px; height:30px; background:transparent; cursor:pointer;
-        --fill:50%; --stretch:0; --swell:1;
+        position:relative; z-index:1;
       }
       .rain-control input[type="range"].dragging{cursor:grabbing;}
       .rain-control input[type="range"]:focus-visible{outline:2px solid rgba(23,112,127,.65); outline-offset:3px; border-radius:999px;}
@@ -229,15 +241,35 @@
         border:1px solid rgba(255,255,255,.55);
         box-shadow:inset 0 2px 4px rgba(16,70,95,.35), inset 0 -1px 2px rgba(255,255,255,.5), 0 1px 2px rgba(20,80,105,.18);
       }
+      /* the native thumb keeps its geometry (so the value-to-position
+         mapping and hit area are unchanged) but paints nothing: the
+         real droplet below is what the eye follows. */
       .rain-control input[type="range"]::-webkit-slider-thumb{
         -webkit-appearance:none; appearance:none;
         width:26px; height:26px; margin-top:-7px;
+        border-radius:50%;
+        background:transparent; border:0; box-shadow:none;
+        cursor:grab;
+      }
+      /* the visible droplet: a real element over the track. Its left
+         edge follows the thumb's travel (13px inset at both ends,
+         matching the 26px thumb geometry); its transform is driven
+         every frame by the spring in JS — stretch it wide and thin
+         while pulled, let it fly past round into a tall squash on
+         release, then wobble back. The deformation is deliberately
+         large (±35% and beyond) so the overshoot reads at a glance. */
+      .rain-control .lever-drop{
+        position:absolute; z-index:2; pointer-events:none;
+        width:26px; height:26px;
+        left:calc(13px + (100% - 26px) * var(--fillp));
+        top:24px;
         border-radius:50% 50% 50% 50% / 58% 58% 42% 42%;
         background:radial-gradient(circle at 35% 28%, rgba(255,255,255,.96) 0%, rgba(216,246,253,.78) 30%, rgba(122,202,230,.55) 62%, rgba(50,138,174,.68) 100%);
         border:1px solid rgba(255,255,255,.85);
         box-shadow:0 2px 6px rgba(10,55,80,.35), inset 0 -4px 6px rgba(30,100,135,.35), inset 0 2px 3px rgba(255,255,255,.75);
-        transform:scale(calc(var(--swell) * (1 + var(--stretch))), calc(var(--swell) * (1 - var(--stretch) * .5)));
-        cursor:grab;
+        transform:translate(-50%,-50%) scale(calc(var(--swell) * (1 + var(--stretch) * 1.35)), calc(var(--swell) * (1 - var(--stretch) * .62)));
+        transform-origin:50% 50%;
+        will-change:transform;
       }
       .rain-control input[type="range"]::-moz-range-track{
         height:12px; border-radius:999px;
@@ -251,11 +283,8 @@
       }
       .rain-control input[type="range"]::-moz-range-thumb{
         width:24px; height:24px;
-        border-radius:50% 50% 50% 50% / 58% 58% 42% 42%;
-        background:radial-gradient(circle at 35% 28%, rgba(255,255,255,.96) 0%, rgba(216,246,253,.78) 30%, rgba(122,202,230,.55) 62%, rgba(50,138,174,.68) 100%);
-        border:1px solid rgba(255,255,255,.85);
-        box-shadow:0 2px 6px rgba(10,55,80,.35), inset 0 -4px 6px rgba(30,100,135,.35), inset 0 2px 3px rgba(255,255,255,.75);
-        transform:scale(calc(var(--swell) * (1 + var(--stretch))), calc(var(--swell) * (1 - var(--stretch) * .5)));
+        border-radius:50%;
+        background:transparent; border:0; box-shadow:none;
         cursor:grab;
       }
       .rain-panel-note{margin:10px 0 0; font-size:11px; line-height:1.6; color:rgba(30,50,60,.68);}
@@ -724,18 +753,18 @@
       </div>
       <div class="rain-control">
         <label for="rainFreqRange">雨の降る頻度 <output id="rainFreqVal" for="rainFreqRange">ふつう</output></label>
-        <input type="range" id="rainFreqRange" min="1" max="10" step="1" value="5" aria-label="雨の降る頻度" />
+        <div class="lever"><input type="range" id="rainFreqRange" min="1" max="10" step="1" value="5" aria-label="雨の降る頻度" /><span class="lever-drop" aria-hidden="true"></span></div>
         <div class="rain-hint"><span>まばら</span><span>しとしと</span><span>どしゃ降り</span></div>
         <p class="rain-hint" style="margin-top:4px;"><span>雨音も連動します</span><span id="rainSoundVal">雨音 約45%</span></p>
       </div>
       <div class="rain-control">
         <label for="showcaseSecRange">カードの入れ替わり <output id="showcaseSecVal" for="showcaseSecRange">5秒ごと</output></label>
-        <input type="range" id="showcaseSecRange" min="3" max="20" step="1" value="5" aria-label="カードの入れ替わりの時間（秒）" />
+        <div class="lever"><input type="range" id="showcaseSecRange" min="3" max="20" step="1" value="5" aria-label="カードの入れ替わりの時間（秒）" /><span class="lever-drop" aria-hidden="true"></span></div>
         <div class="rain-hint"><span>3秒（速い）</span><span>20秒（ゆっくり）</span></div>
       </div>
       <div class="rain-control">
         <label for="bobAmpRange">カードの浮き沈み <output id="bobAmpVal" for="bobAmpRange">ふつう</output></label>
-        <input type="range" id="bobAmpRange" min="0" max="10" step="1" value="5" aria-label="カードの浮き沈みの強さ" />
+        <div class="lever"><input type="range" id="bobAmpRange" min="0" max="10" step="1" value="5" aria-label="カードの浮き沈みの強さ" /><span class="lever-drop" aria-hidden="true"></span></div>
         <div class="rain-hint"><span>0（ほぼ平ら）</span><span>5（ふつう）</span><span>10（大きく揺れる）</span></div>
       </div>
       <p class="rain-panel-note">頻度を上げるほど雨音も強くなります：滴り音の音量が大きくなるだけでなく、7以上では雨の「ざーっ」という音の層と、雨粒が水面を打つ雫音が重なって厚みが出ます。「浮き沈み」は、浮かんでいるカードが波で上下したり傾いたりする大きさです。レバーの水滴は、引く速さで水のように伸び、離すとぷるんと丸に戻ります。スライダーはすぐに反映され、設定はこの端末に保存されます。</p>
@@ -2506,20 +2535,30 @@ save(); syncRainControls();
 });
 }
 /* ---------- water-feel levers ----------
-   Each lever's droplet thumb is painted and animated here:
-   --fill keeps the groove's water level in step with the value;
-   while dragging, --stretch follows how fast the droplet is being
-   pulled (it elongates along the track and thins, like a bead of
-   water dragged across a surface); on release a small damped-spring
-   simulation wobbles it back to round. The fingertip also stirs a
-   small ripple into the water just below the panel. */
+   Each lever's visible droplet is a real element (.lever-drop)
+   overlaid on the track — NOT the native range thumb, whose
+   pseudo-element transform does not render in Chrome (the thumb
+   stayed a plain circle there no matter what the physics said).
+   The native input remains underneath, invisible-thumbed, purely
+   for value and interaction. The vars live on the .lever wrapper:
+   --fill keeps the groove's water level in step with the value and
+   --fillp positions the droplet; while dragging, --stretch follows
+   how fast the droplet is being pulled (it elongates along the
+   track and thins, like a bead of water dragged across a surface);
+   on release a small damped-spring simulation wobbles it back to
+   round, overshooting on the way. The fingertip also stirs a small
+   ripple into the water just below the panel. */
 function waterizeRange(input){
 if(!input) return;
+var wrap = input.parentElement; /* .lever */
 var min = parseFloat(input.min), max = parseFloat(input.max);
+var fillFrac = 0.5;
 function paint(){
 var v = parseFloat(input.value);
 var p = (max > min)? ((v - min) / (max - min)) * 100: 0;
-input.style.setProperty("--fill", p + "%");
+fillFrac = p / 100;
+wrap.style.setProperty("--fill", p + "%");
+wrap.style.setProperty("--fillp", fillFrac.toFixed(4));
 }
 paint();
 input.addEventListener("input", paint);
@@ -2548,8 +2587,8 @@ if(dt < 20) return 0;
 return (b.x - a.x) / dt * 1000;
 }
 function paintVars(){
-input.style.setProperty("--stretch", stretch.toFixed(3));
-input.style.setProperty("--swell", swell.toFixed(3));
+wrap.style.setProperty("--stretch", stretch.toFixed(3));
+wrap.style.setProperty("--swell", swell.toFixed(3));
 }
 /* the spring back: BOTH the stretch and the held puff are driven by
    real damped springs integrated on elapsed time — not per-frame
@@ -2607,8 +2646,7 @@ kickSpring();
 if(now - lastRipple > 130){
 lastRipple = now;
 var r = input.getBoundingClientRect();
-var fp = parseFloat(input.style.getPropertyValue("--fill")) || 0;
-dropAt(r.left + (fp / 100) * r.width, r.bottom + 16, 15, 44);
+dropAt(r.left + fillFrac * r.width, r.bottom + 16, 15, 44);
 }
 });
 function endDrag(){
