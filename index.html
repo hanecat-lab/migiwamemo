@@ -1480,11 +1480,28 @@ var hCur = null, hPrev = null, hNext = null;
 var fieldCanvas = document.createElement("canvas");
 var fieldCtx = fieldCanvas.getContext("2d");
 var fieldImg = null;
-var DAMP = 0.986;
+/* damping: 0.986 let a ripple keep ~18% of its height after two
+   seconds and ~8% after three, so every ring stayed readable all
+   the way to the screen edge and overlapping tails piled up into
+   the late white haze. 0.975 keeps ~22% after one second, ~9%
+   after 1.6s and ~5% after two — each of the three layered waves
+   below is essentially gone inside its intended lifetime
+   (1.2 / 1.6 / 2.0s), and because a spreading ring's height also
+   falls as its circumference grows, the far field thins and fades
+   instead of arriving at the edge at full contrast. */
+var DAMP = 0.975;
+/* delayed, smoothed copy of the height field, used ONLY for the
+   specular glitter (see drawWater): the light's response lags the
+   ripples by ~0.25s at half strength, so highlights shimmer after
+   a wave passes instead of flashing in lockstep with it — that
+   lockstep was what smeared the whole surface white a few seconds
+   after a drop. */
+var hGlow = null;
 function initField(){
 CELL = Math.max(3, Math.ceil(Math.max(W, H) / 620));
 GW = Math.ceil(W / CELL) + 2; GH = Math.ceil(H / CELL) + 2;
 hCur = new Float32Array(GW * GH); hPrev = new Float32Array(GW * GH); hNext = new Float32Array(GW * GH);
+hGlow = new Float32Array(GW * GH);
 fieldCanvas.width = GW; fieldCanvas.height = GH;
 fieldImg = fieldCtx.createImageData(GW, GH);
 for(var i = 3; i < fieldImg.data.length; i += 4) fieldImg.data[i] = 255;
@@ -1512,6 +1529,25 @@ hNext[i] = ((hCur[i-1] + hCur[i+1] + hCur[i-GW] + hCur[i+GW]) * 0.5 - hPrev[i]) 
 }
 }
 var tmp = hPrev; hPrev = hCur; hCur = hNext; hNext = tmp;
+/* absorb at the banks: the outermost cells used to act as a hard
+   wall, bouncing what was left of a ring back across the pond —
+   another source of the late, directionless white churn. A
+   five-cell sponge band now eats most of whatever reaches it. */
+var band = 5;
+for(var ex = 0; ex < GW; ex++){
+for(var eb = 0; eb < band; eb++){
+var ef = 0.45 + eb * 0.11;
+hCur[eb * GW + ex] *= ef;
+hCur[(GH - 1 - eb) * GW + ex] *= ef;
+}
+}
+for(var ey = 0; ey < GH; ey++){
+for(var eb2 = 0; eb2 < band; eb2++){
+var ef2 = 0.45 + eb2 * 0.11;
+hCur[ey * GW + eb2] *= ef2;
+hCur[ey * GW + (GW - 1 - eb2)] *= ef2;
+}
+}
 }
 function sampleH(px, py){
 var gx = Math.max(1, Math.min(GW - 2, Math.round(px / CELL)));
@@ -1584,12 +1620,65 @@ if(b <= 0) return 0;
 return Math.pow(b / 5, 1.25);
 }
 
-function addRipple(x, y, big){
-dropAt(x, y, big? 72: 38, big? 320: 210);
+/* ---- delayed impulses: one splash is a small timed score ----
+   A real drop does not make one ring. It makes a tight, dense
+   first ring, a broader fainter one a beat later, and a still
+   broader whisper after that, while the centre itself dips,
+   rebounds and dips again. The height field has one wave speed,
+   so the layering is written into the IMPULSES instead: three
+   drops of growing radius and falling strength, staggered by
+   0 / 150 / 350ms, plus the centre's rebound written as small
+   signed drops at the same point. Fired through this queue from
+   drawWater's clock, so the timing holds at any frame rate. */
+var pendingDrops = [];
+function scheduleDrop(delayMs, x, y, radiusPx, strength){
+if(delayMs <= 0){ dropAt(x, y, radiusPx, strength); return; }
+pendingDrops.push({ due: performance.now() + delayMs, x: x, y: y, r: radiusPx, s: strength });
+if(pendingDrops.length > 260) pendingDrops.splice(0, pendingDrops.length - 260);
+}
+function flushPendingDrops(nowMs){
+if(!pendingDrops.length) return;
+var keep = [];
+for(var i = 0; i < pendingDrops.length; i++){
+var p = pendingDrops[i];
+if(p.due <= nowMs) dropAt(p.x, p.y, p.r, p.s); else keep.push(p);
+}
+pendingDrops = keep;
+}
+function addRipple(x, y, big, light){
+/* wave 1 — immediate: small, dense, sharp. This is the "pochan". */
+dropAt(x, y, big? 44: 25, big? 330: 225);
+if(light){
+/* a drag segment: only a faint second wave, so stirring lays
+   down overlapping trails instead of a queue full of splashes */
+scheduleDrop(150, x, y, big? 62: 38, big? 100: 62);
+return;
+}
+/* the centre's rebound (しずく戻り): dip at ~0.11s, a small rise
+   at ~0.30s, a weaker second dip at ~0.52s, then nothing — two
+   oscillations only, written as signed drops at the centre */
+scheduleDrop(110, x, y, big? 20: 14, big? -215: -150);
+/* wave 2 — +150ms: broader and thinner than wave 1 */
+scheduleDrop(150, x, y, big? 62: 38, big? 205: 128);
+scheduleDrop(300, x, y, big? 16: 11, big? 118: 80);
+/* wave 3 — +350ms: broader still, a whisper that dies by ~2s */
+scheduleDrop(350, x, y, big? 84: 54, big? 126: 66);
+scheduleDrop(520, x, y, big? 19: 13, big? -92: -62);
+/* fine chatter trailing wave 3: a few tiny offset drops around
+   the centre, so the tail reads as さざ波 rather than one last
+   clean ring */
+var n = big? 7: 5;
+for(var i = 0; i < n; i++){
+var ang = Math.random() * Math.PI * 2;
+var dist = (big? 34: 22) + Math.random() * (big? 30: 20);
+scheduleDrop(480 + i * 70 + Math.random() * 40,
+x + Math.cos(ang) * dist, y + Math.sin(ang) * dist * 0.8,
+7 + Math.random() * 5, (big? 34: 24) * (0.7 + Math.random() * 0.6));
+}
 }
 function bigWave(){
 for(var i = 0; i < 7; i++){
-(function(i){ setTimeout(function(){ dropAt(W * (0.08 + i * 0.14), H * (0.3 + Math.random() * 0.35), 90, 340);}, i * 120);})(i);
+(function(i){ setTimeout(function(){ addRipple(W * (0.08 + i * 0.14), H * (0.3 + Math.random() * 0.35), true);}, i * 120);})(i);
 }
 stirEnergy = Math.min(1.6, stirEnergy + 1.0);
 playWaveSound();
@@ -1597,12 +1686,18 @@ shuffleMemos();
 }
 
 /* wave height under a word: the live ripple field (smoothly sampled)
-   + a whisper of ambient sway */
+   + a whisper of ambient sway. The ambient sway is deliberately
+   HALF its old amplitude and its periods are 1.5x longer, while
+   the ripple field's share is slightly raised — background and
+   event used to breathe at the same rate and strength, so a drop
+   was indistinguishable from the pond's own idle motion. Now the
+   pond idles slowly and faintly, and only a real ripple moves
+   the words sharply. */
 function waveH(x, y, t){
-var a = 1.1 + stirEnergy * 2.2;
-return sampleHSmooth(x, y) * 0.09
-+ Math.sin(x*0.016 + t*1.15) * a
-+ Math.sin(y*0.021 - t*0.8 + x*0.004) * a * 0.6;
+var a = 0.55 + stirEnergy * 2.2;
+return sampleHSmooth(x, y) * 0.105
++ Math.sin(x*0.016 + t*0.77) * a
++ Math.sin(y*0.021 - t*0.53 + x*0.004) * a * 0.6;
 }
 
 var startTime = performance.now();
@@ -1617,10 +1712,18 @@ g.addColorStop(0.55, "rgb("+pal.mid[0]+","+pal.mid[1]+","+pal.mid[2]+")");
 g.addColorStop(1, "rgb("+pal.bot[0]+","+pal.bot[1]+","+pal.bot[2]+")");
 ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
 
-/* advance the ripple field: one substep per frame (was two) —
+/* fire any layered-wave / rebound impulses whose moment has come,
+   then advance the ripple field: one substep per frame (was two) —
    ripples now spread at about half the previous speed, so each
    ring widens slowly and calmly instead of racing outward */
+flushPendingDrops(now);
 stepField();
+/* the light's field chases the real one: alpha 0.07 per frame is
+   a ~0.24s time constant at 60fps, so the glitter below responds
+   a beat after a ripple passes, at half strength */
+if(hGlow){
+for(var gi = 0; gi < hGlow.length; gi++) hGlow[gi] += (hCur[gi] - hGlow[gi]) * 0.07;
+}
 
 /* render the field: colour is BLENDED, never multiplied down.
    The old shading multiplied the base colour by (1 + light) with a
@@ -1674,17 +1777,33 @@ var hD = fy < GH - 1 ? hCur[i2+GW] : hC;
 var raw = (hL - hR) * 0.030 + (hU - hD) * 0.017 + hC * 0.0050
 + (4 * hC - hL - hR - hU - hD) * 0.0032;
 var s = raw / (1 + Math.abs(raw)); /* soft saturation: -1..1, no flat band */
-if(s >= 0){
-var kc = s * 0.90; /* crest: strongly toward pale, translucent sky-water */
+/* faint-ring suppression: a gentle power curve leaves strong
+   slopes almost untouched (peak blend 0.95 / 0.88, as before)
+   but pulls weak ones down — a far, spent ring renders thinner
+   and paler instead of crossing the whole pond at full contrast */
+var sh = s >= 0? Math.pow(s, 1.18): -Math.pow(-s, 1.18);
+if(sh >= 0){
+var kc = sh * 0.95; /* crest: strongly toward pale, translucent sky-water */
 data[o]   = br  + (crest[0] - br)  * kc;
 data[o+1] = bg2 + (crest[1] - bg2) * kc;
 data[o+2] = bb  + (crest[2] - bb)  * kc;
-if(s > 0.42){ /* gentle glitter on the lit faces */
-var sp = (s - 0.42) * 0.7;
+/* glitter comes from the DELAYED field (hGlow) at half the old
+   strength: the sparkle trails the wave by ~0.25s instead of
+   flashing with it, so the surface glitters after a ripple
+   passes rather than whitening while it passes */
+var glC = hGlow? hGlow[i2]: hC;
+var glL = hGlow? (fx > 0 ? hGlow[i2-1] : glC): hL;
+var glR = hGlow? (fx < GW - 1 ? hGlow[i2+1] : glC): hR;
+var glU = hGlow? (fy > 0 ? hGlow[i2-GW] : glC): hU;
+var glD = hGlow? (fy < GH - 1 ? hGlow[i2+GW] : glC): hD;
+var rawG = (glL - glR) * 0.030 + (glU - glD) * 0.017 + glC * 0.0050;
+var sG = rawG / (1 + Math.abs(rawG));
+if(sG > 0.46){
+var sp = (sG - 0.46) * 0.35;
 data[o] += sp * 40; data[o+1] += sp * 46; data[o+2] += sp * 42;
 }
 } else {
-var kt = -s * 0.84; /* shadow side: toward deep azure, never toward black */
+var kt = -sh * 0.88; /* shadow side: toward deep azure, never toward black */
 data[o]   = br  + (shadeR - br)  * kt;
 data[o+1] = bg2 + (shadeG - bg2) * kt;
 data[o+2] = bb  + (shadeB - bb)  * kt;
@@ -1719,12 +1838,14 @@ dropAt(Math.random()*W, Math.random()*H, radius, strength * 0.8);
 /* card rotation is handled by the showcase timers (startShowcase), not the frame loop */
 }
 
-/* the pond is never perfectly still: a faint drop now and then */
+/* the pond is never perfectly still: a faint drop now and then —
+   kept at half its old strength and arriving less often, so the
+   background stays background and a user's drop stands out */
 if(!reduceMotion){
 ambientTimer -= 1;
 if(ambientTimer <= 0){
-ambientTimer = 150 + Math.random()*180;
-dropAt(Math.random()*W, Math.random()*H, 20, 42);
+ambientTimer = 230 + Math.random()*260;
+dropAt(Math.random()*W, Math.random()*H, 16, 20);
 }
 }
 
@@ -2197,7 +2318,7 @@ var dx = e.clientX - lastPX, dy = e.clientY - lastPY;
 var d = Math.sqrt(dx*dx + dy*dy);
 dragDist += d;
 if(d > 14){
-addRipple(e.clientX, e.clientY, false);
+addRipple(e.clientX, e.clientY, false, true);
 stirEnergy = Math.min(1.6, stirEnergy + 0.05);
 lastPX = e.clientX; lastPY = e.clientY;
 }
