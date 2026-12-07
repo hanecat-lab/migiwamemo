@@ -1511,20 +1511,23 @@ var DAMP = 0.975;
    after a drop. */
 var hGlow = null;
 /* ---- moonlight (night theme) ----
-   At night the pond is lit by a moon, not just recoloured. A moon
-   disc hangs over the upper right of the surface (drawn on this
-   same canvas, so the floating words pass in front of it), a
-   widening path of light — the 月の道 — runs down the water from
-   beneath it, and the ripples inside that path catch silver
-   glints: the field shading adds a lunar glint from the delayed
-   glow field, and a set of seeded sparkle dashes laid along the
-   path flares whenever a real wave passes under them (sampled
-   from the height field itself). So stirring the water at night
+   At night the pond is lit by a moon, not just recoloured. The
+   moon itself is NOT drawn as a disc: it is only a hazy presence
+   tucked into the right edge of the surface — layered radial
+   gradients with no edge, no craters and no outline, their
+   centre just off-screen, so what shows is moonlight haze as if
+   behind thin cloud (drawn on this same canvas, so the floating
+   words pass in front of it). A widening path of light — the
+   月の道 — runs down the water from beneath that glow, and the
+   ripples inside that path catch silver glints: the field
+   shading adds a lunar glint from the delayed glow field, and a
+   set of seeded glowing ELLIPSES laid along the path is swayed
+   by the ripples themselves — each ellipse's offset is driven
+   (and low-passed, so it trails and rocks) by the live height
+   and slope sampled under it, and it stretches and flares
+   whenever a real wave passes. So stirring the water at night
    visibly stirs the moonlight. moonAmt eases in/out with the
-   theme so the moon rises and sets instead of snapping on.
-   The moon is deliberately a bright, near-full disc every night:
-   tied to the real lunar phase it would vanish around the new
-   moon, and the mechanism with it. */
+   theme so the moon rises and sets instead of snapping on. */
 var moonAmt = 0;
 var moonSeed = 987654321;
 function moonRand(){ moonSeed = (moonSeed * 1103515245 + 12345) & 0x7fffffff; return moonSeed / 0x7fffffff; }
@@ -1532,16 +1535,21 @@ var starField = [];
 for(var sti = 0; sti < 110; sti++){
 starField.push({ x: moonRand(), y: moonRand() * 0.60, r: 0.5 + moonRand() * 1.25, ph: moonRand() * Math.PI * 2, sp: 0.35 + moonRand() * 0.85 });
 }
-var moonSparkles = [];
-for(var msi = 0; msi < 130; msi++){
-moonSparkles.push({ v: Math.pow(moonRand(), 0.75), u: moonRand() * 2 - 1, len: 5 + moonRand() * 17, ph: moonRand() * Math.PI * 2, sp: 0.5 + moonRand() * 1.1, w: 1 + moonRand() * 1.6 });
+var moonGlints = [];
+for(var msi = 0; msi < 88; msi++){
+moonGlints.push({ v: Math.pow(moonRand(), 0.75), u: moonRand() * 2 - 1, rx: 7 + moonRand() * 15, ratio: 0.16 + moonRand() * 0.13, ph: moonRand() * Math.PI * 2, sp: 0.5 + moonRand() * 1.1, ox: 0, oy: 0 });
 }
-var moonCraters = [ [-0.28,-0.12,0.16], [0.18,0.08,0.11], [0.02,-0.34,0.09], [-0.08,0.30,0.13], [0.34,-0.26,0.07] ];
 function moonGeom(){
-var r = Math.max(25, Math.min(46, Math.min(W, H) * 0.062));
-var x = W - r - Math.max(16, W * 0.055);
-var y = Math.max((topbarH || 0) + r + 16, H * 0.17);
-return { x: x, y: y, r: r };
+var r = Math.max(46, Math.min(84, Math.min(W, H) * 0.115));
+var y = Math.max((topbarH || 0) + r * 0.55, H * 0.19);
+/* x is the centre of the reflection path on the water — inset
+   from the edge so the road of ellipses stays on the surface.
+   gx/gy is where the moon's hazy glow appears to sit: tucked
+   into the right edge, its centre just off-screen, so only the
+   soft feathered part of the glow is ever visible. */
+var x = W - r * 1.12;
+var gx = W + r * 0.22;
+return { x: x, y: y, r: r, gx: gx, gy: y };
 }
 function initField(){
 CELL = Math.max(3, Math.ceil(Math.max(W, H) / 620));
@@ -1912,72 +1920,90 @@ ctx.arc(st.x * W, st.y * H, st.r, 0, Math.PI * 2);
 ctx.fillStyle = "rgba(219,238,252," + sa.toFixed(3) + ")";
 ctx.fill();
 }
-/* the moon's road: seeded glint dashes down the widening path.
-   Each dash twinkles on its own clock, and flares brighter and
-   longer when a real wave is passing under it — the height and
-   slope are sampled from the live field, so a tap ripple that
-   crosses the road lights it up as it travels. */
-ctx.lineCap = "round";
-for(var spi = 0; spi < moonSparkles.length; spi++){
-var spk = moonSparkles[spi];
-var spy = mg2.y + mg2.r * 0.9 + spk.v * (H - mg2.y - mg2.r * 0.9);
+/* the moon's road: seeded glowing ellipses down the widening
+   path (they used to be short line dashes). Each ellipse is
+   SWAYED by the ripple field itself: the target offset comes
+   from the live height and slope sampled at its home position
+   (pushed along the slope, lifted by the height), and the
+   ellipse's own offset low-passes toward that target, so a
+   passing wave carries it, rocks it and lets it settle back —
+   the ellipse trails the wave instead of snapping with it. It
+   also stretches wider and flares brighter while a crest is
+   under it, and flattens a little, like light smeared across a
+   moving facet. Each one also twinkles faintly on its own
+   clock, so calm water still shimmers, just barely. */
+for(var spi = 0; spi < moonGlints.length; spi++){
+var spk = moonGlints[spi];
+var spy0 = mg2.y + mg2.r * 0.9 + spk.v * (H - mg2.y - mg2.r * 0.9);
 var spHalf = mg2.r * (0.55 + spk.v * 2.1);
-var spx = mg2.x + spk.u * spHalf;
-var spTw = reduceMotion? 0.7: 0.5 + 0.5 * Math.sin(t * spk.sp * 2.1 + spk.ph);
-var spH = Math.abs(sampleHSmooth(spx, spy));
-var spG = sampleGrad(spx, spy);
+var spx0 = mg2.x + spk.u * spHalf;
+var spH = sampleHSmooth(spx0, spy0);
+var spG = sampleGrad(spx0, spy0);
 var spSlope = Math.abs(spG[0]) + Math.abs(spG[1]);
-var spWave = Math.min(1, spH * 0.012 + spSlope * 0.010);
-var spA = moonAmt * (0.05 + 0.20 * spTw + 0.55 * spWave) * (1 - spk.v * 0.35);
+var spWave = Math.min(1, Math.abs(spH) * 0.012 + spSlope * 0.010);
+/* sway target: carried along the slope, bobbing with the height */
+var swayTX = Math.max(-16, Math.min(16, -spG[0] * 0.22));
+var swayTY = Math.max(-9, Math.min(9, -spG[1] * 0.14)) + Math.max(-6, Math.min(6, spH * 0.028));
+if(reduceMotion){ spk.ox = swayTX; spk.oy = swayTY; }
+else { spk.ox += (swayTX - spk.ox) * 0.085; spk.oy += (swayTY - spk.oy) * 0.085; }
+var spx = spx0 + spk.ox;
+var spy = spy0 + spk.oy;
+var spTw = reduceMotion? 0.7: 0.5 + 0.5 * Math.sin(t * spk.sp * 2.1 + spk.ph);
+var spA = moonAmt * (0.06 + 0.17 * spTw + 0.58 * spWave) * (1 - spk.v * 0.32);
 if(spA <= 0.02) continue;
-var spLen = spk.len * (0.75 + spWave * 0.9);
+/* size: grows down the path ( nearer the viewer ), stretches
+   with the wave that is carrying it and with its own sway */
+var spRx = spk.rx * (0.72 + spk.v * 0.6) * (1 + spWave * 0.65 + Math.min(0.3, Math.abs(spk.ox) * 0.016)) * (0.9 + 0.2 * spTw);
+var spRy = Math.max(1.1, spRx * spk.ratio * (1 - spWave * 0.22));
+var spAng = Math.max(-0.20, Math.min(0.20, spk.ox * 0.011 + spG[0] * 0.0016));
+ctx.save();
+ctx.translate(spx, spy);
+ctx.rotate(spAng);
+ctx.scale(1, spRy / spRx);
+/* soft outer glow: a radial gradient disc, squashed by the
+   scale above into a glowing ellipse that feathers to zero */
+var spGlow = ctx.createRadialGradient(0, 0, 0, 0, 0, spRx);
+spGlow.addColorStop(0, "rgba(224,242,253," + Math.min(0.80, spA).toFixed(3) + ")");
+spGlow.addColorStop(0.45, "rgba(198,230,250," + Math.min(0.5, spA * 0.62).toFixed(3) + ")");
+spGlow.addColorStop(1, "rgba(180,220,248,0)");
 ctx.beginPath();
-ctx.moveTo(spx - spLen / 2, spy);
-ctx.lineTo(spx + spLen / 2, spy);
-ctx.strokeStyle = "rgba(216,238,252," + Math.min(0.85, spA).toFixed(3) + ")";
-ctx.lineWidth = spk.w;
-ctx.stroke();
+ctx.arc(0, 0, spRx, 0, Math.PI * 2);
+ctx.fillStyle = spGlow;
+ctx.fill();
+/* bright heart: a smaller, denser ellipse at the centre */
+ctx.beginPath();
+ctx.arc(0, 0, spRx * 0.52, 0, Math.PI * 2);
+ctx.fillStyle = "rgba(243,251,255," + Math.min(0.85, spA * 0.95).toFixed(3) + ")";
+ctx.fill();
+ctx.restore();
 }
-/* the moon itself: a broad cool halo, then the disc — pale at the
-   lit upper left, shading toward the lower edge, with a few quiet
-   craters so it reads as a moon and not a lamp */
-var halo = ctx.createRadialGradient(mg2.x, mg2.y, mg2.r * 0.4, mg2.x, mg2.y, mg2.r * 4.4);
-halo.addColorStop(0, "rgba(198,228,248," + (0.20 * moonAmt).toFixed(3) + ")");
-halo.addColorStop(0.45, "rgba(170,214,240," + (0.08 * moonAmt).toFixed(3) + ")");
+/* the moon itself: no disc, no craters, no outline — only a
+   hazy presence at the right edge. Three feathered radial
+   gradients, all centred just off-screen at (gx, gy): a broad
+   cool wash spilling in from the edge, a denser soft core, and
+   a small warm-bright heart. Every stop fades to zero, so
+   nothing on screen has an edge — it reads as a moon blurred
+   behind thin cloud, felt rather than pictured. */
+var mgx = mg2.gx, mgy = mg2.gy, mgr = mg2.r;
+var halo = ctx.createRadialGradient(mgx, mgy, 0, mgx, mgy, mgr * 4.6);
+halo.addColorStop(0, "rgba(206,232,250," + (0.26 * moonAmt).toFixed(3) + ")");
+halo.addColorStop(0.4, "rgba(178,218,244," + (0.13 * moonAmt).toFixed(3) + ")");
 halo.addColorStop(1, "rgba(170,214,240,0)");
 ctx.fillStyle = halo;
-ctx.fillRect(mg2.x - mg2.r * 4.4, mg2.y - mg2.r * 4.4, mg2.r * 8.8, mg2.r * 8.8);
-ctx.save();
-ctx.globalAlpha = moonAmt;
-var disc = ctx.createRadialGradient(mg2.x - mg2.r * 0.38, mg2.y - mg2.r * 0.38, mg2.r * 0.15, mg2.x, mg2.y, mg2.r * 1.05);
-disc.addColorStop(0, "#fffdf0");
-disc.addColorStop(0.45, "#f3f6ea");
-disc.addColorStop(0.78, "#d9e6ee");
-disc.addColorStop(1, "#aec7d7");
-ctx.beginPath();
-ctx.arc(mg2.x, mg2.y, mg2.r, 0, Math.PI * 2);
-ctx.fillStyle = disc;
-ctx.fill();
-ctx.clip();
-for(var cri = 0; cri < moonCraters.length; cri++){
-var cr = moonCraters[cri];
-ctx.beginPath();
-ctx.arc(mg2.x + cr[0] * mg2.r, mg2.y + cr[1] * mg2.r, cr[2] * mg2.r, 0, Math.PI * 2);
-ctx.fillStyle = "rgba(140,168,188,0.10)";
-ctx.fill();
-}
-var shade = ctx.createRadialGradient(mg2.x + mg2.r * 0.55, mg2.y + mg2.r * 0.75, mg2.r * 0.2, mg2.x, mg2.y, mg2.r * 1.25);
-shade.addColorStop(0, "rgba(84,116,146,0.20)");
-shade.addColorStop(0.55, "rgba(84,116,146,0)");
-shade.addColorStop(1, "rgba(84,116,146,0)");
-ctx.fillStyle = shade;
-ctx.fillRect(mg2.x - mg2.r, mg2.y - mg2.r, mg2.r * 2, mg2.r * 2);
-ctx.restore();
-ctx.beginPath();
-ctx.arc(mg2.x, mg2.y, mg2.r, 0, Math.PI * 2);
-ctx.strokeStyle = "rgba(240,250,255," + (0.45 * moonAmt).toFixed(3) + ")";
-ctx.lineWidth = 1;
-ctx.stroke();
+ctx.fillRect(mgx - mgr * 4.6, mgy - mgr * 4.6, mgr * 9.2, mgr * 9.2);
+var core = ctx.createRadialGradient(mgx, mgy, 0, mgx, mgy, mgr * 1.95);
+core.addColorStop(0, "rgba(240,249,255," + (0.52 * moonAmt).toFixed(3) + ")");
+core.addColorStop(0.45, "rgba(216,238,251," + (0.30 * moonAmt).toFixed(3) + ")");
+core.addColorStop(0.75, "rgba(192,224,246," + (0.11 * moonAmt).toFixed(3) + ")");
+core.addColorStop(1, "rgba(192,224,246,0)");
+ctx.fillStyle = core;
+ctx.fillRect(mgx - mgr * 1.95, mgy - mgr * 1.95, mgr * 3.9, mgr * 3.9);
+var heart = ctx.createRadialGradient(mgx, mgy, 0, mgx, mgy, mgr * 0.85);
+heart.addColorStop(0, "rgba(255,253,238," + (0.55 * moonAmt).toFixed(3) + ")");
+heart.addColorStop(0.55, "rgba(244,249,255," + (0.24 * moonAmt).toFixed(3) + ")");
+heart.addColorStop(1, "rgba(244,249,255,0)");
+ctx.fillStyle = heart;
+ctx.fillRect(mgx - mgr * 0.85, mgy - mgr * 0.85, mgr * 1.7, mgr * 1.7);
 }
 
 /* rain: drops striking the surface, each one a real round ripple */
