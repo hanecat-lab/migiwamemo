@@ -238,6 +238,67 @@
       .pill-ai[aria-pressed="true"] .btn-rain i:nth-child(2){animation-delay:.32s;}
       .pill-ai[aria-pressed="true"] .btn-rain i:nth-child(3){animation-delay:.68s;}
       .pill-ai[aria-pressed="true"] .btn-rain i:nth-child(4){animation-delay:.95s;}
+      /* 焚き火の鑑賞: pale amber slab — the same water-slab material
+         warmed to amber, so the pill's colour alone says which
+         viewing mode is on (雨 = 薄藍, 焚き火 = 琥珀, なし = quiet) */
+      .pill-amber{
+        background:linear-gradient(158deg, rgba(253,238,214,.68) 0%, rgba(247,205,140,.54) 55%, rgba(238,164,92,.58) 100%);
+        color:#5f3410;
+        box-shadow:0 0 0 1px rgba(215,145,60,.36), 0 4px 12px rgba(95,50,10,.17), inset 0 1px 1px rgba(255,255,255,.85), inset 0 -5px 9px rgba(190,105,30,.20);
+        transition:border-color .25s ease, box-shadow .25s ease;
+      }
+      .pill-amber[aria-pressed="true"]{
+        color:#542c0a;
+        border-color:rgba(160,85,20,.55);
+        box-shadow:0 0 0 1px rgba(200,120,40,.5), 0 4px 14px rgba(95,50,10,.24), inset 0 1px 1px rgba(255,255,255,.9), inset 0 -5px 9px rgba(180,95,25,.28);
+      }
+      /* 鑑賞オフ: the pill rests in a quiet, desaturated blue-grey */
+      .pill-view-off{
+        background:linear-gradient(158deg, rgba(232,238,240,.58) 0%, rgba(196,210,216,.46) 55%, rgba(158,178,190,.48) 100%);
+        color:#3d525c;
+        box-shadow:0 0 0 1px rgba(120,150,165,.30), 0 4px 12px rgba(25,50,65,.14), inset 0 1px 1px rgba(255,255,255,.8), inset 0 -5px 9px rgba(80,110,125,.16);
+        filter:saturate(.6);
+      }
+      /* tiny embers that rise inside the pill — only while the
+         bonfire viewing is on (data-view="fire"); off, they are
+         still, mirroring the rain drops in the rain pill */
+      .btn-embers{
+        position:absolute; inset:0; z-index:0; pointer-events:none; overflow:hidden;
+      }
+      .btn-embers i{
+        position:absolute; bottom:3px; width:3px; height:3px; border-radius:50%;
+        background:radial-gradient(circle at 40% 40%, #ffc46b, #e2703a 70%);
+        box-shadow:0 0 4px rgba(255,150,60,.65);
+        opacity:0;
+      }
+      .btn-embers i:nth-child(1){left:20%;}
+      .btn-embers i:nth-child(2){left:42%;}
+      .btn-embers i:nth-child(3){left:58%;}
+      .btn-embers i:nth-child(4){left:74%;}
+      .btn-embers i:nth-child(5){left:88%;}
+      @keyframes pillEmberRise{
+        0%{transform:translateY(4px) translateX(0); opacity:0;}
+        22%{opacity:.95;}
+        70%{opacity:.8;}
+        100%{transform:translateY(-30px) translateX(3px); opacity:0;}
+      }
+      .pill-btn[data-view="fire"] .btn-embers i{animation:pillEmberRise 1.9s ease-in infinite;}
+      .pill-btn[data-view="fire"] .btn-embers i:nth-child(2){animation-delay:.45s; animation-duration:2.3s;}
+      .pill-btn[data-view="fire"] .btn-embers i:nth-child(3){animation-delay:.9s; animation-duration:1.7s;}
+      .pill-btn[data-view="fire"] .btn-embers i:nth-child(4){animation-delay:1.3s; animation-duration:2.1s;}
+      .pill-btn[data-view="fire"] .btn-embers i:nth-child(5){animation-delay:.65s; animation-duration:2.5s;}
+      /* while viewing (雨 or 焚き火), the controls rest thin over
+         the scene and come back at a touch / hover / focus */
+      body.viewing .topbar{opacity:.34; transition:opacity .6s ease;}
+      body.viewing .rain-panel{opacity:.5; transition:opacity .6s ease;}
+      body.viewing.ui-awake .topbar, body.viewing .topbar:hover, body.viewing .topbar:focus-within,
+      body.viewing.ui-awake .rain-panel, body.viewing .rain-panel:hover, body.viewing .rain-panel:focus-within{opacity:1;}
+      /* the card on show by the fire: its upper rim catches the
+         firelight, and a surge flash brightens it before it swaps */
+      body.fire-view .memo-card{border-top-color:rgba(255,170,84,.92);}
+      body.fire-view .memo .memo-card{box-shadow:var(--shadow), 0 -7px 20px rgba(255,122,40,.28);}
+      .memo.surge-lit .memo-card{filter:brightness(1.22) saturate(1.12); border-top-color:rgba(255,196,110,1);}
+      .view-control[hidden]{display:none !important;}
       /* タグの渦: pale turquoise slab with a spiral mark. The spiral
          turns slowly only while the vortex is on; off, the turning
          stops and the whole pill sinks to a quieter, duller tone. */
@@ -1040,6 +1101,7 @@
       html.reduce-motion .top-actions .pill-btn,
       html.reduce-motion .top-row > .pill-btn,
       html.reduce-motion .pill-ai .btn-rain i,
+      html.reduce-motion .pill-btn .btn-embers i,
       html.reduce-motion .pill-turq .vortex-icon,
       html.reduce-motion button.fuwo{animation:none !important;}
     </style>
@@ -1095,10 +1157,13 @@
         </button>
       </div>
       <div class="top-actions">
-        <button type="button" class="pill-btn pill-color pill-ai" id="rainBtn" aria-pressed="false">
+        <button type="button" class="pill-btn pill-color pill-view-off" id="rainBtn" aria-pressed="false" data-view="none" aria-label="鑑賞モードの切り替え（なし・雨の鑑賞・焚き火の鑑賞）">
           <span class="btn-rain" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 15.5a4.5 4.5 0 0 0-1.6-8.7 6 6 0 0 0-11.6 1.6A4 4 0 0 0 7 16.4"/><path d="M8 19.5c-.5 1-.5 1.5 0 2.5M12.5 19.5c-.5 1-.5 1.5 0 2.5M17 19.5c-.5 1-.5 1.5 0 2.5"/></svg>
-          <span>雨の鑑賞</span>
+          <span class="btn-embers" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+          <svg id="viewIconEye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+          <svg id="viewIconRain" style="display:none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 15.5a4.5 4.5 0 0 0-1.6-8.7 6 6 0 0 0-11.6 1.6A4 4 0 0 0 7 16.4"/><path d="M8 19.5c-.5 1-.5 1.5 0 2.5M12.5 19.5c-.5 1-.5 1.5 0 2.5M17 19.5c-.5 1-.5 1.5 0 2.5"/></svg>
+          <svg id="viewIconFire" style="display:none" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.6 2.8c.3 3.1-1.2 4.9-2.5 6.6C9 10.8 8.2 12.1 8.2 13.7a4.9 4.9 0 0 0 9.8 0c0-1.9-1.1-3.4-2.2-4.9-.3 1-.9 1.8-1.8 2.3.3-2.9-.3-5.9-1.4-8.3zM12 21.4a3.2 3.2 0 0 1-3.2-3.2c0-1.4.9-2.4 1.7-3.4.5-.7 1-1.3 1.3-2.1.9 1 2.4 2.7 2.4 4.5a3.2 3.2 0 0 1-3.2 3.2z" fill-rule="evenodd"/></svg>
+          <span id="viewLabel">鑑賞</span>
         </button>
         <button type="button" class="pill-btn pill-color pill-turq" id="vortexBtn" aria-pressed="true">
           <svg class="vortex-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 12.2c.9.1 1.5-.5 1.4-1.3-.1-1.1-1.2-1.8-2.3-1.5-1.5.4-2.3 2-1.8 3.5.6 2 2.9 3 4.9 2.2 2.5-1 3.7-3.9 2.7-6.4C15.7 3.9 12.2 2.3 8.9 3.8 5 5.6 3.2 10.2 4.9 14.2"/></svg>
@@ -1113,13 +1178,13 @@
 
     <div class="rain-panel" id="rainPanel" hidden aria-label="雨の鑑賞の調整">
       <div class="rain-panel-head">
-        <strong>雨の鑑賞 — 調整</strong>
+        <strong id="viewPanelTitle">雨の鑑賞 — 調整</strong>
         <button type="button" class="rain-collapse-btn" id="rainCollapseBtn" aria-expanded="true" aria-label="調整パネルを小さく閉じる">
           <span id="rainCollapseLabel">小さくする</span>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>
         </button>
       </div>
-      <div class="rain-control">
+      <div class="rain-control" id="rainFreqControl">
         <label for="rainFreqRange">雨の降る頻度 <output id="rainFreqVal" for="rainFreqRange">ふつう</output></label>
         <div class="lever"><input type="range" id="rainFreqRange" min="1" max="10" step="1" value="5" aria-label="雨の降る頻度" /><span class="lever-drop" aria-hidden="true"></span></div>
         <div class="rain-hint"><span>まばら</span><span>しとしと</span><span>どしゃ降り</span></div>
@@ -1130,12 +1195,24 @@
         <div class="lever"><input type="range" id="showcaseSecRange" min="3" max="20" step="1" value="5" aria-label="カードの入れ替わりの時間（秒）" /><span class="lever-drop" aria-hidden="true"></span></div>
         <div class="rain-hint"><span>3秒（速い）</span><span>20秒（ゆっくり）</span></div>
       </div>
-      <div class="rain-control">
+      <div class="rain-control" id="bobControl">
         <label for="bobAmpRange">カードの浮き沈み <output id="bobAmpVal" for="bobAmpRange">ふつう</output></label>
         <div class="lever"><input type="range" id="bobAmpRange" min="0" max="10" step="1" value="5" aria-label="カードの浮き沈みの強さ" /><span class="lever-drop" aria-hidden="true"></span></div>
         <div class="rain-hint"><span>0（ほぼ平ら）</span><span>5（ふつう）</span><span>10（大きく揺れる）</span></div>
       </div>
-      <p class="rain-panel-note">頻度を上げるほど雨音も強くなります：滴り音の音量が大きくなるだけでなく、7以上では雨の「ざーっ」という音の層と、雨粒が水面を打つ雫音が重なって厚みが出ます。「浮き沈み」は、浮かんでいるカードが波で上下したり傾いたりする大きさです。レバーの水滴は指に少し遅れてついてきて、離すと動いた方向へ少し行き過ぎてから、バネで元の位置に戻ります。スライダーはすぐに反映され、設定はこの端末に保存されます。</p>
+      <div class="rain-control view-control" id="firePowerControl" hidden>
+        <label for="firePowerRange">炎の勢い <output id="firePowerVal" for="firePowerRange">ふつう</output></label>
+        <div class="lever"><input type="range" id="firePowerRange" min="1" max="10" step="1" value="5" aria-label="炎の勢い" /><span class="lever-drop" aria-hidden="true"></span></div>
+        <div class="rain-hint"><span>弱い</span><span>ふつう</span><span>最大</span></div>
+        <p class="rain-hint" style="margin-top:4px;"><span>勢いを上げても炎は白一色にならず、深い橙〜赤のまま、量と高さが増えます</span></p>
+      </div>
+      <div class="rain-control view-control" id="surgeControl" hidden>
+        <label for="surgeRange">大燃えの間隔 <output id="surgeVal" for="surgeRange">15秒ごと</output></label>
+        <div class="lever"><input type="range" id="surgeRange" min="8" max="30" step="1" value="15" aria-label="大燃えの間隔（秒）" /><span class="lever-drop" aria-hidden="true"></span></div>
+        <div class="rain-hint"><span>8秒（頻繁）</span><span>30秒（ゆったり）</span></div>
+        <p class="rain-hint" style="margin-top:4px;"><span>大燃えの瞬間、カードが炎に照らされて明るくなり、次のカードへ交代します</span></p>
+      </div>
+      <p class="rain-panel-note" id="viewPanelNote">頻度を上げるほど雨音も強くなります：滴り音の音量が大きくなるだけでなく、7以上では雨の「ざーっ」という音の層と、雨粒が水面を打つ雫音が重なって厚みが出ます。「浮き沈み」は、浮かんでいるカードが波で上下したり傾いたりする大きさです。レバーの水滴は指に少し遅れてついてきて、離すと動いた方向へ少し行き過ぎてから、バネで元の位置に戻ります。スライダーはすぐに反映され、設定はこの端末に保存されます。</p>
     </div>
 
     <div class="today-notice" id="todayNotice" hidden role="status" aria-label="今日の一枚の知らせ">
@@ -1263,6 +1340,7 @@
           <p>水面に一度に出る言葉は数に限りがあります：ブイで固定したものと今日の一枚・記念日の記憶は常に浮かび、残りは新しい順に上限までです。待っている言葉は汀リストに残り、一覧から選ぶと水面に浮かび上がります。水面の下のボタンで古い言葉へ入れ替えることもできます。上限は「設定」の「水面に出す数」で変えられます</p>
           <p>「記入」を開くと、水面だけを背景にした大画面で書けます。名言・記憶・メモ・日記はすべて同じ画面で、書いている間はボタンも浮かぶ言葉も隠れて、水面だけが見えます。日記は水面には浮かばず、汀リストの「日記」に残ります。書きかけの日記は下書きとして自動で残ります</p>
           <p>「読み込む」では、person-memo形式のJSON（records／peopleを持つファイル）も取り込めます。名言（kotono）は本文末尾の発言者名と作品タグから出典を作り、日付もそのまま記録します（日付はカード表面には出ず、詳細と汀リストで見られます）。hobby／workは記憶、quickは日記として取り込み、peopleIdsの人物名はタグに入るので名前でも探せます</p>
+          <p>「鑑賞」ボタンは押すたびに 雨の鑑賞 → 焚き火の鑑賞 → なし と切り替わります。どちらも言葉がひとつずつ交代で浮かび上がる鑑賞モードで、焚き火では画面の下の水面に炎の映り込みが伸び、大燃えのたびに次のカードへ替わります。調整（雨の頻度／炎の勢い／入れ替わり／大燃えの間隔）は鑑賞中に出るパネルで行え、設定はこの端末に保存されます</p>
         </div>
       </div>
       <div class="drawer-foot">
@@ -1333,6 +1411,16 @@ state.showcaseSec = Math.min(20, Math.max(3, Math.round(state.showcaseSec)));
 if(typeof state.bobAmp !== "number" || isNaN(state.bobAmp)) state.bobAmp = 5;
 state.bobAmp = Math.min(10, Math.max(0, Math.round(state.bobAmp)));
 if(typeof state.rainPanelCollapsed !== "boolean") state.rainPanelCollapsed = false;
+/* viewing mode (鑑賞): "none" | "rain" | "fire" — one exclusive
+   three-state cycle on the single 鑑賞 pill, saved on the device
+   like the rain settings. The bonfire side carries its own two
+   sliders: 炎の勢い (firePower 1–10) and 大燃えの間隔 (surgeSec
+   8–30s); カードの入れ替わり (showcaseSec) is shared. */
+if(["none","rain","fire"].indexOf(state.viewMode) === -1) state.viewMode = "none";
+if(typeof state.firePower !== "number" || isNaN(state.firePower)) state.firePower = 5;
+state.firePower = Math.min(10, Math.max(1, Math.round(state.firePower)));
+if(typeof state.surgeSec !== "number" || isNaN(state.surgeSec)) state.surgeSec = 15;
+state.surgeSec = Math.min(30, Math.max(8, Math.round(state.surgeSec)));
 /* how many words may ride the surface at once (the 水面に出す数
    setting under 汀リスト): 4 / 6 / 8 / 12, or 0 for すべて (no
    limit). Buoy-pinned words and today's pick are not counted —
@@ -1504,6 +1592,7 @@ ambSrc.start();
 ambientSourceNode = ambSrc; ambientFilterNode = ambFilter;
 loadSoundBuffers();
 if(typeof raining !== "undefined" && raining) startRainAudio();
+if(typeof bonfireActive !== "undefined" && bonfireActive) startFireAudio();
 return audioCtx;
 }catch(e){ return null; }
 }
@@ -2340,6 +2429,7 @@ var t = (now - startTime) / 1000;
 if(season === "spring"){ if(!petals.length) resetSeasonParticles(); updateDrifters(petals, t, dt, true); return; }
 if(season === "autumn"){ if(!maples.length) resetSeasonParticles(); updateDrifters(maples, t, dt, false); return; }
 if(season === "summer"){
+if(fireAmt > 0.01) return; /* the bonfire shore takes the sky while it burns */
 /* fireworks: dotted rays surfacing from the centre and
    spreading slowly in every direction. Each burst fades in as
    a soft point of light, then 16 rays — each a trail of 7 dots,
@@ -2524,6 +2614,66 @@ var showcaseCurrentId = null;
 var showcaseTimer = null;
 var showcaseHideTimer = null;
 var SHOWCASE_SINK_MS = 700;
+/* ---- bonfire viewing (焚き火の鑑賞) ----
+   The second viewing mode on the same pill: a shore band rises
+   out of the pond (空 ~40% / 砂地 ~15% / 水面 ~45%), a bonfire
+   burns at the centre of the ground band, and its reflection
+   runs down the water below it, swaying with the ripples like
+   the moon's road. fireAmt eases the whole scene in and out;
+   flameAmt lags behind it, so on the way in the smoke comes
+   first and the fire catches a moment later, and on the way
+   out the flame dies first and the smoke takes its place. */
+var bonfireActive = false;
+var fireAmt = 0, flameAmt = 0, fireDelay = 0;
+var smokeUntilMs = 0, lastBonfireMs = 0;
+var NIGHT_PAL_COLORS = palColors(PALETTES.night);
+var fireGlints = [];
+for(var fgi = 0; fgi < 72; fgi++){
+fireGlints.push({ v: Math.pow(Math.random(), 0.8), u: Math.random() * 2 - 1, rx: 6 + Math.random() * 14, ratio: 0.15 + Math.random() * 0.13, ph: Math.random() * Math.PI * 2, sp: 0.5 + Math.random() * 1.1, ox: 0, oy: 0 });
+}
+/* ---- reflection ⇄ flame linkage (反射と炎の連動) ----
+   The reflection takes BOTH of its signals from the flame
+   engine itself, never from a private clock:
+   - brightness: the very same flicker value (fl = fireFlick(t),
+     surge fold-in included) that already breathes the sand's
+     light. Every frame's fl is pushed into a short history;
+     the water samples that history BACK in time, so the
+     reflection answers the flame late and smoothed instead of
+     snapping with it — and the deeper a point of the road
+     (v: 0 at the shoreline → 1 at the far end), the longer
+     its delay and the wider its averaging window, so a bright
+     pulse is seen travelling down the water and dissolving.
+   - sway: fireLean() replays the phase skeleton of the
+     tongues' own tip sway in drawInnerFlames — the same three
+     layer speeds/phases (sp 2.6/3.4/4.3, ph 0/1.9/3.7) — so
+     the reflection's axis leans the way the flame leans. At
+     the shoreline it samples the lean NOW; deeper bands
+     sample it progressively EARLIER, so the lean arrives
+     down the road late, like the brightness does. */
+var reflFlickHist = [];
+function reflPushFlick(tt, ff){
+  var h = reflFlickHist;
+  h.push({ t: tt, f: ff });
+  while(h.length > 2 && (tt - h[0].t > 2.4 || h.length > 300)) h.shift();
+}
+function reflFlickAt(v, tt){
+  var h = reflFlickHist;
+  if(!h.length) return 1;
+  var delay = 0.10 + v * 0.55;   /* s: ~0.10 at the shore → ~0.65 at the far end */
+  var win   = 0.12 + v * 0.38;   /* s: averaging window widens with depth too */
+  var t1 = tt - delay, t0 = t1 - win;
+  var sum = 0, n = 0, nearest = h[h.length - 1].f, bestD = Infinity;
+  for(var i = 0; i < h.length; i++){
+    var e = h[i];
+    if(e.t >= t0 && e.t <= t1){ sum += e.f; n++; }
+    var d = Math.abs(e.t - t1); if(d < bestD){ bestD = d; nearest = e.f; }
+  }
+  return n ? sum / n : nearest;
+}
+function fireLean(tt){
+  if (typeof reduceMotion !== "undefined" && reduceMotion) return 0;
+  return (Math.sin(tt * 2.6 + 0.0) + Math.sin(tt * 3.4 + 1.9) + Math.sin(tt * 4.3 + 3.7)) / 3;
+}
 function showcaseShowMs(){ return (state.showcaseSec || 5) * 1000; }
 function rainIntervalBase(){
 /* freq 1 = sparse, 5 = the previous default feel, 10 = downpour */
@@ -2640,6 +2790,19 @@ function drawWater(now){
 var t = (now - startTime) / 1000;
 if(palT < 1){ palT = Math.min(1, palT + 0.02);}
 var pal = palT < 1? mixPal(fromPal, curPal, palT): curPal;
+/* bonfire viewing only: the water is pulled night-ward while the
+   fire burns — an overlay on the rendering, never on the saved
+   theme setting itself */
+fireAmt += ((bonfireActive? 1: 0) - fireAmt) * (reduceMotion? 1: 0.028);
+if(!bonfireActive && fireAmt < 0.01) fireAmt = 0;
+if(bonfireActive){
+if(fireDelay > 0) fireDelay--;
+else flameAmt += (1 - flameAmt) * (reduceMotion? 1: 0.030);
+} else {
+flameAmt += (0 - flameAmt) * 0.09;
+if(flameAmt < 0.01) flameAmt = 0;
+}
+if(fireAmt > 0.01 && NIGHT_PAL_COLORS) pal = mixPal(pal, NIGHT_PAL_COLORS, fireAmt * 0.8);
 /* the moon rises / sets with the theme instead of snapping */
 var moonTarget = state.theme === "night"? 1: 0;
 moonAmt += (moonTarget - moonAmt) * (reduceMotion? 1: 0.045);
@@ -2921,11 +3084,1707 @@ dropAt(Math.random()*W, Math.random()*H, 16, 20);
 stirEnergy *= 0.992;
 frameCount++;
 if(frameCount % 120 === 0 && typeof resolveOverlaps === "function") resolveOverlaps();
+/* the bonfire shore, its reflection and the engine's surge
+   clock all ride this same frame loop (the crackle scheduler
+   runs on its own random timers, as in the standalone) */
+drawBonfireScene(now, t);
 updateMemos(t, now);
 if(typeof updateWriteSway === "function") updateWriteSway(t);
 requestAnimationFrame(drawWater);
 }
 requestAnimationFrame(drawWater);
+
+/* ---------------- bonfire scene (焚き火の鑑賞) ----------------
+The flame itself is NOT drawn here any more: this scene runs the
+bonfire engine ported wholesale from the standalone 焚き火の映像
+(fen-kihuo-noying-xiang), whose flame was tuned over many rounds
+— the same particle pools and spawn rates, the same deep
+orange-to-red palette (no white, no cream, no pale yellow), the
+same whiteGuard that thins each particle as the power rises, the
+same drawInnerFlames (three layers of tongues in source-over with
+six dark-red wavy streaks inside), the same surge envelope
+(~15s cycle, ~3.4s, size and height only — never brightness), and
+the same logs (teepee with end-grain rings) and coal bed — the
+stone ring and front log were dropped so the fire sits grounded
+on a sand patch at the waterline. The ONLY adaptations for みぎわメモ
+are placement and scale: the engine draws in its own local
+coordinates under a translate + UNIFORM scale (aspect ratio
+untouched — the fire is never squashed into the ground band),
+the base sits on the waterline of the three-layer shore, and the
+flame-coloured reflection road below is みぎわメモ's own water
+connection, swayed by the live ripple field like the moon's
+road. fireAmt eases the whole shore in and out; flameAmt lags
+behind it, so on the way in the smoke comes first and the fire
+catches a moment later, and on the way out the flame dies first
+and the smoke takes its place. */
+var fireEng = {
+  intensity: 1.0,     /* 0.3–1.8, mapped from state.firePower 1–10 */
+  wind: 0,            /* みぎわメモ has no wind control: always 0 */
+  time: 0,            /* engine clock (s) for the surge schedule */
+  surge: 0,           /* 0..1 current surge envelope */
+  surgeT: -1,         /* -1 = inactive, else seconds since surge start */
+  nextSurge: 15,      /* next surge at 15s of engine time, then every surgeSec */
+  burst: 0            /* extra spark burst energy */
+};
+var fireGeo = { x: 0, y: 0, s: 1, horizonY: 0 };
+var fireLastDt = 0.016;
+function fireRand(a, b){ return a + Math.random() * (b - a); }
+/* ---- particle pools (quarks-style), sizes as in the standalone ---- */
+function fireMakePool(n){
+  var arr = [];
+  for (var i = 0; i < n; i++) arr.push({ alive:false, x:0, y:0, vx:0, vy:0, life:0, max:1, size:1, seed:0 });
+  return arr;
+}
+var fireFlames = fireMakePool(340);
+var fireEmbersP = fireMakePool(160);
+var fireSmokesP = fireMakePool(70);
+var fireSparksP = fireMakePool(120);
+function fireSpawn(pool, init){
+  for (var i = 0; i < pool.length; i++){
+    if (!pool[i].alive){ var p = pool[i]; p.alive = true; p.life = 0; init(p); return p; }
+  }
+  return null;
+}
+function fireAnyAlive(pool){
+  for (var i = 0; i < pool.length; i++) if (pool[i].alive) return true;
+  return false;
+}
+function fireFlick(t){
+  /* breathing + flicker: a slow swell (the whole flame inhales and
+     exhales) under a fast shiver, so even a single still frame sits
+     inside obvious motion. Frozen flat when reduceMotion is on. */
+  if (typeof reduceMotion !== "undefined" && reduceMotion) return 1;
+  return 1
+    + 0.11*Math.sin(t*1.15) + 0.06*Math.sin(t*2.35+1.1)
+    + 0.09*Math.sin(t*11.3) + 0.06*Math.sin(t*23.7+1.7) + 0.05*Math.sin(t*5.1+0.6)
+    + (Math.random()-0.5)*0.06;
+}
+/* slow whole-flame breath 0..1-ish: height and width swell against
+   each other, never brightness — white still cannot appear */
+function fireBreath(t){
+  if (typeof reduceMotion !== "undefined" && reduceMotion) return 0;
+  return Math.sin(t*1.25)*0.6 + Math.sin(t*2.7+0.8)*0.4;
+}
+/* 15秒に1回の大炎上（サージ）: 大きさだけを伸ばし、明るさ・不透明度は上げない。
+   白飛びは「明るくする」ことで起きるので、サージ中も色と alpha は通常時以下に保つ */
+function fireEffIntensity(){
+  return fireEng.intensity * (1 + fireEng.surge * 0.85);
+}
+function fireEffFlameScale(){
+  return 1 + fireEng.surge * 0.55;
+}
+function fireUpdateSurge(dt){
+  fireEng.time += dt;
+  if (fireEng.surgeT < 0 && fireEng.time >= fireEng.nextSurge){
+    fireEng.surgeT = 0;
+    fireEng.nextSurge += (state.surgeSec || 15);
+    fireEng.burst = Math.max(fireEng.burst, 1.1);
+    onFireSurgeStart();
+  }
+  if (fireEng.surgeT >= 0){
+    fireEng.surgeT += dt;
+    var D = 3.4; /* total surge duration */
+    var st = fireEng.surgeT;
+    if (st >= D){ fireEng.surgeT = -1; fireEng.surge = 0; }
+    else if (st < 0.55){ /* quick rise */
+      var k = st / 0.55; fireEng.surge = 1 - Math.pow(1 - k, 3);
+    } else if (st < 2.0){ /* hold, with slight breathing */
+      fireEng.surge = 0.92 + 0.08 * Math.sin(st * 9.0);
+    } else { /* decay */
+      var d = (st - 2.0) / (D - 2.0); fireEng.surge = Math.pow(1 - d, 1.6);
+    }
+  } else {
+    fireEng.surge = 0;
+  }
+}
+/* みぎわメモ側の連動だけはここに置く: サージの瞬間、表に出ている
+   カードが炎に照らされて明るくなり、落ち着く頃に次のカードへ交代する */
+function onFireSurgeStart(){
+  if (fireAudioObj && fireAudioOn) fireAudioObj.pop(true);
+  var rec = showcaseCurrentId? memoEls[showcaseCurrentId]: null;
+  if (rec) rec.outer.classList.add("surge-lit");
+  setTimeout(function(){
+    if (rec) rec.outer.classList.remove("surge-lit");
+    if (bonfireActive && showcaseActive){
+      clearTimeout(showcaseTimer);
+      showNextShowcaseCard();
+    }
+  }, 950);
+}
+var fireSpawnAcc = { flame:0, ember:0, smoke:0 };
+function fireEmit(dt, t){
+  var b = { x: 0, y: 0 }; /* engine-local fire base */
+  var I = fireEffIntensity();
+  var Ibase = fireEng.intensity;
+  /* flames — サージ中は本数を少しだけ増やし、主に高さと大きさで大きく見せる
+     (本数と不透明度を上げると加算で白へ飛ぶため) */
+  var breathE = 1 + fireBreath(t) * 0.14;
+  fireSpawnAcc.flame += dt * 148 * Ibase * (1 + fireEng.surge * 0.45);
+  while (fireSpawnAcc.flame >= 1){
+    fireSpawnAcc.flame -= 1;
+    fireSpawn(fireFlames, function(p){
+      var spread = 48 * (0.7 + I*0.3) * (2 - breathE) * 0.92;
+      p.x = b.x + fireRand(-spread, spread) * Math.random();
+      p.y = b.y + fireRand(-4, 6);
+      p.vx = fireRand(-9, 9) + fireEng.wind * 14;
+      p.vy = -fireRand(78, 168) * (0.65 + I*0.45) * breathE;
+      p.max = fireRand(0.6, 1.15) * (1 + fireEng.surge * 0.25);
+      p.size = fireRand(17, 36) * (0.7 + Ibase*0.35) * fireEffFlameScale();
+      p.seed = Math.random()*1000;
+    });
+  }
+  /* embers rising from the coals */
+  fireSpawnAcc.ember += dt * (10 + I*16 + fireEng.burst*90);
+  while (fireSpawnAcc.ember >= 1){
+    fireSpawnAcc.ember -= 1;
+    fireSpawn(fireEmbersP, function(p){
+      p.x = b.x + fireRand(-40, 40);
+      p.y = b.y - fireRand(0, 26);
+      p.vx = fireRand(-9, 9) + fireEng.wind * 26;
+      p.vy = -fireRand(38, 105) * (0.7 + I*0.4);
+      p.max = fireRand(1.6, 3.6);
+      p.size = fireRand(1.1, 2.6);
+      p.seed = Math.random()*1000;
+    });
+  }
+  /* smoke */
+  fireSpawnAcc.smoke += dt * 7 * (0.6 + I*0.5);
+  while (fireSpawnAcc.smoke >= 1){
+    fireSpawnAcc.smoke -= 1;
+    fireSpawn(fireSmokesP, function(p){
+      p.x = b.x + fireRand(-16, 16);
+      p.y = b.y - 120 * I - fireRand(0, 40);
+      p.vx = fireRand(-4, 4) + fireEng.wind * 20;
+      p.vy = -fireRand(16, 30);
+      p.max = fireRand(3.2, 5.5);
+      p.size = fireRand(22, 40);
+      p.seed = Math.random()*1000;
+    });
+  }
+  /* burst sparks (surge / random crackle pops) */
+  if (fireEng.burst > 0.02 || Math.random() < dt*0.5){
+    var n = fireEng.burst > 0.02 ? 3 : 1;
+    for (var i = 0; i < n; i++){
+      fireSpawn(fireSparksP, function(p){
+        var a = fireRand(-Math.PI*0.85, -Math.PI*0.15);
+        var sp = fireRand(90, 260) * (0.6 + fireEng.burst*0.7);
+        p.x = b.x + fireRand(-24, 24); p.y = b.y - fireRand(4, 22);
+        p.vx = Math.cos(a)*sp + fireEng.wind*30;
+        p.vy = Math.sin(a)*sp;
+        p.max = fireRand(0.5, 1.3);
+        p.size = fireRand(1, 2.2);
+        p.seed = Math.random()*1000;
+      });
+    }
+  }
+  fireEng.burst *= Math.pow(0.25, dt); /* decay */
+}
+function fireStepPool(pool, dt, fn){
+  for (var i = 0; i < pool.length; i++){
+    var p = pool[i];
+    if (!p.alive) continue;
+    p.life += dt;
+    if (p.life >= p.max){ p.alive = false; continue; }
+    fn(p, p.life / p.max, dt);
+  }
+}
+/* mode-change smoke, in screen coordinates (converted into the
+   engine's local space through the last known fire geometry) */
+function spawnSmoke(x, y, n, spread){
+  var s = fireGeo.s || 1;
+  for (var i = 0; i < n; i++){
+    fireSpawn(fireSmokesP, function(p){
+      p.x = (x - fireGeo.x) / s + fireRand(-0.5, 0.5) * (spread || 30) / s;
+      p.y = (y - fireGeo.y) / s + fireRand(-4, 4) / s;
+      p.vx = fireRand(-4, 4); p.vy = -fireRand(16, 30);
+      p.max = fireRand(3.2, 5.5); p.size = fireRand(22, 40);
+      p.seed = Math.random()*1000;
+    });
+  }
+}
+/* 内側で波打つ炎の舌 — 外側(深紅)→中(赤橙)→内側(橙)の3層・計13本を、時間で位相の
+   ずれるサイン波で左右にうねらせながら描く。通常ブレンドで不透明寄りに描くので、
+   中央部でも白に埋もれず赤とオレンジの色の流れで熱さを見せる (単体版 drawInnerFlames) */
+function drawInnerFlames(b, t, fl, I){
+  /* DEMOTED to a faint base under the particle body: low alpha and
+     ~35% less area than before, so the flat tongues can never be
+     the picture again — the additive particle volume drawn over
+     them is the flame. What the tongues still give is large-scale
+     lean: tips thrown side to side by three phase-shifted sines. */
+  var layers = [
+    { n:5, h:110, w:20, col0:'rgba(206,42,2,0.30)',  colM:'rgba(186,28,1,0.20)',  col1:'rgba(148,13,0,0)', sp:2.6, ph:0.0 },
+    { n:4, h:86,  w:15, col0:'rgba(230,70,5,0.28)', colM:'rgba(214,46,2,0.19)',  col1:'rgba(172,20,0,0)', sp:3.4, ph:1.9 },
+    { n:4, h:58,  w:10, col0:'rgba(238,90,10,0.26)', colM:'rgba(224,56,3,0.18)',  col1:'rgba(188,26,0,0)', sp:4.3, ph:3.7 }
+  ];
+  for (var L = 0; L < layers.length; L++){
+    var lay = layers[L];
+    var hh = lay.h * (0.72 + I*0.38) * fl * (1 + fireEng.surge * 0.28);
+    for (var i = 0; i < lay.n; i++){
+      var frac = lay.n === 1 ? 0 : (i/(lay.n-1) - 0.5); /* -0.5..0.5 */
+      var baseX = b.x + frac * 62 * (0.7 + I*0.3);
+      var baseW = lay.w * (1 - Math.abs(frac)*0.55) * (0.8 + I*0.25);
+      var h = hh * (1 - Math.abs(frac)*0.42) * (0.80 + 0.30*Math.sin(t*1.45 + i*2.1 + lay.ph) + 0.12*Math.sin(t*3.9 + i*0.7));
+      if (h < 10) continue;
+      var tipSway = Math.sin(t*lay.sp + i*1.73 + lay.ph + frac*3.0)*24 + Math.sin(t*lay.sp*2.17 + i*0.9)*13 + Math.sin(t*lay.sp*0.53 + i*3.1)*8;
+      var midSway = Math.sin(t*lay.sp*0.82 + i*2.4 + lay.ph + 0.8)*13 + Math.sin(t*1.9 + i*1.3)*5;
+      var tipX = baseX + tipSway + fireEng.wind*26;
+      var tipY = b.y - 6 - h;
+      var g = ctx.createLinearGradient(0, b.y, 0, tipY);
+      g.addColorStop(0, lay.col0); g.addColorStop(0.55, lay.colM); g.addColorStop(1, lay.col1);
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(baseX - baseW, b.y + 4);
+      ctx.bezierCurveTo(baseX - baseW*0.9 + midSway*0.5, b.y - h*0.38, baseX - baseW*0.28 + midSway, b.y - h*0.68, tipX, tipY);
+      ctx.bezierCurveTo(baseX + baseW*0.30 + midSway, b.y - h*0.68, baseX + baseW*0.9 + midSway*0.5, b.y - h*0.36, baseX + baseW, b.y + 4);
+      ctx.closePath(); ctx.fill();
+    }
+  }
+  /* 内部の濃い赤の波筋 — 炎の中央を一色で埋めず、深紅の流れが橙の中を
+     うねって登るように見せる。色の境目を作る要なので太く濃くする */
+  ctx.save();
+  ctx.globalCompositeOperation = 'source-over';
+  for (var s = 0; s < 6; s++){
+    var sx = b.x + Math.sin(t*1.1 + s*1.9)*14 + (s - 2.5)*11;
+    var swayTop = Math.sin(t*2.9 + s*2.3)*10 + fireEng.wind*18;
+    ctx.strokeStyle = 'rgba(148,20,0,' + (0.13 + 0.05*Math.sin(t*2.2 + s)).toFixed(3) + ')';
+    ctx.lineWidth = 3 + (s%2)*2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(sx, b.y - 2);
+    ctx.bezierCurveTo(sx + Math.sin(t*2.0 + s)*6, b.y - 30*I, sx + swayTop*0.6, b.y - 52*I, sx + swayTop, b.y - (66 + I*26));
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+function fireDrawDots(pool, rgb){
+  for (var i = 0; i < pool.length; i++){
+    var p = pool[i]; if (!p.alive) continue;
+    var k = p.life / p.max;
+    var a = (1 - k) * (0.55 + 0.45*Math.sin(p.seed + p.life*22));
+    if (a <= 0.02) continue;
+    var g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.size*3.4);
+    g.addColorStop(0, 'rgba(' + rgb + ',' + a.toFixed(3) + ')');
+    g.addColorStop(1, 'rgba(' + rgb + ',0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.size*3.4, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = 'rgba(238,110,24,' + (a*0.70).toFixed(3) + ')';
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.size*0.8, 0, 6.2832); ctx.fill();
+  }
+}
+function fireDrawStones(b, back){
+  var n = 9, rx = 96, ry = 20;
+  for (var i = 0; i < n; i++){
+    var a = (i/(n-1)) * Math.PI; /* half circle */
+    var x = b.x + Math.cos(a)*rx, y = b.y + 16 - Math.sin(a)*ry*0.4;
+    var isBack = Math.sin(a) > 0.35;
+    if (back !== isBack && !(back && i%3===0)) { if (back) continue; }
+    if (!back && isBack) continue;
+    var s = 15 + (i%3)*4;
+    var g = ctx.createRadialGradient(x - s*0.3, y - s*0.4, 1, x, y, s);
+    g.addColorStop(0, '#8d8578'); g.addColorStop(0.6, '#5b554b'); g.addColorStop(1, '#33302a');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.ellipse(x, y + (back? -6 : 4), s, s*0.72, (i%2? 0.2 : -0.15), 0, 6.2832); ctx.fill();
+    ctx.fillStyle = 'rgba(232,100,30,0.10)';
+    ctx.beginPath(); ctx.ellipse(x, y + (back? -6 : 4), s*0.8, s*0.5, 0, 0, 6.2832); ctx.fill();
+  }
+}
+function fireRoundRect(x, y, w, h, r){
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y, h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function fireLogHash(n){ var x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+/* one log, drawn as a bent, uneven body — never a straight
+   cylinder: the spine curves, the radius wanders along the
+   length, a chipped end loses its clean cap. The bark carries
+   longitudinal cracks that follow the curve, lifted peeling
+   slivers and a knot; the colour is never one brown — black
+   char gathers toward the burning middle, orange firelight
+   reflects on the fire-facing side, whitish ash dusts the top.
+   All shading is flat and matte (no glossy highlight band).
+   Everything is hash-seeded from the log's seed, so the wood
+   is identical every frame. */
+function fireDrawOneLog(b, spec, fl){
+  var seed = spec.seed;
+  var len = spec.len, th = spec.th, baseR = th / 2;
+  ctx.save();
+  ctx.translate(b.x + spec.dx, b.y + spec.dy);
+  ctx.rotate(spec.rot);
+  var N = 9, top = [], bot = [], spine = [], rad = [];
+  for (var s = 0; s <= N; s++){
+    var u = s / N;
+    var sx = -len / 2 + len * u;
+    var sy = spec.bend * (1 - Math.pow(2 * u - 1, 2)) + (fireLogHash(seed + s * 3.7) - 0.5) * 1.6;
+    var r = baseR * (0.84 + 0.13 * Math.sin(Math.PI * u)) * (0.88 + 0.24 * fireLogHash(seed * 1.3 + s * 5.1));
+    if (spec.chip && ((spec.cut > 0 && u > 0.86) || (spec.cut < 0 && u < 0.14))) r *= 0.72 + 0.3 * fireLogHash(seed + s * 9.3);
+    spine.push([sx, sy]); rad.push(r);
+    top.push([sx, sy - r]); bot.push([sx, sy + r]);
+  }
+  function logPath(){
+    ctx.beginPath();
+    ctx.moveTo(top[0][0], top[0][1]);
+    for (var i = 1; i <= N; i++) ctx.lineTo(top[i][0], top[i][1]);
+    if (spec.chip && spec.cut > 0){
+      ctx.lineTo(spine[N][0] + rad[N] * 0.5, spine[N][1] - rad[N] * 0.3);
+      ctx.lineTo(spine[N][0] + rad[N] * 0.15, spine[N][1] + rad[N] * 0.25);
+    }
+    for (var j = N; j >= 0; j--) ctx.lineTo(bot[j][0], bot[j][1]);
+    if (spec.chip && spec.cut < 0){
+      ctx.lineTo(spine[0][0] - rad[0] * 0.5, spine[0][1] + rad[0] * 0.3);
+      ctx.lineTo(spine[0][0] - rad[0] * 0.15, spine[0][1] - rad[0] * 0.25);
+    }
+    ctx.closePath();
+  }
+  var lg = ctx.createLinearGradient(0, -baseR, 0, baseR);
+  lg.addColorStop(0, spec.c0); lg.addColorStop(0.5, spec.c1); lg.addColorStop(1, spec.c2);
+  logPath(); ctx.fillStyle = lg; ctx.fill();
+  ctx.save(); logPath(); ctx.clip();
+  /* matte shading: a soft dark belly only, no shine */
+  var sh = ctx.createLinearGradient(0, -baseR, 0, baseR);
+  sh.addColorStop(0, "rgba(0,0,0,0)");
+  sh.addColorStop(0.75, "rgba(10,5,2,0.10)");
+  sh.addColorStop(1, "rgba(8,4,1,0.34)");
+  ctx.fillStyle = sh; ctx.fillRect(-len / 2 - 4, -baseR - 4, len + 8, th + 8);
+  /* the fire's orange reflection, strongest near the middle */
+  var rg = ctx.createRadialGradient(0, -baseR * 0.6, 2, 0, -baseR * 0.4, len * 0.52);
+  rg.addColorStop(0, "rgba(255,116,30," + (0.30 * fl).toFixed(3) + ")");
+  rg.addColorStop(0.55, "rgba(226,84,18," + (0.13 * fl).toFixed(3) + ")");
+  rg.addColorStop(1, "rgba(226,84,18,0)");
+  ctx.fillStyle = rg; ctx.fillRect(-len / 2 - 4, -baseR - 4, len + 8, th + 8);
+  /* blackened char patches toward the burning middle */
+  var nChar = 3 + Math.round(spec.char * 3);
+  for (var ci = 0; ci < nChar; ci++){
+    var chx = (fireLogHash(seed * 7 + ci * 13.1) - 0.5) * len * 0.58;
+    var chy = (fireLogHash(seed * 11 + ci * 17.3) - 0.5) * th * 0.62;
+    var chr = (4 + fireLogHash(seed + ci * 19.7) * 8) * (0.6 + spec.char * 0.7);
+    ctx.fillStyle = "rgba(13,9,7," + (0.45 + 0.35 * fireLogHash(seed + ci * 23.9)).toFixed(3) + ")";
+    ctx.beginPath();
+    for (var cp = 0; cp <= 7; cp++){
+      var ca = (cp / 7) * Math.PI * 2;
+      var cr2 = chr * (0.7 + 0.5 * fireLogHash(seed * 3 + ci * 29 + cp * 7));
+      var px = chx + Math.cos(ca) * cr2, py = chy + Math.sin(ca) * cr2 * 0.55;
+      if (cp === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath(); ctx.fill();
+    if (ci % 2 === 0){
+      ctx.strokeStyle = "rgba(255,96,20," + (0.30 * fl).toFixed(3) + ")";
+      ctx.lineWidth = 0.9;
+      ctx.beginPath(); ctx.arc(chx, chy, chr * 0.8, Math.PI * 1.05, Math.PI * 1.5); ctx.stroke();
+    }
+  }
+  /* whitish ash dusting on the upper faces */
+  for (var ai = 0; ai < 3; ai++){
+    var ax = (fireLogHash(seed * 13 + ai * 31.7) - 0.5) * len * 0.7;
+    var ay = -baseR * (0.25 + fireLogHash(seed + ai * 37.1) * 0.5);
+    var ar = 5 + fireLogHash(seed * 17 + ai * 41.3) * 10;
+    ctx.fillStyle = "rgba(206,200,190," + (0.13 + 0.16 * fireLogHash(seed + ai * 43.7)).toFixed(3) + ")";
+    ctx.beginPath(); ctx.ellipse(ax, ay, ar, ar * 0.34, 0, 0, 6.2832); ctx.fill();
+  }
+  /* bark cracks running lengthwise, following the spine's curve */
+  ctx.lineCap = "round";
+  for (var ki = 0; ki < 6; ki++){
+    var off = (ki / 5 - 0.5) * th * 0.8 + (fireLogHash(seed * 19 + ki * 7.7) - 0.5) * 2;
+    var kStart = -len * (0.30 + fireLogHash(seed + ki * 11.3) * 0.16);
+    var kEnd = len * (0.28 + fireLogHash(seed * 23 + ki * 13.9) * 0.17);
+    ctx.strokeStyle = "rgba(20,11,5," + (0.38 + 0.25 * fireLogHash(seed + ki * 17.9)).toFixed(3) + ")";
+    ctx.lineWidth = 0.7 + fireLogHash(seed * 29 + ki * 3.3) * 1.0;
+    ctx.beginPath();
+    for (var ks = 0; ks <= 6; ks++){
+      var ku = ks / 6;
+      var kx = kStart + (kEnd - kStart) * ku;
+      var kNorm = (kx + len / 2) / len;
+      var ky = spec.bend * (1 - Math.pow(2 * kNorm - 1, 2)) + off + Math.sin(ku * 9 + seed + ki * 2.0) * 0.7;
+      if (ks === 0) ctx.moveTo(kx, ky); else ctx.lineTo(kx, ky);
+    }
+    ctx.stroke();
+  }
+  /* peeling bark: a lifted sliver with a shadow under its lip */
+  for (var pi = 0; pi < 2; pi++){
+    var px2 = (fireLogHash(seed * 31 + pi * 53.1) - 0.5) * len * 0.62;
+    var py2 = (fireLogHash(seed * 37 + pi * 59.3) - 0.5) * th * 0.44;
+    var pl = 13 + fireLogHash(seed + pi * 61.7) * 13, ph = 2.6 + fireLogHash(seed * 41 + pi * 67.1) * 2.2;
+    ctx.save(); ctx.translate(px2, py2); ctx.rotate((fireLogHash(seed * 43 + pi * 71.3) - 0.5) * 0.24);
+    ctx.fillStyle = "rgba(16,9,4,0.35)";
+    ctx.beginPath(); ctx.ellipse(0, ph * 0.55, pl * 0.5, ph * 0.6, 0, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = spec.peel;
+    ctx.beginPath();
+    ctx.moveTo(-pl / 2, 0);
+    ctx.quadraticCurveTo(0, -ph, pl / 2, 0);
+    ctx.quadraticCurveTo(0, ph * 0.7, -pl / 2, 0);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "rgba(24,13,6,0.5)"; ctx.lineWidth = 0.7; ctx.stroke();
+    ctx.restore();
+  }
+  /* a knot on most logs */
+  if (fireLogHash(seed * 47) > 0.3){
+    var nx = (fireLogHash(seed * 53) - 0.5) * len * 0.52;
+    var ny = (fireLogHash(seed * 59) - 0.5) * th * 0.3;
+    for (var nr = 3; nr >= 1; nr--){
+      ctx.strokeStyle = "rgba(26,14,6," + (0.30 + (3 - nr) * 0.14).toFixed(3) + ")";
+      ctx.lineWidth = 0.9;
+      ctx.beginPath(); ctx.ellipse(nx, ny, nr * 2.1, nr * 1.35, 0.2, 0, 6.2832); ctx.stroke();
+    }
+    ctx.fillStyle = "rgba(18,9,4,0.8)";
+    ctx.beginPath(); ctx.ellipse(nx, ny, 1.7, 1.1, 0.2, 0, 6.2832); ctx.fill();
+  }
+  ctx.restore();
+  logPath(); ctx.strokeStyle = "rgba(22,12,5,0.55)"; ctx.lineWidth = 1; ctx.stroke();
+  /* the cut end: an irregular face — never a clean circle —
+     with faint annual rings following the same wobbly outline */
+  if (spec.cut !== 0){
+    var eIdx = spec.cut > 0 ? N : 0;
+    var ex = spine[eIdx][0], ey = spine[eIdx][1], er = rad[eIdx];
+    var ecx = ex + spec.cut * er * 0.28;
+    var jv = [];
+    for (var vi = 0; vi < 9; vi++) jv.push(0.78 + 0.38 * fireLogHash(seed * 67 + vi * 7.3));
+    if (spec.chip) jv[2] *= 0.55;
+    var endPath = function(scale){
+      ctx.beginPath();
+      for (var vp = 0; vp < 9; vp++){
+        var va = (vp / 9) * Math.PI * 2;
+        var vx = ecx + Math.cos(va) * er * 0.40 * scale * jv[vp];
+        var vy = ey + Math.sin(va) * er * 0.98 * scale * jv[vp];
+        if (vp === 0) ctx.moveTo(vx, vy); else ctx.lineTo(vx, vy);
+      }
+      ctx.closePath();
+    };
+    endPath(1.12); ctx.fillStyle = "#38220f"; ctx.fill();
+    endPath(0.92); ctx.fillStyle = spec.face; ctx.fill();
+    ctx.strokeStyle = "rgba(112,74,36,0.38)"; ctx.lineWidth = 0.8;
+    endPath(0.68); ctx.stroke();
+    endPath(0.44); ctx.stroke();
+    ctx.strokeStyle = "rgba(112,74,36,0.30)";
+    endPath(0.22); ctx.stroke();
+    ctx.fillStyle = "rgba(70,44,18,0.7)";
+    ctx.beginPath(); ctx.arc(ecx, ey, 1.3, 0, 6.2832); ctx.fill();
+    if (spec.chip){
+      ctx.strokeStyle = "rgba(56,32,12,0.8)"; ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(ecx, ey - er * 0.4); ctx.lineTo(ecx + spec.cut * er * 0.55, ey - er * 0.75);
+      ctx.moveTo(ecx, ey + er * 0.2); ctx.lineTo(ecx + spec.cut * er * 0.5, ey + er * 0.55);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+function fireDrawLogs(b, t, fl){
+  /* glowing coals */
+  for (var i = 0; i < 7; i++){
+    var cx = b.x + Math.sin(i*2.4)*36, cy = b.y + 4 + (i%3)*4;
+    var cr = 9 + (i%4)*3;
+    var pulse = 0.5 + 0.5*Math.sin(t*2.1 + i*1.7);
+    var g = ctx.createRadialGradient(cx, cy, 0, cx, cy, cr*2.1);
+    g.addColorStop(0, 'rgba(232,' + Math.round(44 + pulse*26) + ',14,' + (0.42 + pulse*0.22).toFixed(2) + ')');
+    g.addColorStop(1, 'rgba(182,38,3,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(cx, cy, cr*2.1, 0, 6.2832); ctx.fill();
+  }
+  /* pale ash beds lying in the gaps under the logs */
+  var ashBeds = [-30, 26, 0];
+  for (var abi = 0; abi < 3; abi++){
+    var abr = 13 + abi * 4;
+    ctx.fillStyle = "rgba(198,193,184,0.16)";
+    ctx.beginPath(); ctx.ellipse(b.x + ashBeds[abi], b.y + 19 + (abi % 2) * 3, abr, abr * 0.30, 0, 0, 6.2832); ctx.fill();
+  }
+  /* the logs, back to front — every one differs in thickness,
+     length, angle and bend; two ends are chipped; every cut
+     face is irregular with faint annual rings */
+  var logSpecs = [
+    { dx:-32, dy:8,  rot:-0.46, len:118, th:13,   bend:-4, seed:11, cut: 1, chip:0, char:0.55, c0:"#6d4a2c", c1:"#503418", c2:"#2c1a0b", peel:"#8a6742", face:"#b08a56" },
+    { dx: 34, dy:9,  rot: 0.42, len:103, th:10.5, bend: 3, seed:23, cut:-1, chip:1, char:0.75, c0:"#5f3d21", c1:"#452a13", c2:"#221204", peel:"#7d5a36", face:"#a37c4a" },
+    { dx:-15, dy:4,  rot:-0.19, len:127, th:15,   bend: 2, seed:37, cut: 1, chip:0, char:0.40, c0:"#77522f", c1:"#573a1e", c2:"#2e1d0d", peel:"#96754a", face:"#bb975f" },
+    { dx: 19, dy:6,  rot: 0.15, len:95,  th:9,    bend:-3, seed:49, cut: 1, chip:1, char:0.85, c0:"#54331a", c1:"#3c2210", c2:"#1c0e03", peel:"#6f4e2c", face:"#9c7443" },
+    { dx:-5,  dy:13, rot: 0.05, len:149, th:17,   bend:-2, seed:61, cut:-1, chip:0, char:0.50, c0:"#6a4526", c1:"#4b2d13", c2:"#271605", peel:"#8a6742", face:"#ad8652" },
+    { dx: 7,  dy:16, rot:-0.10, len:121, th:12,   bend: 4, seed:73, cut: 1, chip:0, char:0.65, c0:"#5c3a1f", c1:"#40260f", c2:"#201103", peel:"#7d5a36", face:"#a37c4a" }
+  ];
+  for (var L = 0; L < logSpecs.length; L++) fireDrawOneLog(b, logSpecs[L], fl);
+  /* twigs scattered in the gaps — thin, bent, some charred */
+  ctx.lineCap = "round";
+  var twigPts = [ [-52, 19, -18, -3], [44, 18, 20, -4], [-14, 22, 14, 2], [58, 21, 16, 3], [-64, 16, -14, 2] ];
+  for (var twi = 0; twi < twigPts.length; twi++){
+    var tp = twigPts[twi];
+    ctx.strokeStyle = twi % 2 ? "rgba(38,32,28,0.9)" : "rgba(76,48,24,0.9)";
+    ctx.lineWidth = 1.6 + (twi % 3) * 0.5;
+    ctx.beginPath();
+    ctx.moveTo(b.x + tp[0], b.y + tp[1]);
+    ctx.quadraticCurveTo(b.x + tp[0] + tp[2] * 0.5, b.y + tp[1] + tp[3] - 2, b.x + tp[0] + tp[2], b.y + tp[1] + tp[3]);
+    ctx.stroke();
+    if (twi % 2 === 0){
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(b.x + tp[0] + tp[2] * 0.45, b.y + tp[1] + tp[3] * 0.4);
+      ctx.lineTo(b.x + tp[0] + tp[2] * 0.6, b.y + tp[1] - 4);
+      ctx.stroke();
+    }
+  }
+  /* wood chips in the gaps */
+  for (var chi = 0; chi < 7; chi++){
+    var chx2 = b.x + (fireLogHash(chi * 13.7 + 5) - 0.5) * 120;
+    var chy2 = b.y + 17 + fireLogHash(chi * 17.3 + 9) * 8;
+    var chw = 3 + fireLogHash(chi * 19.1 + 3) * 4.5, chh = 1.6 + fireLogHash(chi * 23.7 + 7) * 1.8;
+    ctx.save(); ctx.translate(chx2, chy2); ctx.rotate((fireLogHash(chi * 29.3) - 0.5) * 1.2);
+    ctx.fillStyle = chi % 3 === 0 ? "rgba(32,24,18,0.85)" : "rgba(154,119,72,0.85)";
+    ctx.beginPath();
+    ctx.moveTo(-chw, 0); ctx.lineTo(-chw * 0.3, -chh); ctx.lineTo(chw, -chh * 0.4); ctx.lineTo(chw * 0.5, chh); ctx.lineTo(-chw * 0.5, chh * 0.7);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  /* loose ash grains over the bed */
+  for (var asi = 0; asi < 26; asi++){
+    var asx = b.x + (fireLogHash(asi * 7.9 + 21) - 0.5) * 130;
+    var asy = b.y + 15 + fireLogHash(asi * 11.7 + 27) * 10;
+    ctx.fillStyle = "rgba(208,203,194," + (0.10 + 0.22 * fireLogHash(asi * 13.3 + 31)).toFixed(3) + ")";
+    ctx.beginPath(); ctx.ellipse(asx, asy, 0.8 + fireLogHash(asi * 17.9) * 1.6, 0.6 + fireLogHash(asi * 19.3) * 0.9, 0, 0, 6.2832); ctx.fill();
+  }
+}
+/* the front log goes through the SAME drawing path as every
+   other log (fireDrawOneLog) — no separate old-style bar: its own
+   thickness / length / angle, a slight bend, a chipped cut end,
+   lengthwise bark cracks, peeling slivers, a knot, matte shading,
+   black char, orange firelight reflection and whitish ash, and an
+   irregular cut face with faint annual rings. It lies a little
+   lower and forward of the pile's front logs, so it reads as its
+   own log in front of the fire, not a copy of one of them. */
+function fireDrawFrontLog(b, fl){
+  var f = (typeof fl === "number") ? fl : 1;
+  fireDrawOneLog(b, { dx:-3, dy:22, rot:-0.03, len:141, th:13.5, bend:3, seed:97, cut:-1, chip:1, char:0.62, c0:"#6b472a", c1:"#4a2c14", c2:"#241304", peel:"#86633c", face:"#b08a56" }, f);
+}
+/* the standalone engine's fire, drawn in local coordinates:
+   smoke → logs+coals+front log → flame particles (additive)
+   → inner tongues (source-over) + core heat → embers+sparks
+   (additive). No stone ring: the burning logs alone enclose
+   the fire, grounded on the scene's sand patch */
+function drawFireEngine(t, fl, I){
+  var b = { x: 0, y: 0 };
+  /* transition smoke: extra puffs while modes hand over */
+  if (performance.now() < smokeUntilMs && Math.random() < 0.5){
+    fireSpawn(fireSmokesP, function(p){
+      p.x = fireRand(-16, 16); p.y = -120 * I - fireRand(0, 40);
+      p.vx = fireRand(-4, 4) + fireEng.wind * 20; p.vy = -fireRand(16, 30);
+      p.max = fireRand(3.2, 5.5); p.size = fireRand(22, 40); p.seed = Math.random()*1000;
+    });
+  }
+  /* smoke (behind flames, normal blending) */
+  fireStepPool(fireSmokesP, fireLastDt, function(p, k){
+    p.x += (p.vx + Math.sin(p.seed + p.life*0.9)*7 + fireEng.wind*22*p.life) * fireLastDt;
+    p.y += p.vy * fireLastDt;
+  });
+  for (var j = 0; j < fireSmokesP.length; j++){
+    var sm = fireSmokesP[j]; if (!sm.alive) continue;
+    var sk = sm.life / sm.max;
+    var sr = sm.size * (1 + sk*2.6);
+    var sg = ctx.createRadialGradient(sm.x, sm.y, 0, sm.x, sm.y, sr);
+    var sa = 0.10 * Math.sin(Math.PI * Math.min(1, sk*1.15));
+    sg.addColorStop(0, 'rgba(112,102,96,' + sa.toFixed(3) + ')');
+    sg.addColorStop(1, 'rgba(112,102,96,0)');
+    ctx.fillStyle = sg;
+    ctx.beginPath(); ctx.arc(sm.x, sm.y, sr, 0, 6.2832); ctx.fill();
+  }
+  /* no stone ring any more: the only enclosure is the burning
+     logs themselves, sitting on the sand patch the scene draws */
+  /* logs + coals */
+  fireDrawLogs(b, t, fl);
+  /* the front log, drawn last of the wood through the same
+     fireDrawOneLog path as the pile (see fireDrawFrontLog) */
+  fireDrawFrontLog(b, fl);
+  /* inner tongues FIRST, as a faint breathing underlay (source-over,
+     low alpha — see drawInnerFlames): they give the fire its lean,
+     the particle body over them gives it volume and life */
+  ctx.globalCompositeOperation = 'source-over';
+  drawInnerFlames(b, t, fl, I);
+  /* flames — additive particle body: THE flame the eye reads */
+  ctx.globalCompositeOperation = 'lighter';
+  fireStepPool(fireFlames, fireLastDt, function(p, k){
+    p.vy -= 34 * fireLastDt; /* accelerate upward */
+    var sway = Math.sin(p.seed + p.life*7.2)*22 + Math.sin(p.seed*1.7 + p.life*13.5)*13 + Math.sin(p.life*3.1 + p.seed*0.5)*10 + Math.sin(p.life*1.7 + p.seed*2.3)*7;
+    p.x += (p.vx + sway*(0.35 + k*1.35) + fireEng.wind*36*k) * fireLastDt;
+    p.y += p.vy * fireLastDt;
+  });
+  for (var f = 0; f < fireFlames.length; f++){
+    var fp = fireFlames[f]; if (!fp.alive) continue;
+    var fk = fp.life / fp.max;
+    var fs = fp.size * (1 - fk*0.58) * (0.86 + 0.14*Math.sin(fp.seed + fp.life*11) + 0.08*Math.sin(fp.life*23 + fp.seed*1.3));
+    if (fs <= 0.4) continue;
+    var col;
+    /* palette unchanged (deep orange-to-red only, no white / cream /
+       pale yellow even for the youngest particle) — the body is made
+       dominant by COUNT, SIZE and STRETCH, and the guard below still
+       thins every particle as power / surge rises, so the additive
+       stack saturates to deep orange, never to white */
+    if (fk < 0.22) col = '228,78,6';
+    else if (fk < 0.5) col = '214,54,3';
+    else if (fk < 0.78) col = '182,30,2';
+    else col = '138,16,1';
+    var whiteGuard = 1 / (0.72 + fireEng.intensity * 0.34 + fireEng.surge * 0.26);
+    var fa = 0.19 * (1 - fk*0.82) * (0.74 + 0.26*fl) * whiteGuard * (0.52 + 0.48*Math.min(1, fk/0.30));
+    var fg = ctx.createRadialGradient(fp.x, fp.y, 0, fp.x, fp.y, fs);
+    fg.addColorStop(0, 'rgba(' + col + ',' + fa.toFixed(3) + ')');
+    fg.addColorStop(0.38, 'rgba(' + col + ',' + (fa*0.72).toFixed(3) + ')');
+    fg.addColorStop(0.72, 'rgba(' + col + ',' + (fa*0.30).toFixed(3) + ')');
+    fg.addColorStop(1, 'rgba(' + col + ',0)');
+    ctx.fillStyle = fg;
+    ctx.beginPath();
+    ctx.ellipse(fp.x, fp.y, fs*0.52, fs*(1.55 + fk*0.45), Math.sin(fp.seed + fp.life*5)*0.14, 0, 6.2832);
+    ctx.fill();
+  }
+  /* core heat stays a small deep-orange pool at the base only —
+     no pale core glow (that was the old white-out source) */
+  ctx.globalCompositeOperation = 'source-over';
+  var coreH = (16 + I*10) * fl, coreW = 20 + I*7;
+  var cg = ctx.createRadialGradient(b.x, b.y - coreH*0.3, 1, b.x, b.y - coreH*0.25, coreH);
+  cg.addColorStop(0, 'rgba(232,84,10,0.12)');
+  cg.addColorStop(0.55, 'rgba(208,52,4,0.11)');
+  cg.addColorStop(1, 'rgba(176,30,1,0)');
+  ctx.fillStyle = cg;
+  ctx.beginPath(); ctx.ellipse(b.x, b.y - coreH*0.25, coreW, coreH, 0, 0, 6.2832); ctx.fill();
+  ctx.globalCompositeOperation = 'lighter';
+  /* embers + sparks — additive */
+  fireStepPool(fireEmbersP, fireLastDt, function(p, k){
+    p.x += (p.vx + Math.sin(p.seed + p.life*3.1)*16 + fireEng.wind*18) * fireLastDt;
+    p.y += p.vy * fireLastDt;
+    p.vy -= 6 * fireLastDt;
+  });
+  fireStepPool(fireSparksP, fireLastDt, function(p){
+    p.vy += 300 * fireLastDt; /* gravity */
+    p.x += p.vx * fireLastDt; p.y += p.vy * fireLastDt;
+  });
+  fireDrawDots(fireEmbersP, '232,92,18');
+  fireDrawDots(fireSparksP, '238,108,22');
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+/* ---------------- forest helpers (森の奥行き) ----------------
+   Deterministic hash scatter: the same wood every frame (no
+   flickering re-rolls), heights / widths / gaps all irregular —
+   the old evenly-spaced triangle row is gone. A tree is a trunk
+   with real branches: pines as wobbling stacked tiers, broadleaf
+   as a branching trunk under a clustered canopy. Seasonal tint
+   touches the broadleaf canopies (spring pink, autumn amber) so
+   the season already living on the water also lives in the wood. */
+function forestHash(n){ var x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+function forestSeason(){ try { return (typeof effectiveSeason === "function") ? effectiveSeason() : ""; } catch(e){ return ""; } }
+/* ブナ原生林の造形 (白神山地のブナ林): no pine triangles and no
+   round canopy blobs — a beech is a straight, slender trunk of
+   smooth pale bark rising clear of the floor, branching only
+   high up, where sparse leaf clusters leave gaps of sky. The
+   side of each trunk that faces the fire catches a faint warm
+   rim of firelight; the leaf clusters take the season's colour
+   as a dark silhouette, warmed on the fire side only. */
+function drawBeechTree(x, baseY, h, w, col, trunkCol, seed, season, fireX, shrub){
+  var lean = (forestHash(seed + 0.7) - 0.5) * w * 0.16;
+  var topFrac = 0.60 + forestHash(seed + 1.9) * 0.13;   /* bare trunk share */
+  var topY = baseY - h * topFrac;
+  var topX = x + lean;
+  var twB = Math.max(1.6, h * 0.034), twT = Math.max(1.0, twB * 0.45);
+  /* smooth pale trunk, gently tapered, almost straight */
+  ctx.fillStyle = trunkCol;
+  ctx.beginPath();
+  ctx.moveTo(x - twB, baseY + 1);
+  ctx.quadraticCurveTo(x - twB * 0.8 + lean * 0.4, baseY - h * topFrac * 0.55, topX - twT, topY);
+  ctx.lineTo(topX + twT, topY);
+  ctx.quadraticCurveTo(x + twB * 0.8 + lean * 0.4, baseY - h * topFrac * 0.55, x + twB, baseY + 1);
+  ctx.closePath(); ctx.fill();
+  /* firelight rim on the trunk's fire-facing side */
+  var dist = Math.abs(fireX - x);
+  var lit = Math.max(0, 1 - dist / (W * 0.62)) * (typeof flameAmt !== "undefined" ? flameAmt : 1);
+  if (lit > 0.04){
+    var side = fireX >= x ? 1 : -1;
+    ctx.strokeStyle = "rgba(255,146,64," + (0.42 * lit).toFixed(3) + ")";
+    ctx.lineWidth = Math.max(1, twB * 0.5); ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(x + side * twB * 0.55, baseY - 1);
+    ctx.quadraticCurveTo(x + lean * 0.4 + side * twB * 0.42, baseY - h * topFrac * 0.55, topX + side * twT * 0.5, topY + 2);
+    ctx.stroke();
+  }
+  /* high, sparse branches */
+  var ends = [];
+  ctx.strokeStyle = trunkCol; ctx.lineCap = "round";
+  for (var br = 0; br < 4; br++){
+    var dir = (br % 2 === 0) ? -1 : 1;
+    if (br === 3) dir = (forestHash(seed + br * 2.3) > 0.5) ? 1 : -1;
+    var ex = topX + dir * w * (0.30 + forestHash(seed + br * 3.1 + 4) * 0.30);
+    var ey = topY - h * (0.10 + br * 0.055 + forestHash(seed + br * 1.3 + 6) * 0.05);
+    ctx.lineWidth = Math.max(1, twT * (0.75 - br * 0.12));
+    ctx.beginPath(); ctx.moveTo(topX, topY - br * h * 0.03);
+    ctx.quadraticCurveTo(topX + dir * w * 0.18, topY - h * 0.06 - br * h * 0.03, ex, ey);
+    ctx.stroke();
+    ends.push([ex, ey]);
+  }
+  ends.push([topX + lean * 0.4, topY - h * 0.17]);
+  /* sparse leaf clusters at the branch ends — small separate
+     tufts with sky between them, never one solid canopy mass */
+  for (var c = 0; c < ends.length; c++){
+    var exx = ends[c][0], eyy = ends[c][1];
+    for (var d = 0; d < 3; d++){
+      var cr = w * (0.10 + forestHash(seed + c * 5.7 + d * 2.9) * 0.09);
+      var ox = (forestHash(seed + c * 7.3 + d * 3.7) - 0.5) * w * 0.30;
+      var oy = (forestHash(seed + c * 9.1 + d * 4.3) - 0.5) * h * 0.07;
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.ellipse(exx + ox, eyy + oy, cr, cr * 0.62, (forestHash(seed + d * 6.1) - 0.5) * 0.8, 0, 6.2832); ctx.fill();
+      if (season === "autumn" || season === "spring"){
+        var warm = Math.max(0, 1 - Math.abs(fireX - (exx + ox)) / (W * 0.55)) * (typeof flameAmt !== "undefined" ? flameAmt : 1);
+        var ac = season === "autumn"
+          ? "rgba(196,88,26," + (0.16 + warm * 0.38).toFixed(3) + ")"
+          : "rgba(232,164,182," + (0.12 + warm * 0.22).toFixed(3) + ")";
+        ctx.fillStyle = ac;
+        ctx.beginPath(); ctx.ellipse(exx + ox + cr * 0.25, eyy + oy, cr * 0.62, cr * 0.38, 0, 0, 6.2832); ctx.fill();
+      }
+    }
+  }
+  /* 林床の低木: a low shrub at the foot of some trunks */
+  if (shrub){
+    ctx.fillStyle = col;
+    for (var s2 = 0; s2 < 3; s2++){
+      var sr2 = 3.5 + forestHash(seed + s2 * 8.7) * 5.5;
+      ctx.beginPath();
+      ctx.ellipse(x + (forestHash(seed + s2 * 6.3) - 0.5) * w * 0.5, baseY - sr2 * 0.4, sr2, sr2 * 0.55, 0, 0, 6.2832);
+      ctx.fill();
+    }
+  }
+}
+function drawForestLayer(baseY, x0, x1, minH, maxH, col, seedBase, t, season, edgeOnly, cxC, clearHalf, trunkCol, shrubAmt){
+  var x = x0, idx = 0;
+  while (x < x1 && idx < 90){
+    var r1 = forestHash(seedBase + idx*3.13), r2 = forestHash(seedBase + idx*5.71 + 40), r3 = forestHash(seedBase + idx*7.97 + 80);
+    var h = minH + r1 * (maxH - minH);
+    var w = h * (0.52 + r2 * 0.34);
+    var sway = (typeof reduceMotion !== "undefined" && reduceMotion) ? 0 : Math.sin(t*0.6 + idx*1.9 + seedBase) * 1.1;
+    var skip = edgeOnly && Math.abs(x - cxC) < clearHalf;
+    if (!skip){
+      drawBeechTree(x + sway, baseY, h, w, col, trunkCol || col, seedBase + idx*13.7, season, cxC, r3 < (shrubAmt || 0));
+    }
+    x += 22 + r2 * 46;   /* beech woods stand open — wider gaps */
+    idx++;
+  }
+}
+function drawMistBand(y, hgt, t, seed, alpha){
+  var drift = (typeof reduceMotion !== "undefined" && reduceMotion) ? 0 : ((t * 9 + seed * 260) % (W + 420)) - 210;
+  for (var i = 0; i < 2; i++){
+    var mx = drift + i * (W*0.55 + 90) - W*0.2;
+    var mg = ctx.createRadialGradient(mx, y, 0, mx, y, W*0.42);
+    mg.addColorStop(0, "rgba(178,208,228," + alpha.toFixed(3) + ")");
+    mg.addColorStop(1, "rgba(178,208,228,0)");
+    ctx.fillStyle = mg;
+    ctx.fillRect(mx - W*0.42, y - hgt, W*0.84, hgt*2);
+  }
+}
+function drawBonfireScene(now, t){
+var dtF = lastBonfireMs? Math.min(0.05, Math.max(0.001, (now - lastBonfireMs) / 1000)): 0.016;
+lastBonfireMs = now;
+fireLastDt = dtF;
+if(fireAmt <= 0.01 && !fireAnyAlive(fireSmokesP) && now > smokeUntilMs) return;
+var horizonY = H * (1 - 0.45 * fireAmt);
+var groundTop = Math.max(0, horizonY - H * 0.15 * fireAmt);
+/* vertical split of the shore scene, as fractions of the screen
+   height: 星空 ~40% (0 → groundTop) / 砂地 ~15% (groundTop →
+   horizonY) / 反射面 ~45% (horizonY → H). The waterline stays
+   where it was; only the sand band thins and the sky widens. */
+var cx = W * 0.5;
+/* slider mapping only: 炎の勢い 1–10 → the standalone's intensity 0.3–1.8 */
+var power = Math.min(10, Math.max(1, state.firePower || 5));
+fireEng.intensity = 0.3 + (power - 1) / 9 * 1.5;
+if(bonfireActive || fireAmt > 0.01) fireUpdateSurge(dtF);
+var surge = fireEng.surge;
+var I = fireEffIntensity();
+var fl = fireFlick(t) * (1 + surge * 0.06);
+reflPushFlick(t, fl); /* the water reads this same flicker back, delayed (see reflFlickAt) */
+/* UNIFORM scale only (no vertical squash): the standalone fire is
+   ~192px wide at the stone ring and ~120–190px tall; it is scaled
+   as one rigid shape to sit on this shore */
+var fs = Math.max(0.55, Math.min(1.1, H / 640));
+var u = 96 * fs;
+/* the sand the fire stands on: an ellipse that lightly encloses
+   the fire from below, centred on it in the lower part of the
+   sand band. Its lower (water-side) edge IS the boundary with
+   the reflection surface — the ellipse bottom (sandBottomY)
+   dips well below the waterline, so the patch's front fringe
+   stands IN the water (the shore ground under it reaches into
+   the water too, and lap streaks are laid over the fringe),
+   and the reflection below starts at that bottom edge. */
+var bandHNow = Math.max(0, horizonY - groundTop);
+/* narrowed: the patch's diameter is ~62% of the screen width
+   (was ~92%) — a small sand shore the logs sit inside, roughly
+   twice the log pile's width, never a wall-to-wall plate */
+var sandRX = Math.min(u * 2.1, W * 0.31);
+/* the ellipse is tall enough to actually HOLD the fire: its
+   diameter is a little over the sand band's height (the rim's
+   alpha dies out well before the edge, so the slight spill
+   past the band never reads). At the old 0.42 the radius was
+   barely bigger than the log pile's half-height, so wherever
+   the fire's root was placed, the pile filled the ellipse
+   top-to-bottom and its lowest ends hung off the front edge */
+var sandRY = Math.max(6, bandHNow * 0.54);
+var sandCY = horizonY - sandRY + bandHNow * 0.16;
+var sandBottomY = sandCY + sandRY;
+/* TWO centres, kept apart on purpose:
+   - lightY is the sand light's centre — the brightest point
+     of the one ground light (groundLightAt / drawGroundLight
+     / the patch base gradient all centre on (cx, lightY)).
+     Its position is the established one and does NOT move
+     in this change: the ellipse centre + 1/4 radius toward
+     the viewer, less the old 7-unit root allowance.
+   - the fire itself is anchored so the LOG PILE's visual
+     centre lands exactly ON that light centre. Measured
+     over the seven log silhouettes (spine ± radius — the
+     six pile logs plus the front log, in engine units),
+     the pile's bounding-box centre sits at (−2.30, +8.35)
+     from the engine root: every log lies at dy > 0, so
+     anchoring the root itself on the light centre (the
+     previous code) left the whole pile hanging ~8 local
+     units below the brightest sand. The anchor is shifted
+     up (and a hair right) by exactly that offset, so
+     pile centre = anchor + (−2.30, +8.35) · fs = (cx,
+     lightY) — on the light centre. The pile's lowest ends
+     (~+31 local units below its centre) still keep a
+     margin of sand in front of them inside the patch. */
+var lightY = sandCY + sandRY * 0.25 - 7 * fs;
+var pileCX = -2.30, pileCY = 8.35;
+var fireX = cx - pileCX * fs;
+var baseY = lightY - pileCY * fs;
+fireGeo.x = fireX; fireGeo.y = baseY; fireGeo.s = fs; fireGeo.horizonY = horizonY;
+/* ---- ONE ground material, ONE light (岸と砂は同じ砂) ----
+   The shore silhouette behind and the sand patch the fire
+   stands on used to be two different materials lit two
+   different ways: the shore a flat dark fill with no grain
+   at all, the patch a private radial light pool with its
+   own grain — so the patch read as a foreign disc pasted
+   onto a foreign band. Now both share:
+   - the same base: groundBaseGrad(), one warm night-sand
+     gradient over one y-range, so in the wide overlap the
+     patch's base adds no colour of its own over the shore;
+   - the same light: ONE radial pool centred on the log
+     pile (cx, lightY), drawn once as an ellipse blob over
+     both grounds after both bases are down — brightest and
+     warmest at the fire, cooling and darkening with distance
+     until the shore's ends and sides dissolve into the night.
+     Its alpha breathes very slightly with the flame's own
+     flicker (fl), clamped so the sand never blows out white;
+   - the same texture: identical blotch / fine-grain /
+     coarse-grain / pebble layers at identical sizes and
+     density on shore and patch alike, every grain's lit
+     strength taken from the same groundLightAt() falloff,
+     so the material never changes or stops at the patch's
+     outline — only the light on it does. */
+var groundBaseTop = groundTop - 12;
+/* the light pool's radius is tied to the sand patch, NOT to
+   the screen width: at the old max(W * 0.52, sandRX * 2.35)
+   the pool spilled past the screen's own half-width, so more
+   than half the light was still alive at the shore's ends and
+   the ground never fell back to the night there. At
+   sandRX * 1.75 (with the steepened falloff in groundLightAt)
+   the shore's two ends and the top edge's ends sit at ~0,
+   while the fire's own patch stays lit and the centre is
+   unchanged. */
+var groundLightR = sandRX * 1.75;
+var groundSquash = sandRY / sandRX;
+function groundBaseGrad(){
+  var g = ctx.createLinearGradient(0, groundBaseTop, 0, horizonY + bandHNow * 0.32);
+  g.addColorStop(0, "rgba(24,19,13,0)");
+  g.addColorStop(0.16, "rgba(28,21,13,0.88)");
+  g.addColorStop(0.45, "rgba(36,26,15,0.98)");
+  g.addColorStop(1, "rgba(43,30,16,1)");
+  return g;
+}
+/* the one falloff every ground light / lit grain obeys:
+   1 at the log pile, 0 at the light pool's rim, measured in
+   the pool's own elliptical space. The decay is steepened
+   ((1 − d)^1.3, still smooth and strictly monotonic) so the
+   light gives up its second half faster: the sand's rim sits
+   near 0.33–0.43 and the shore's ends and top corners reach
+   ~0 (≤0.01 in simulation across phone / tablet / desktop
+   sizes), where the ground reads as plain night sand again.
+   drawGroundLight's gradient stops already trace almost
+   exactly this same curve at 0.5 alpha, so the drawn pool
+   and this falloff stay one light. */
+function groundLightAt(px, py){
+  var dx = (px - cx) / groundLightR;
+  var dy = (py - lightY) / (groundLightR * groundSquash);
+  var d = Math.sqrt(dx * dx + dy * dy);
+  var l = Math.max(0, 1 - d);
+  return Math.pow(l, 1.3);
+}
+/* the one light itself: a single elliptical radial pool over
+   the whole ground, called once — after both bases are laid —
+   so shore and patch are lit as a single piece of ground */
+function drawGroundLight(){
+  var la = Math.max(0, Math.min(1, flameAmt)) * (0.94 + 0.10 * (fl - 1));
+  if(la <= 0.01) return;
+  ctx.save();
+  ctx.translate(cx, lightY); ctx.scale(1, groundSquash); ctx.translate(-cx, -lightY);
+  var g = ctx.createRadialGradient(cx, lightY, groundLightR * 0.04, cx, lightY, groundLightR);
+  g.addColorStop(0, "rgba(255,176,84," + (0.50 * la).toFixed(3) + ")");
+  g.addColorStop(0.30, "rgba(238,138,44," + (0.33 * la).toFixed(3) + ")");
+  g.addColorStop(0.58, "rgba(178,96,30," + (0.17 * la).toFixed(3) + ")");
+  g.addColorStop(0.82, "rgba(110,64,24," + (0.06 * la).toFixed(3) + ")");
+  g.addColorStop(1, "rgba(80,48,18,0)");
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(cx, lightY, groundLightR, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+/* ---- sky ---- */
+if(groundTop > 1 && fireAmt > 0.01){
+ctx.save();
+ctx.globalAlpha = fireAmt;
+var sky = ctx.createLinearGradient(0, 0, 0, Math.max(horizonY, 1));
+sky.addColorStop(0, "#060f1e"); sky.addColorStop(0.62, "#12283d"); sky.addColorStop(1, "#1d3648");
+ctx.fillStyle = sky; ctx.fillRect(0, 0, W, horizonY + 1);
+for(var si2 = 0; si2 < starField.length; si2++){
+var st2 = starField[si2];
+var sy2 = st2.y * H * 0.40;
+if(sy2 > groundTop - 4) continue;
+var tw = reduceMotion? 0.75: 0.55 + 0.45 * Math.sin(t * st2.sp * 1.6 + st2.ph);
+var sa2 = 0.5 * tw * (1 - st2.y * 0.4);
+if(sa2 <= 0.02) continue;
+ctx.beginPath(); ctx.arc(st2.x * W, sy2, st2.r, 0, Math.PI * 2);
+ctx.fillStyle = "rgba(219,238,252," + sa2.toFixed(3) + ")"; ctx.fill();
+}
+/* the moon as a haze at the right edge, as on the night pond */
+var mgx2 = W + 26, mgy2 = Math.max(30, H * 0.11);
+var halo2 = ctx.createRadialGradient(mgx2, mgy2, 0, mgx2, mgy2, 150);
+halo2.addColorStop(0, "rgba(216,238,251,0.30)"); halo2.addColorStop(0.5, "rgba(190,224,246,0.12)"); halo2.addColorStop(1, "rgba(190,224,246,0)");
+ctx.fillStyle = halo2; ctx.fillRect(mgx2 - 150, mgy2 - 150, 300, 300);
+/* the sky stays a sky: stars, moon haze and the gradient only
+   — every tree that used to stand on the ground line is gone */
+ctx.restore();
+}
+/* ---- the shore ground the sand patch sits on ----
+   The sand ellipse used to float in the sky: the whole sand
+   band around it was still sky gradient, and the patch met
+   the water at one tangent hairline, so the disc read as
+   pasted onto the air. Now a shore silhouette fills the
+   band wall-to-wall — NOT the old burnt-brown rectangle: it
+   is the shared warm night-sand ground (groundBaseGrad)
+   whose top dissolves into the sky
+   gradient, and its lower edge is an irregular shoreline
+   (layered-sine wobble, hash-fixed) that reaches furthest
+   into the water under the fire and pulls back toward the
+   waterline at the sides, so the land visibly ENTERS the
+   water and the sand patch stands on ground that is already
+   in the pond. The shoreline itself carries the faint
+   waterline light — there is no straight seam any more. */
+if(fireAmt > 0.01){
+ctx.save();
+ctx.globalAlpha = fireAmt;
+var rmShore = (typeof reduceMotion !== "undefined" && reduceMotion);
+function shoreYAt(sx){
+  var fx = Math.max(0, Math.min(1, sx / Math.max(1, W)));
+  var wob = Math.sin(fx * 9.3 + 1.1) * 0.35 + Math.sin(fx * 23.7 + 4.2) * 0.22 + Math.sin(fx * 4.1 + 0.3) * 0.43;
+  var dip = Math.exp(-Math.pow((fx - 0.5) / 0.30, 2));
+  var lap = rmShore ? 0 : Math.sin(t * 0.7 + fx * 6.0) * 1.1;
+  return horizonY + bandHNow * (0.02 + wob * 0.05) + dip * bandHNow * 0.15 + lap;
+}
+var shoreTop = groundTop - 12;
+function shorePath(){
+  ctx.beginPath();
+  ctx.moveTo(-4, shoreTop);
+  ctx.lineTo(W + 4, shoreTop);
+  ctx.lineTo(W + 4, shoreYAt(W + 4));
+  for(var shx = W + 4; shx >= -4; shx -= Math.max(8, W / 44)) ctx.lineTo(shx, shoreYAt(shx));
+  ctx.closePath();
+}
+/* the shore's base is the shared ground material itself —
+   the same warm night-sand gradient the fire's patch is
+   based on, over the same y-range (groundBaseGrad), no
+   longer a blue-black earth of its own */
+ctx.fillStyle = groundBaseGrad();
+shorePath(); ctx.fill();
+/* the SAME sand texture as the fire's patch, at the same
+   sizes and density, clipped to the shore: broad blotches,
+   a dense fine grain, a coarser grain and sparse pebbles,
+   every element's lit strength from the one groundLightAt()
+   falloff — dimmer out here only because the one light is
+   weaker here, never because the material changed. The
+   patch drawn later covers the overlap with its own base
+   and the identical texture, so nothing about the material
+   stops or changes at the patch's outline. */
+ctx.save();
+shorePath(); ctx.clip();
+/* broad soft blotches, light and dark — same scale as the patch's */
+for(var blS = 0; blS < 18; blS++){
+var blSx = cx + (forestHash(blS * 4.31 + 521) * 2 - 1) * W * 0.52;
+var blSy = groundTop + forestHash(blS * 6.17 + 547) * bandHNow * 1.30;
+var blSr = sandRX * (0.16 + forestHash(blS * 8.53 + 571) * 0.30);
+if(blSy > shoreYAt(blSx) + blSr * 0.4) continue;
+var blSL = 0.30 + 0.70 * groundLightAt(blSx, blSy);
+var blSG = ctx.createRadialGradient(blSx, blSy, 0, blSx, blSy, blSr);
+var blSDark = forestHash(blS * 9.87 + 599) > 0.45;
+blSG.addColorStop(0, blSDark ? "rgba(22,14,6," + (0.10 * blSL).toFixed(3) + ")" : "rgba(238,206,148," + (0.07 * blSL).toFixed(3) + ")");
+blSG.addColorStop(1, "rgba(0,0,0,0)");
+ctx.fillStyle = blSG;
+ctx.fillRect(blSx - blSr, blSy - blSr, blSr * 2, blSr * 2);
+}
+/* dense fine grain at two scales — the patch's exact grain */
+for(var fgS = 0; fgS < 2100; fgS++){
+var fxS = cx + (forestHash(fgS * 3.17 + 1201) * 2 - 1) * W * 0.52;
+var fyS = groundTop - 4 + forestHash(fgS * 4.71 + 1277) * (bandHNow * 1.42 + 8);
+if(fyS > shoreYAt(fxS)) continue;
+var fLitS = groundLightAt(fxS, fyS) * flameAmt;
+var fBigS = fgS % 5 === 0;
+ctx.fillStyle = forestHash(fgS * 6.33 + 1351) > 0.48
+  ? "rgba(242,214,156," + (0.04 + fLitS * 0.20).toFixed(3) + ")"
+  : "rgba(24,16,7," + (0.05 + (1 - fLitS) * 0.04).toFixed(3) + ")";
+ctx.beginPath(); ctx.ellipse(fxS, fyS, fBigS ? 1.15 : 0.55, fBigS ? 0.7 : 0.38, 0, 0, Math.PI * 2); ctx.fill();
+}
+/* the coarser grain over it — same sizes as the patch's */
+for(var sgS = 0; sgS < 560; sgS++){
+var spSx = cx + (forestHash(sgS * 3.93 + 601) * 2 - 1) * W * 0.52;
+var spSy = groundTop - 2 + Math.pow(forestHash(sgS * 5.37 + 631), 0.85) * bandHNow * 1.38;
+if(spSy > shoreYAt(spSx)) continue;
+var sLitS = groundLightAt(spSx, spSy) * flameAmt;
+ctx.fillStyle = forestHash(sgS * 7.77 + 661) > 0.5
+  ? "rgba(240,210,150," + (0.05 + sLitS * 0.30).toFixed(3) + ")"
+  : "rgba(28,19,9," + (0.08 + sLitS * 0.06).toFixed(3) + ")";
+ctx.beginPath(); ctx.ellipse(spSx, spSy, 0.7 + forestHash(sgS * 2.3 + 619) * 1.5, 0.5 + forestHash(sgS * 2.9 + 643) * 0.8, 0, 0, Math.PI * 2); ctx.fill();
+}
+/* sparse pebbles: a dark body with a fire-lit top, as on the patch */
+for(var pbS = 0; pbS < 26; pbS++){
+var ppSx = cx + (forestHash(pbS * 5.91 + 801) * 2 - 1) * W * 0.50;
+var ppSy = groundTop + Math.pow(forestHash(pbS * 7.43 + 833), 0.85) * bandHNow * 1.30;
+if(ppSy > shoreYAt(ppSx)) continue;
+if(Math.abs(ppSx - cx) < u * 0.95 && ppSy > lightY - u * 0.55) continue;
+var ppSr = 2.4 + forestHash(pbS + 863) * 4.4;
+var pLitS = groundLightAt(ppSx, ppSy) * flameAmt;
+ctx.fillStyle = "rgba(46,38,30,0.55)";
+ctx.beginPath(); ctx.ellipse(ppSx, ppSy, ppSr, ppSr * 0.62, 0, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = "rgba(219,193,152," + (0.07 + pLitS * 0.30).toFixed(3) + ")";
+ctx.beginPath(); ctx.ellipse(ppSx - ppSr * 0.18, ppSy - ppSr * 0.22, ppSr * 0.62, ppSr * 0.34, 0, 0, Math.PI * 2); ctx.fill();
+}
+ctx.restore();
+/* the waterline light follows the shoreline, not a ruler */
+ctx.strokeStyle = "rgba(190,220,235,0.10)";
+ctx.lineWidth = 1.5; ctx.lineCap = "round";
+ctx.beginPath();
+for(var slx = -4; slx <= W + 4; slx += Math.max(8, W / 44)){ var sly = shoreYAt(slx); if(slx === -4) ctx.moveTo(slx, sly); else ctx.lineTo(slx, sly); }
+ctx.stroke();
+ctx.restore();
+}
+/* ---- ground band ---- */
+/* no rectangular ground background any more: the burnt-brown
+   band that used to fill this strip wall-to-wall is gone. The
+   band is carried by the dark shore silhouette above, whose
+   irregular shoreline enters the water; on top of it only the
+   fire's own light wash is laid. */
+if(fireAmt > 0.01){
+ctx.save();
+ctx.globalAlpha = fireAmt;
+var seasonF = forestSeason();
+/* fire light wash on the ground — the standalone's stops and
+   radius law: deep orange, never white-leaning */
+var glowR = (190 + I * 130) * fl * fs;
+var glow = ctx.createRadialGradient(cx, horizonY, 10 * fs, cx, horizonY, glowR);
+glow.addColorStop(0, "rgba(232,92,18," + (0.26 * flameAmt).toFixed(3) + ")");
+glow.addColorStop(0.45, "rgba(214,72,10," + (0.11 * flameAmt).toFixed(3) + ")");
+glow.addColorStop(1, "rgba(200,60,6,0)");
+ctx.fillStyle = glow;
+ctx.fillRect(cx - glowR, horizonY - glowR * 0.62, glowR * 2, glowR * 1.24);
+/* ---- the ground the fire stands on: a small sand shore ----
+   The sand keeps the ellipse's rough geometry (sandRX / sandRY
+   / sandCY, centred on the fire) but is NEVER painted as a
+   mathematical ellipse: the outline is an irregular shoreline
+   closed curve whose radius carries a few percent of fixed
+   hash noise, and there is no outline stroke at all. The fill
+   is the shared ground material in its flat night state —
+   the one shared fire light over shore and patch together
+   is what brightens it toward the fire — and two or three
+   translucent feather layers
+   bleed a faint sand haze just outside the curve, so no single
+   line anywhere reads as the patch's edge. Inside, a fine
+   multi-scale grain noise is laid as a continuous surface
+   first, with the grain / bump / pebble texture over it; every
+   texture fades as it nears the rim. The patch's lower edge
+   stays the boundary the reflection starts from. */
+var bandH = Math.max(10, horizonY - groundTop);
+/* irregular shoreline: 56 fixed points around the ellipse,
+   each radius nudged by smoothed hash noise (±~5%) plus two
+   slow sine wobbles — the same shore every frame, never a
+   perfect ellipse and never flickering. Its base is the
+   shared ground material in its flat night state and its
+   brightness comes from the ONE shared fire light
+   (drawGroundLight) laid over shore and patch together —
+   the patch no longer carries a private light pool. */
+var SAND_N = 56, sandPts = [];
+for(var spt = 0; spt < SAND_N; spt++){
+  var sa = (spt / SAND_N) * Math.PI * 2;
+  var sSeg = Math.floor(spt / 4), sFrac = (spt % 4) / 4;
+  var sH0 = forestHash(sSeg * 3.71 + 911), sH1 = forestHash((sSeg + 1) * 3.71 + 911);
+  var sSm = sH0 + (sH1 - sH0) * (sFrac * sFrac * (3 - 2 * sFrac));
+  var sNoise = 0.94 + sSm * 0.11 + Math.sin(sa * 3 + 1.7) * 0.018 + Math.sin(sa * 7 + 0.4) * 0.012;
+  sandPts.push({ x: cx + Math.cos(sa) * sandRX * sNoise, y: sandCY + Math.sin(sa) * sandRY * sNoise, a: sa, n: sNoise });
+}
+function sandPathScaled(sc){
+  var n = sandPts.length;
+  function sPt(i){ var p = sandPts[((i % n) + n) % n]; return [cx + (p.x - cx) * sc, sandCY + (p.y - sandCY) * sc]; }
+  function sMid(i){ var a = sPt(i), b = sPt(i + 1); return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; }
+  var m0 = sMid(n - 1);
+  ctx.beginPath();
+  ctx.moveTo(m0[0], m0[1]);
+  for(var i2 = 0; i2 < n; i2++){ var pp = sPt(i2), mm = sMid(i2); ctx.quadraticCurveTo(pp[0], pp[1], mm[0], mm[1]); }
+  ctx.closePath();
+}
+function sandPath(){ sandPathScaled(1); }
+/* feather haze outside the shore: three widening, fainter
+   copies of the same irregular curve — sand bleeding into
+   the dark, so the hard edge is gone before the fill starts */
+ctx.fillStyle = "rgba(74,52,24,0.05)"; sandPathScaled(1.16); ctx.fill();
+ctx.fillStyle = "rgba(80,56,26,0.07)"; sandPathScaled(1.09); ctx.fill();
+ctx.fillStyle = "rgba(86,60,28,0.09)"; sandPathScaled(1.045); ctx.fill();
+/* the patch itself: a radial light-pool gradient in ellipse
+   space, centred between the patch centre and the fire — the
+   warm sand is solid near the fire, darkens with distance in
+   every direction (the vertical falloff matters as much as
+   the sideways one), and its alpha dies at the rim so the
+   shore dissolves instead of ending */
+/* the patch's base is the shared ground material in its
+   flat night state — the same warm dark sand tone the shore
+   base settles to over this y-range (groundBaseGrad's foot),
+   NOT a private radial pool: all of the patch's brightness
+   now comes from the one shared light drawn below, exactly
+   as the shore's does. Only the rim still fades to nothing,
+   so the patch dissolves instead of ending. */
+ctx.save();
+ctx.translate(cx, sandCY); ctx.scale(1, sandRY / sandRX); ctx.translate(-cx, -sandCY);
+var planeG = ctx.createRadialGradient(cx, lightY, sandRX * 0.06, cx, lightY, sandRX * 1.04);
+planeG.addColorStop(0, "rgba(43,30,16,0.99)");
+planeG.addColorStop(0.62, "rgba(43,30,16,0.98)");
+planeG.addColorStop(0.82, "rgba(40,28,15,0.88)");
+planeG.addColorStop(0.94, "rgba(36,25,13,0.38)");
+planeG.addColorStop(1, "rgba(36,25,13,0)");
+ctx.fillStyle = planeG;
+sandPath(); ctx.fill();
+ctx.restore();
+/* THE one light for the whole ground — shore and patch
+   together: a single radial pool centred on the log pile,
+   brightest and warmest at the fire and cooling off with
+   distance in every direction, breathing faintly with the
+   flame's flicker. The patch's own private light pool that
+   used to sit here (and made the patch alone glow against
+   a flat dark shore) is gone; this is the only sand light. */
+drawGroundLight();
+/* texture, clipped to the shoreline curve so it never
+   spills onto the water. FIRST a continuous surface: soft
+   multi-scale blotches plus a dense fine grain laid over the
+   whole patch, so the sand reads as one material, not dots
+   on a plate; the coarser grain / bumps / pebbles below then
+   sit ON that surface. Every layer's strength is multiplied
+   by an edge fade (1 at the centre, 0 at the rim), so the
+   texture thins out as the shore dissolves. */
+ctx.save();
+sandPath(); ctx.clip();
+function sandEdgeFade(px, py){
+  var d2 = Math.pow((px - cx) / sandRX, 2) + Math.pow((py - sandCY) / sandRY, 2);
+  return Math.max(0, Math.min(1, (1.02 - d2) / 0.55));
+}
+/* continuous tonal variation: broad soft blotches, light and dark */
+for(var bl = 0; bl < 16; bl++){
+var blx = cx + (forestHash(bl * 4.31 + 521) * 2 - 1) * sandRX * 0.88;
+var bly = sandCY + (forestHash(bl * 6.17 + 547) * 2 - 1) * sandRY * 0.88;
+var blr = sandRX * (0.16 + forestHash(bl * 8.53 + 571) * 0.30);
+var blF = sandEdgeFade(blx, bly); if(blF <= 0.03) continue;
+var blG = ctx.createRadialGradient(blx, bly, 0, blx, bly, blr);
+var blDark = forestHash(bl * 9.87 + 599) > 0.45;
+blG.addColorStop(0, blDark ? "rgba(22,14,6," + (0.10 * blF).toFixed(3) + ")" : "rgba(238,206,148," + (0.07 * blF).toFixed(3) + ")");
+blG.addColorStop(1, "rgba(0,0,0,0)");
+ctx.fillStyle = blG;
+ctx.fillRect(blx - blr, bly - blr, blr * 2, blr * 2);
+}
+/* dense fine grain at two scales, everywhere on the patch */
+for(var fg9 = 0; fg9 < 1150; fg9++){
+var fx9 = cx + (forestHash(fg9 * 3.17 + 1201) * 2 - 1) * sandRX;
+var fy9 = sandCY + (forestHash(fg9 * 4.71 + 1277) * 2 - 1) * sandRY;
+var fFd = sandEdgeFade(fx9, fy9); if(fFd <= 0.04) continue;
+var fLit = groundLightAt(fx9, fy9) * flameAmt;
+var fBig = fg9 % 5 === 0;
+ctx.fillStyle = forestHash(fg9 * 6.33 + 1351) > 0.48
+  ? "rgba(242,214,156," + ((0.04 + fLit * 0.20) * fFd).toFixed(3) + ")"
+  : "rgba(24,16,7," + ((0.05 + (1 - fLit) * 0.04) * fFd).toFixed(3) + ")";
+ctx.beginPath(); ctx.ellipse(fx9, fy9, fBig ? 1.15 : 0.55, fBig ? 0.7 : 0.38, 0, 0, Math.PI * 2); ctx.fill();
+}
+for(var sg2 = 0; sg2 < 340; sg2++){
+var spx = cx + (forestHash(sg2 * 3.93 + 601) * 2 - 1) * sandRX;
+var spy = sandCY + (Math.pow(forestHash(sg2 * 5.37 + 631), 0.85) * 2 - 1) * sandRY;
+if(Math.pow((spx - cx) / sandRX, 2) + Math.pow((spy - sandCY) / sandRY, 2) > 0.98) continue;
+var sFd = sandEdgeFade(spx, spy); if(sFd <= 0.03) continue;
+var persp = Math.max(0, Math.min(1, (spy - (sandCY - sandRY)) / (sandRY * 2)));
+var sLit = groundLightAt(spx, spy) * flameAmt;
+ctx.fillStyle = forestHash(sg2 * 7.77 + 661) > 0.5
+  ? "rgba(240,210,150," + ((0.05 + sLit * 0.30) * sFd).toFixed(3) + ")"
+  : "rgba(28,19,9," + ((0.08 + sLit * 0.06) * sFd).toFixed(3) + ")";
+ctx.beginPath(); ctx.ellipse(spx, spy, 0.7 + persp * 1.5, 0.5 + persp * 0.8, 0, 0, Math.PI * 2); ctx.fill();
+}
+/* tiny bumps: a shadow with a lit lip just above it */
+for(var sb2 = 0; sb2 < 60; sb2++){
+var bpx2 = cx + (forestHash(sb2 * 4.57 + 701) * 2 - 1) * sandRX;
+var bpy2 = sandCY + (Math.pow(forestHash(sb2 * 6.23 + 733), 0.85) * 2 - 1) * sandRY;
+if(Math.pow((bpx2 - cx) / sandRX, 2) + Math.pow((bpy2 - sandCY) / sandRY, 2) > 0.95) continue;
+var bFd = sandEdgeFade(bpx2, bpy2); if(bFd <= 0.03) continue;
+var bpr = (1.4 + forestHash(sb2 + 761) * 2.2) * (0.6 + 0.7 * Math.max(0, Math.min(1, (bpy2 - (sandCY - sandRY)) / (sandRY * 2))));
+var bLit = groundLightAt(bpx2, bpy2) * flameAmt;
+ctx.fillStyle = "rgba(20,13,6," + (0.20 * bFd).toFixed(3) + ")";
+ctx.beginPath(); ctx.ellipse(bpx2 + bpr * 0.25, bpy2 + bpr * 0.35, bpr, bpr * 0.5, 0, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = "rgba(242,214,158," + ((0.06 + bLit * 0.22) * bFd).toFixed(3) + ")";
+ctx.beginPath(); ctx.ellipse(bpx2, bpy2, bpr * 0.85, bpr * 0.4, 0, 0, Math.PI * 2); ctx.fill();
+}
+/* sparse pebbles: a dark body with a fire-lit top */
+for(var spb = 0; spb < 30; spb++){
+var ppx = cx + (forestHash(spb * 5.91 + 801) * 2 - 1) * sandRX;
+var ppy = sandCY + (Math.pow(forestHash(spb * 7.43 + 833), 0.85) * 2 - 1) * sandRY;
+/* pebbles gather toward the fire: most are pulled part-way
+   in toward the logs, so the foreground sand has a reason
+   to be there instead of an even scatter */
+if(spb % 5 !== 4){ ppx = cx + (ppx - cx) * 0.55; ppy = lightY + (ppy - lightY) * 0.55; }
+if(Math.pow((ppx - cx) / sandRX, 2) + Math.pow((ppy - sandCY) / sandRY, 2) > 0.95) continue;
+var pFd = sandEdgeFade(ppx, ppy); if(pFd <= 0.03) continue;
+var ppr = (2.4 + forestHash(spb + 863) * 4.4) * (0.6 + 0.7 * Math.max(0, Math.min(1, (ppy - (sandCY - sandRY)) / (sandRY * 2))));
+if(Math.abs(ppx - cx) < u * 0.9 && ppy > horizonY - bandH * 0.30) continue;
+var pLit = groundLightAt(ppx, ppy) * flameAmt;
+ctx.fillStyle = "rgba(46,38,30," + (0.55 * pFd).toFixed(3) + ")";
+ctx.beginPath(); ctx.ellipse(ppx, ppy, ppr, ppr * 0.62, 0, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = "rgba(219,193,152," + ((0.07 + pLit * 0.30) * pFd).toFixed(3) + ")";
+ctx.beginPath(); ctx.ellipse(ppx - ppr * 0.18, ppy - ppr * 0.22, ppr * 0.62, ppr * 0.34, 0, 0, Math.PI * 2); ctx.fill();
+}
+/* ash and wood chips strewn around the fire — biased hard
+   toward the logs, thinning fast with distance, so the sand
+   in front of the fire is visibly the fire's own ground */
+for(var ash9 = 0; ash9 < 46; ash9++){
+var aAng = forestHash(ash9 * 5.13 + 1501) * Math.PI * 2;
+var aRad = Math.pow(forestHash(ash9 * 7.29 + 1543), 1.6);
+var ax9 = cx + Math.cos(aAng) * aRad * sandRX * 0.78;
+var ay9 = lightY + Math.sin(aAng) * aRad * sandRY * 1.5 + aRad * sandRY * 0.35;
+if(Math.pow((ax9 - cx) / sandRX, 2) + Math.pow((ay9 - sandCY) / sandRY, 2) > 0.96) continue;
+var aFd = sandEdgeFade(ax9, ay9) * (1 - aRad * 0.55); if(aFd <= 0.04) continue;
+var aLit = groundLightAt(ax9, ay9) * flameAmt;
+if(ash9 % 3 === 2){ /* a wood chip: a small bent sliver */
+  ctx.strokeStyle = "rgba(96,64,32," + ((0.25 + aLit * 0.3) * aFd).toFixed(3) + ")";
+  ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(ax9 - 3, ay9);
+  ctx.quadraticCurveTo(ax9, ay9 - 1.6, ax9 + 3.2, ay9 + 0.6); ctx.stroke();
+} else { /* an ash fleck: pale, soft */
+  ctx.fillStyle = "rgba(206,200,190," + ((0.10 + aLit * 0.16) * aFd).toFixed(3) + ")";
+  ctx.beginPath(); ctx.ellipse(ax9, ay9, 1 + forestHash(ash9 + 1591) * 2.2, 0.7 + forestHash(ash9 + 1613) * 1.1, aAng, 0, Math.PI * 2); ctx.fill();
+}
+}
+ctx.restore();
+/* wet sand where the shore meets the water: NOT a crescent
+   traced on the ellipse — a band of irregular width built
+   from the shoreline curve itself, its inner edge wandering
+   in and out by hash noise, filled with a gradient that
+   darkens toward the water and fades up the sand, so the
+   join is a gradient, never a drawn line */
+(function(){
+  var outer = [], inner = [];
+  for(var wi = 0; wi < sandPts.length; wi++){
+    var wp = sandPts[wi];
+    if(wp.a < Math.PI * 0.06 || wp.a > Math.PI * 0.94) continue;
+    outer.push(wp);
+    var wob = 0.80 + forestHash(wi * 2.93 + 1701) * 0.13 + Math.sin(wp.a * 5 + 0.8) * 0.03;
+    inner.push({ x: cx + (wp.x - cx) * wob, y: sandCY + (wp.y - sandCY) * wob });
+  }
+  if(outer.length < 3) return;
+  var wetG = ctx.createLinearGradient(0, sandCY + sandRY * 0.35, 0, sandBottomY);
+  wetG.addColorStop(0, "rgba(22,15,8,0)");
+  wetG.addColorStop(0.65, "rgba(22,15,8,0.16)");
+  wetG.addColorStop(1, "rgba(22,15,8,0.34)");
+  ctx.fillStyle = wetG;
+  ctx.beginPath();
+  ctx.moveTo(outer[0].x, outer[0].y);
+  for(var wo = 1; wo < outer.length; wo++) ctx.lineTo(outer[wo].x, outer[wo].y);
+  for(var wn = inner.length - 1; wn >= 0; wn--) ctx.lineTo(inner[wn].x, inner[wn].y);
+  ctx.closePath(); ctx.fill();
+})();
+/* the logs' contact shadow: a soft dark pool pooled on the sand
+   directly under the fire, ringed by its warm light pool — this
+   is what seats the fire on the ground instead of over it */
+/* a long soft shadow tail first: it spills from under the
+   logs toward the viewer, down the front of the patch, and
+   fades out well before the rim — the fire is seated by the
+   shadow it throws across its own foreground */
+var tailG = ctx.createRadialGradient(cx, baseY + u * 0.30, u * 0.08, cx, baseY + u * 0.30, u * 1.30);
+tailG.addColorStop(0, "rgba(9,5,2," + (0.26 * fireAmt).toFixed(3) + ")");
+tailG.addColorStop(0.6, "rgba(9,5,2," + (0.13 * fireAmt).toFixed(3) + ")");
+tailG.addColorStop(1, "rgba(9,5,2,0)");
+ctx.fillStyle = tailG;
+ctx.beginPath(); ctx.ellipse(cx, baseY + u * 0.30, u * 1.10, u * 0.52, 0, 0, Math.PI * 2); ctx.fill();
+var shG = ctx.createRadialGradient(cx, baseY + u * 0.10, u * 0.06, cx, baseY + u * 0.10, u * 1.02);
+shG.addColorStop(0, "rgba(8,4,2," + (0.50 * fireAmt).toFixed(3) + ")");
+shG.addColorStop(0.55, "rgba(10,5,2," + (0.30 * fireAmt).toFixed(3) + ")");
+shG.addColorStop(1, "rgba(10,5,2,0)");
+ctx.fillStyle = shG;
+ctx.beginPath(); ctx.ellipse(cx, baseY + u * 0.10, u * 1.02, u * 0.20, 0, 0, Math.PI * 2); ctx.fill();
+var poolG = ctx.createRadialGradient(cx, baseY + u * 0.06, u * 0.05, cx, baseY + u * 0.06, u * 0.85);
+poolG.addColorStop(0, "rgba(255,132,40," + (0.20 * flameAmt).toFixed(3) + ")");
+poolG.addColorStop(1, "rgba(255,132,40,0)");
+ctx.fillStyle = poolG;
+ctx.beginPath(); ctx.ellipse(cx, baseY + u * 0.06, u * 0.85, u * 0.155, 0, 0, Math.PI * 2); ctx.fill();
+/* water lapping over the sand's front edge: the patch's
+   fringe now stands below the waterline, and these pale
+   translucent streaks lie ON that wet fringe — uneven in
+   length, spacing and brightness, breathing slowly — so the
+   water is seen washing onto the sand and the patch is
+   stitched to the pond instead of hovering over it. (Drawn
+   inside the fireAmt-alpha block; the reflection below then
+   starts at the same sandBottomY the streaks gather at.) */
+var rmLap = (typeof reduceMotion !== "undefined" && reduceMotion);
+for(var lap2 = 0; lap2 < 7; lap2++){
+  var lx2 = cx + (forestHash(lap2 * 4.37 + 1901) * 2 - 1) * sandRX * 0.84;
+  var ly2 = sandBottomY - 1 - forestHash(lap2 * 6.71 + 1931) * sandRY * 0.34
+          + (rmLap ? 0 : Math.sin(t * 0.9 + lap2 * 1.7) * 1.1);
+  var lw2 = sandRX * (0.10 + forestHash(lap2 * 8.13 + 1961) * 0.17);
+  var la2 = rmLap ? 0.07 : 0.045 + 0.05 * (0.5 + 0.5 * Math.sin(t * 0.6 + lap2 * 2.3));
+  ctx.fillStyle = "rgba(186,216,232," + la2.toFixed(3) + ")";
+  ctx.beginPath(); ctx.ellipse(lx2, ly2, lw2, 1.1 + forestHash(lap2 * 3.3 + 1991) * 0.9, 0, 0, Math.PI * 2); ctx.fill();
+}
+ctx.restore();
+/* no straight waterline seam any more: the boundary is
+   carried by the shore silhouette's irregular shoreline
+   stroke (drawn with the shore above), the wet-sand gradient
+   band on the patch, and the lap streaks over its fringe;
+   the reflection below simply starts at sandBottomY. */
+}
+/* ---- the reflection: a road of flame light on the water ---- */
+if(flameAmt > 0.02 && fireAmt > 0.05){
+var reflSurge = 0.75 + 0.45 * surge;
+var colW = u * (1.05 + (power / 10) * 0.35) * (1 + 0.3 * surge);
+/* the wash's brightness is the flame's flicker read back
+   through the water's delay (reflFlickAt), sampled per
+   gradient stop at that stop's own depth — near the shore
+   it answers quickly, far down it lags and smooths. Each
+   stop's colour also leans a little toward gold while its
+   flicker sample runs high and sinks back to deep orange
+   as it fades; alphas are capped at the old wash's range,
+   so a bright pulse warms and swells the road but can
+   never blow it out white. */
+function reflStop(v, rD, gD, bD, rB, gB, bB, aBase, aCap){
+  var f = reflFlickAt(v, t);
+  var k = Math.max(0, Math.min(1, (f - 0.82) / 0.55));
+  var a = Math.min(aCap, aBase * flameAmt * reflSurge * f);
+  return "rgba(" + Math.round(rD + (rB - rD) * k) + "," + Math.round(gD + (gB - gD) * k) + "," + Math.round(bD + (bB - bD) * k) + "," + a.toFixed(3) + ")";
+}
+var swayB = sampleHSmooth(cx, sandBottomY + 50) * 0.06;
+var colGrad = ctx.createLinearGradient(0, sandBottomY, 0, H);
+colGrad.addColorStop(0, reflStop(0,    255,110,28,  255,152,52,  0.30, 0.42));
+colGrad.addColorStop(0.45, reflStop(0.45, 226,74,14,  244,102,22,  0.15, 0.21));
+colGrad.addColorStop(1, "rgba(210,64,12,0)");
+/* NO straight-edged trapezoid: the wash is a stack of thin
+   horizontal bands, in the same spirit as the moon's road.
+   Each band's centre wanders with layered sines plus the live
+   ripple field, and its half-width swells and pinches from
+   band to band, so both edges of the reflection undulate,
+   bulge and narrow; a slow break function thins some bands
+   right out, so the road also breaks up as it runs down the
+   water. It starts at the sand ellipse's lower edge
+   (sandBottomY), the boundary between sand and water. */
+var reflH = Math.max(8, H - sandBottomY);
+var rmR = (typeof reduceMotion !== "undefined" && reduceMotion);
+var SEG = 20;
+function reflEdge(v){
+  var y = sandBottomY + v * reflH;
+  var rip = sampleHSmooth(cx, y) * 0.055 + sampleGrad(cx, y)[0] * 0.35;
+  rip = Math.max(-u * 0.24, Math.min(u * 0.24, rip)) * (0.25 + 0.75 * v);
+  /* the flame's own lean, on the tongues' phase (fireLean):
+     the shoreline band leans WITH the flame right now, and
+     each deeper band samples the lean further back in time
+     (up to ~0.45s at the far end), so a sway of the flame
+     is seen travelling down the reflection after it. The
+     same lagged lean also breathes the band's width a
+     little, so the road narrows and fattens as it sways.
+     GAIN REBALANCED (measured, not guessed): an individual
+     tongue's tip swings wide (RMS ~20 local units), but the
+     tongues' phases largely cancel, so the flame AS A WHOLE
+     barely leans — the mean tip displacement over all 13
+     tongues measures max ~8.4 local units (~9px on screen),
+     RMS ~3.0. The old gains let this road's axis wander up
+     to ~25px at the far end — nearly 3x the flame's own
+     lean — while the flame's size hardly changed, which
+     read as the water swaying on its own. So every sway
+     gain here (lean, the layered centre wander, and the
+     width swell / lean-width terms below) is cut to ~35%
+     of its old value: the water now DAMPENS the flame's
+     lean instead of amplifying it, and the axis' total
+     worst-case travel (shore ~1.5px / mid ~5px / far
+     ~8.6px at u≈106) stays at or under the flame's own
+     whole-body lean at every depth. The ripple terms
+     (rip / swayB) are the water's own motion, not flame
+     sway, and are untouched; the surge widening lives in
+     colW / reflSurge, separate from these gains. */
+  var lean = fireLean(t - v * 0.45);
+  var off = swayB * v + rip + lean * u * 0.030 * (0.30 + 0.70 * v)
+    + (rmR ? 0 : Math.sin(v * 8.6 - t * 2.1) * u * 0.019 * (0.3 + v)
+               + Math.sin(v * 16.4 + t * 3.3 + 1.2) * u * 0.011 * v
+               + Math.sin(v * 4.2 - t * 1.2 + 0.5) * u * 0.016 * v);
+  var swell = 1
+    + 0.105 * Math.sin(v * 7.1 + (rmR ? 0 : t * 1.6))
+    + 0.070 * Math.sin(v * 13.9 - (rmR ? 0 : t * 2.7) + 1.4)
+    + 0.042 * Math.sin(v * 23.0 + (rmR ? 0 : t * 4.1) + 3.1);
+  var half = colW * (0.26 + v * 0.92) * Math.max(0.22, swell) * (1 + 0.032 * lean);
+  var brk = 0.60 + 0.40 * Math.sin(v * 18.7 + 1.9 + (rmR ? 0 : Math.sin(t * 0.8) * 0.9));
+  return { off: off, half: half, brk: brk, y: y };
+}
+/* ONE continuous path, filled once: the old stack of equal
+   bands left a seam at every joint — an evenly-spaced ladder of
+   divider lines across the glow. The outline is sampled from
+   the same undulating edges, but there are no joints to see. */
+ctx.fillStyle = colGrad;
+var rPts = [];
+for(var rp = 0; rp <= SEG; rp++) rPts.push(reflEdge(rp / SEG));
+ctx.beginPath();
+ctx.moveTo(cx + rPts[0].off - rPts[0].half, rPts[0].y);
+for(var rpL = 1; rpL < rPts.length; rpL++) ctx.lineTo(cx + rPts[rpL].off - rPts[rpL].half, rPts[rpL].y);
+for(var rpR = rPts.length - 1; rpR >= 0; rpR--) ctx.lineTo(cx + rPts[rpR].off + rPts[rpR].half, rPts[rpR].y);
+ctx.closePath(); ctx.fill();
+/* broken light on top of the wash: streaks at hash-scattered,
+   uneven depths — every one a different length, width and
+   brightness, drifting with the live ripple field, so the glow
+   reads as gathered light, never a repeated pattern */
+for(var rst = 0; rst < 18; rst++){
+  var rv = Math.pow(forestHash(rst * 7.31 + 311), 1.25);
+  var rEdge = reflEdge(rv);
+  var rJit = (forestHash(rst * 3.17 + 347) - 0.5) * rEdge.half * 0.9;
+  var rLen = rEdge.half * (0.25 + forestHash(rst * 5.53 + 373) * 0.85);
+  var rY = rEdge.y + (forestHash(rst * 9.13 + 401) - 0.5) * reflH * 0.02;
+  var rRip = sampleHSmooth(cx + rEdge.off + rJit, rY);
+  var rTw = rmR ? 0.7 : 0.5 + 0.5 * Math.sin(t * (0.7 + forestHash(rst + 431) * 1.3) + rst * 2.39);
+  /* each streak answers the flame at ITS OWN depth: the
+     flicker sample is delayed and smoothed by rv, so a
+     bright moment reaches the near streaks first and the
+     far ones later and softer */
+  var rA = flameAmt * reflSurge * reflFlickAt(rv, t) * (0.05 + 0.16 * rTw + Math.min(0.30, Math.abs(rRip) * 0.010)) * (1 - rv * 0.35);
+  if(rA <= 0.015) continue;
+  ctx.beginPath();
+  ctx.ellipse(cx + rEdge.off + rJit, rY, rLen, 1.1 + rv * 2.2, 0, 0, Math.PI * 2);
+  ctx.fillStyle = rst % 3 === 0
+    ? "rgba(255,166,66," + Math.min(0.8, rA).toFixed(3) + ")"
+    : "rgba(248,116,36," + Math.min(0.75, rA).toFixed(3) + ")";
+  ctx.fill();
+}
+for(var fi = 0; fi < fireGlints.length; fi++){
+var fg2 = fireGlints[fi];
+var fpy0 = sandBottomY + 5 + fg2.v * (H - sandBottomY - 8);
+var fpHalf = u * (0.5 + fg2.v * 1.9) * (1 + 0.3 * surge);
+/* the glints ride the same lagged flame lean as the wash's
+   axis, so they stay on the road as it sways */
+var fpx0 = cx + fg2.u * fpHalf + fireLean(t - fg2.v * 0.45) * u * 0.030 * (0.30 + 0.70 * fg2.v);
+var fH = sampleHSmooth(fpx0, fpy0);
+var fG = sampleGrad(fpx0, fpy0);
+var fWave = Math.min(1, Math.abs(fH) * 0.012 + (Math.abs(fG[0]) + Math.abs(fG[1])) * 0.010);
+var ftx = Math.max(-15, Math.min(15, -fG[0] * 0.22));
+var fty = Math.max(-8, Math.min(8, -fG[1] * 0.14)) + Math.max(-5, Math.min(5, fH * 0.028));
+if(reduceMotion){ fg2.ox = ftx; fg2.oy = fty; }
+else { fg2.ox += (ftx - fg2.ox) * 0.085; fg2.oy += (fty - fg2.oy) * 0.085; }
+var fTw = reduceMotion? 0.7: 0.5 + 0.5 * Math.sin(t * fg2.sp * 2.3 + fg2.ph);
+var fA = flameAmt * reflSurge * reflFlickAt(fg2.v, t) * (0.05 + 0.13 * fTw + 0.55 * fWave) * (1 - fg2.v * 0.35);
+if(fA <= 0.015) continue;
+var fRx = fg2.rx * (0.72 + fg2.v * 0.6) * (1 + fWave * 0.6) * (0.9 + 0.2 * fTw);
+var fRy = Math.max(1, fRx * fg2.ratio * (1 - fWave * 0.2));
+var fAng = Math.max(-0.2, Math.min(0.2, fg2.ox * 0.011));
+ctx.save();
+ctx.translate(fpx0 + fg2.ox, fpy0 + fg2.oy);
+ctx.rotate(fAng);
+ctx.beginPath(); ctx.ellipse(0, 0, fRx, fRy, 0, 0, Math.PI * 2);
+ctx.fillStyle = fi % 3 === 0? "rgba(255,166,66," + Math.min(0.85, fA).toFixed(3) + ")": "rgba(248,116,36," + Math.min(0.8, fA).toFixed(3) + ")";
+ctx.fill();
+ctx.restore();
+}
+}
+/* ---- the fire itself: the standalone engine, rigidly placed ---- */
+if(fireAmt > 0.01 || fireAnyAlive(fireSmokesP)){
+if(flameAmt > 0.02) fireEmit(dtF * flameAmt, t);
+ctx.save();
+ctx.translate(fireX, baseY);
+var brY = 1 + fireBreath(t) * 0.075, brX = 1 - fireBreath(t) * 0.045;
+ctx.scale(fs * brX, fs * brY);
+ctx.globalAlpha = fireAmt * (0.30 + 0.70 * flameAmt);
+drawFireEngine(t, fl, I);
+ctx.restore();
+ctx.globalAlpha = 1;
+ctx.globalCompositeOperation = "source-over";
+}
+}
+
+/* ---------------- bonfire sound (パチパチ) ----------------
+Ported from the standalone 焚き火の映像's initAudio, unchanged in
+its generation logic: every pop differs in length, pitch, Q,
+volume, decay curve and stereo pan (three small kinds drawn by
+lot, plus the big log pop with its low body and delayed echo
+ticks); the scheduler never uses a fixed interval — log-shaped
+random gaps, chattering bursts of 2–6 ticks, deliberate silent
+beats and rare big pops; a brown-noise rumble bed and a high
+hiss underneath both wander randomly every 1.2–3.4s; and a soft
+whoosh swells every few seconds. It rides みぎわメモ's shared
+master gain, so 水音 off silences the fire too, and the water
+ambience stays underneath throughout. */
+var fireAudioObj = null, fireAudioOn = false;
+function buildFireAudio(){
+  if (fireAudioObj) return fireAudioObj;
+  if (!audioCtx || !masterGain) return null;
+  var ac = audioCtx;
+  var master = ac.createGain(); master.gain.value = 0.0;
+  var hasPanner = typeof ac.createStereoPanner === 'function';
+  master.connect(masterGain);
+  /* ---- 土台のうなり: ブラウンノイズ + ゆっくり彷徨うローパス/音量 ---- */
+  var len = ac.sampleRate * 3;
+  var buf = ac.createBuffer(1, len, ac.sampleRate);
+  var d = buf.getChannelData(0), last = 0;
+  for (var i = 0; i < len; i++){
+    var white = Math.random()*2 - 1;
+    last = (last + 0.02*white) / 1.02;
+    d[i] = last * 3.2;
+  }
+  var src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
+  src.playbackRate.value = fireRand(0.92, 1.08);
+  var lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 380; lp.Q.value = 0.4;
+  var rumbleGain = ac.createGain(); rumbleGain.gain.value = 0.42;
+  src.connect(lp); lp.connect(rumbleGain); rumbleGain.connect(master);
+  src.start();
+  /* シュワシュワという高域ヒス: 別ノイズを弱く重ね、ゲインをランダムウォークさせる */
+  var hissBuf = ac.createBuffer(1, len, ac.sampleRate);
+  var hd = hissBuf.getChannelData(0);
+  for (var hi = 0; hi < len; hi++) hd[hi] = (Math.random()*2 - 1) * 0.35;
+  var hissSrc = ac.createBufferSource(); hissSrc.buffer = hissBuf; hissSrc.loop = true;
+  hissSrc.playbackRate.value = fireRand(0.85, 1.15);
+  var hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2800;
+  var hissGain = ac.createGain(); hissGain.gain.value = 0.028;
+  hissSrc.connect(hp); hp.connect(hissGain); hissGain.connect(master);
+  hissSrc.start();
+  /* うなりとヒスのランダムなうねり (1.2〜3.4秒ごとに次の目標値へ滑らかに移動) */
+  var wanderTimer = null;
+  function wander(){
+    if (!fireAudioOn) return;
+    var now = ac.currentTime;
+    var dur = fireRand(1.2, 3.4);
+    lp.frequency.cancelScheduledValues(now);
+    lp.frequency.setValueAtTime(lp.frequency.value, now);
+    lp.frequency.linearRampToValueAtTime(fireRand(240, 680) * (0.7 + fireEng.intensity*0.4), now + dur);
+    rumbleGain.gain.cancelScheduledValues(now);
+    rumbleGain.gain.setValueAtTime(rumbleGain.gain.value, now);
+    rumbleGain.gain.linearRampToValueAtTime(fireRand(0.28, 0.62), now + dur);
+    hissGain.gain.cancelScheduledValues(now);
+    hissGain.gain.setValueAtTime(hissGain.gain.value, now);
+    hissGain.gain.linearRampToValueAtTime(fireRand(0.008, 0.055) * (0.6 + fireEng.intensity*0.5), now + dur);
+    wanderTimer = setTimeout(wander, dur*1000);
+  }
+  /* ---- 爆ぜ音: 毎回、長さ・音程・鋭さ・音量・左右・減衰カーブが全部違う ---- */
+  function pop(big, when){
+    if (ac.state !== 'running' || !state.soundOn) return;
+    var t0 = when || ac.currentTime;
+    var kind = big ? 3 : (Math.random() < 0.52 ? 0 : (Math.random() < 0.68 ? 1 : 2));
+    var dur, freq, q, vol, decayPow;
+    if (kind === 0){ dur = fireRand(0.018, 0.05); freq = fireRand(1600, 4200); q = fireRand(0.8, 2.4); vol = fireRand(0.10, 0.42); decayPow = fireRand(1.8, 3.4); }
+    else if (kind === 1){ dur = fireRand(0.008, 0.026); freq = fireRand(2400, 5200); q = fireRand(1.2, 3.2); vol = fireRand(0.05, 0.20); decayPow = fireRand(2.4, 4.2); }
+    else if (kind === 2){ dur = fireRand(0.05, 0.11); freq = fireRand(480, 1100); q = fireRand(0.6, 1.2); vol = fireRand(0.16, 0.44); decayPow = fireRand(1.4, 2.2); }
+    else { dur = fireRand(0.07, 0.14); freq = fireRand(620, 1250); q = fireRand(0.7, 1.4); vol = fireRand(0.55, 0.9); decayPow = fireRand(1.6, 2.6); }
+    vol *= (0.75 + fireEng.intensity*0.35);
+    var n = Math.max(16, Math.floor(ac.sampleRate * dur));
+    var b2 = ac.createBuffer(1, n, ac.sampleRate);
+    var dd = b2.getChannelData(0);
+    var click = Math.random() < 0.35;
+    for (var j = 0; j < n; j++){
+      var env = Math.pow(1 - j/n, decayPow);
+      dd[j] = (Math.random()*2 - 1) * env * (click && j < 3 ? 1.5 : 1);
+    }
+    var s2 = ac.createBufferSource(); s2.buffer = b2;
+    s2.playbackRate.value = fireRand(0.82, 1.28);
+    var bp = ac.createBiquadFilter(); bp.type = 'bandpass';
+    bp.frequency.value = freq; bp.Q.value = q;
+    var g2 = ac.createGain(); g2.gain.value = vol;
+    var out = g2;
+    if (hasPanner){
+      var pan = ac.createStereoPanner(); pan.pan.value = big ? fireRand(-0.25, 0.25) : fireRand(-0.65, 0.65);
+      g2.connect(pan); out = pan;
+    }
+    s2.connect(bp); bp.connect(g2); out.connect(master);
+    s2.start(t0);
+    if (big && Math.random() < 0.6){
+      setTimeout(function(){ pop(false); }, fireRand(50, 190));
+    }
+  }
+  /* ---- スケジューラ: 固定間隔をやめ、間・連なり・静けさをランダムに作る ---- */
+  var popTimer = null, whooshTimer = null, stopped = true;
+  function nextDelay(){
+    var r = Math.random();
+    if (r < 0.55) return fireRand(45, 240);
+    if (r < 0.85) return fireRand(240, 750);
+    if (r < 0.96) return fireRand(750, 1600);
+    return fireRand(1600, 3200); /* 静かな間 */
+  }
+  function schedulePops(){
+    if (stopped) return;
+    if (fireAudioOn && bonfireActive){
+      var roll = Math.random();
+      if (roll < 0.14){
+        var cnt = 2 + Math.floor(Math.random()*5);
+        var tt = ac.currentTime;
+        for (var c = 0; c < cnt; c++){ tt += fireRand(0.03, 0.14); pop(false, tt); }
+      } else if (roll < 0.20){
+        pop(true); /* たまに大きな爆ぜ */
+      } else if (roll < 0.30){
+        /* あえて鳴らさない拍 — 単調さ回避 */
+      } else {
+        pop(false);
+      }
+    }
+    popTimer = setTimeout(schedulePops, nextDelay() / (0.65 + fireEng.intensity*0.5));
+  }
+  /* たまにフワッと空気が動く音 (風/炎のうねり): ノイズの膨らみ */
+  function scheduleWhoosh(){
+    if (stopped) return;
+    if (fireAudioOn && bonfireActive && Math.random() < 0.8){
+      var dur = fireRand(0.7, 1.8);
+      var n2 = Math.floor(ac.sampleRate * dur);
+      var wb = ac.createBuffer(1, n2, ac.sampleRate);
+      var wd = wb.getChannelData(0), wl2 = 0;
+      for (var wi = 0; wi < n2; wi++){
+        var w = Math.random()*2 - 1;
+        wl2 = (wl2 + 0.06*w) / 1.06;
+        wd[wi] = wl2 * 2.4 * Math.sin(Math.PI * wi/n2);
+      }
+      var ws = ac.createBufferSource(); ws.buffer = wb;
+      var wf = ac.createBiquadFilter(); wf.type = 'bandpass';
+      wf.frequency.value = fireRand(300, 750); wf.Q.value = 0.6;
+      var wg = ac.createGain(); wg.gain.value = fireRand(0.10, 0.26);
+      ws.connect(wf); wf.connect(wg); wg.connect(master);
+      ws.start();
+    }
+    whooshTimer = setTimeout(scheduleWhoosh, fireRand(3800, 11000));
+  }
+  fireAudioObj = {
+    pop: pop,
+    setOn: function(on){
+      fireAudioOn = on;
+      if (on){ try{ ac.resume(); }catch(e){} }
+      var nowT = ac.currentTime;
+      master.gain.cancelScheduledValues(nowT);
+      master.gain.setValueAtTime(master.gain.value, nowT);
+      master.gain.linearRampToValueAtTime(on ? 0.34 : 0.0, nowT + 0.6);
+      if (on && stopped){
+        stopped = false;
+        schedulePops(); scheduleWhoosh(); wander();
+      } else if (!on){
+        stopped = true;
+        if (popTimer) clearTimeout(popTimer);
+        if (whooshTimer) clearTimeout(whooshTimer);
+        if (wanderTimer) clearTimeout(wanderTimer);
+      }
+    }
+  };
+  return fireAudioObj;
+}
+function startFireAudio(){
+  if (!audioCtx || !state.soundOn) return;
+  var fa = buildFireAudio();
+  if (fa) fa.setOn(true);
+}
+function stopFireAudio(){
+  if (fireAudioObj) fireAudioObj.setOn(false);
+}
+function updateFireAudio(){
+  /* the standalone scheduler and wander read fireEng.intensity
+     live every cycle, so a slider move needs no poking here */
+}
+
 
 /* ---------------- floating memos ---------------- */
 var memoEls = {}; // id -> {outer, vx, vy}
@@ -3070,7 +4929,7 @@ return { m: m, w: rec.w, h: rec.h };
 }).filter(Boolean);
 items.forEach(function(it){
 if(it.m.pinned) return;
-var mf = Math.max(0.12, Math.min(0.62, 1 - it.h / Math.max(H,1) - bottomReserve()));
+var mf = Math.max(0.12, Math.min(bonfireActive? 0.86: 0.62, 1 - it.h / Math.max(H,1) - bottomReserve()));
 if(it.m.fy > mf){ it.m.fy = mf; positionMemo(it.m); }
 });
 for(var pass = 0; pass < 10; pass++){
@@ -3084,7 +4943,7 @@ var oy = Math.min(ay + A.h, by + B.h) - Math.max(ay, by);
 if(ox > 0 && oy > 0){
 var shift = (oy + 8) / Math.max(H, 1);
 var lower = by >= ay ? B : A, upper = by >= ay ? A : B;
-var maxFyFor = function(it){ return Math.max(0.12, Math.min(0.62, 1 - it.h / Math.max(H,1) - bottomReserve())); };
+var maxFyFor = function(it){ return Math.max(0.12, Math.min(bonfireActive? 0.86: 0.62, 1 - it.h / Math.max(H,1) - bottomReserve())); };
 if(!lower.m.pinned && lower.m.fy + shift <= maxFyFor(lower) + 0.001){
 lower.m.fy = Math.min(maxFyFor(lower), lower.m.fy + shift);
 } else if(!upper.m.pinned && upper.m.fy - shift >= minFyR){
@@ -3145,7 +5004,7 @@ rec.outer.style.transform = "translate3d(" + (rec.dx - 6).toFixed(1) + "px," + r
 });
 return;
 }
-var minFyNow = topMinFy();
+var minFyNow = bonfireActive? Math.max(topMinFy(), 0.575): topMinFy();
 /* tag vortex: centroids of each shared-tag group (2+ cards), so the
    drift loop can pull same-tag words gently toward each other and
    slightly around the group centre — a slow whirl, not a clump */
@@ -3223,7 +5082,8 @@ rec.vx *= decay; rec.vy *= decay;
 var sp = Math.sqrt(rec.vx*rec.vx + rec.vy*rec.vy), maxSp = 0.12;
 if(sp > maxSp){ rec.vx *= maxSp/sp; rec.vy *= maxSp/sp;}
 var maxFx = Math.max(0.05, 1 - w / Math.max(W,1) - 0.015);
-var maxFy = Math.min(0.62, Math.max(0.2, 1 - h / Math.max(H,1) - bottomReserve()));
+var maxFy = bonfireActive? Math.min(0.86, Math.max(0.6, 1 - h / Math.max(H,1) - 0.02))
+: Math.min(0.62, Math.max(0.2, 1 - h / Math.max(H,1) - bottomReserve()));
 /* at the edges only the hidden impulse flips; the smoothed velocity
    follows it around, so the card makes a soft U-turn, not a bounce */
 if(m.fx < 0.02){ m.fx = 0.02; rec.vx = Math.abs(rec.vx);}
@@ -3367,6 +5227,14 @@ var id = showcaseOrder[showcaseIdx];
 showcaseCurrentId = id;
 var m = findMemo(id);
 if(m){ m.surfacedAt = Date.now();}
+if(m && bonfireActive){
+/* by the fire, the one card on show floats on the water area
+   only, set a little to the side of the flame's reflection so
+   the words stay readable over the light */
+m.fx = W < 640? 0.50: 0.585;
+m.fy = 0.665;
+positionMemo(m);
+}
 var rec = memoEls[id];
 if(rec){ rec.outer.classList.remove("rain-hidden"); rec.outer.classList.remove("sunk"); rec.outer.classList.add("submerged");}
 applyShowcaseVisibility();
@@ -4320,6 +6188,21 @@ if(showcaseSecVal) showcaseSecVal.textContent = state.showcaseSec + "秒ごと";
 if(bobAmpVal) bobAmpVal.textContent = bobLabel(state.bobAmp) + "（" + state.bobAmp + "/10）";
 var rsv = document.getElementById("rainSoundVal");
 if(rsv) rsv.textContent = "雨音 約" + rainSoundPercent() + "%" + (state.rainFreq >= 7 ? "（ざーっという層あり）" : state.rainFreq >= 4 ? "" : "（滴りのみ）");
+var fpRange = document.getElementById("firePowerRange");
+var fpVal = document.getElementById("firePowerVal");
+if(fpRange) fpRange.value = String(state.firePower);
+if(fpVal) fpVal.textContent = firePowerLabel(state.firePower) + "（" + state.firePower + "/10）";
+var sgRange = document.getElementById("surgeRange");
+var sgVal = document.getElementById("surgeVal");
+if(sgRange) sgRange.value = String(state.surgeSec);
+if(sgVal) sgVal.textContent = state.surgeSec + "秒ごと";
+}
+function firePowerLabel(p){
+if(p <= 2) return "弱い";
+if(p <= 4) return "控えめ";
+if(p <= 6) return "ふつう";
+if(p <= 8) return "強い";
+return "最大";
 }
 syncRainControls();
 var rainCollapseBtn = document.getElementById("rainCollapseBtn");
@@ -4366,6 +6249,26 @@ state.bobAmp = Math.min(10, Math.max(0, parseInt(bobAmpRange.value, 10) || 0));
 save(); syncRainControls();
 /* nothing else to poke: updateMemos reads state.bobAmp every frame,
    so the card on show starts riding higher or flatter at once */
+});
+}
+var firePowerRange = document.getElementById("firePowerRange");
+if(firePowerRange){
+firePowerRange.addEventListener("input", function(){
+state.firePower = Math.min(10, Math.max(1, parseInt(firePowerRange.value, 10) || 5));
+save(); syncRainControls();
+/* the scene reads state.firePower every frame, and the burning
+   bed follows at once — the colour stays deep orange-red at any
+   setting; only the amount and height of flame grow */
+updateFireAudio();
+});
+}
+var surgeRange = document.getElementById("surgeRange");
+if(surgeRange){
+surgeRange.addEventListener("input", function(){
+state.surgeSec = Math.min(30, Math.max(8, parseInt(surgeRange.value, 10) || 15));
+save(); syncRainControls();
+/* the next surge is re-timed from now with the new interval */
+if(bonfireActive){ fireEng.surgeT = -1; fireEng.surge = 0; fireEng.nextSurge = fireEng.time + state.surgeSec; }
 });
 }
 /* ---------- water-feel levers ----------
@@ -4546,6 +6449,8 @@ window.addEventListener("pointerup", endDrag);
 waterizeRange(rainFreqRange);
 waterizeRange(showcaseSecRange);
 waterizeRange(bobAmpRange);
+waterizeRange(firePowerRange);
+waterizeRange(surgeRange);
 function setRainPanelVisible(v){
 if(!rainPanel) return;
 rainPanel.hidden = !v;
@@ -4557,21 +6462,121 @@ for(var i = 0; i < leverRefreshers.length; i++) leverRefreshers[i]();
 });
 }
 }
-rainBtn.addEventListener("click", function(){
-raining =!raining;
-rainBtn.setAttribute("aria-pressed", raining? "true": "false");
-if(raining){
+/* ---------------- viewing modes (鑑賞: なし／雨／焚き火) ----------------
+One pill, three exclusive states, cycled by tapping:
+なし → 雨の鑑賞 → 焚き火の鑑賞 → なし. The pill's colour carries
+the state (薄藍 = rain, 琥珀 = bonfire, quiet grey = off) and the
+small motion inside it mirrors the mode: rain drops fall for
+rain, embers rise for the fire, nothing moves when off (and the
+animation setting stills both). Both viewing modes share the
+showcase (cards sink, then surface one at a time) and the same
+adjustment panel, whose sliders are re-read per mode. Switching
+rain → fire raises smoke before the flame catches; fire → rain
+lets the flame shrink into smoke before the rain arrives. The
+mode and all slider values are saved on the device. */
+var viewLabel = document.getElementById("viewLabel");
+var viewIconEye = document.getElementById("viewIconEye");
+var viewIconRain = document.getElementById("viewIconRain");
+var viewIconFire = document.getElementById("viewIconFire");
+var viewPanelTitle = document.getElementById("viewPanelTitle");
+var viewPanelNote = document.getElementById("viewPanelNote");
+var RAIN_PANEL_NOTE = viewPanelNote? viewPanelNote.textContent: "";
+var FIRE_PANEL_NOTE = "炎の勢いを上げても、炎は白一色にはなりません：明るさには上限があり、色は深い橙〜赤のまま、量と高さで勢いを表します。大燃えは間隔ごとに一度、炎が大きく膨らんで火の粉が舞い、その瞬間にカードが明るくなって次のカードへ交代します。音は水音の下にパチパチが重なります（間隔・大きさ・高さは毎回ランダムです）。スライダーはすぐに反映され、設定はこの端末に保存されます。";
+function syncViewPill(){
+var mode = state.viewMode;
+rainBtn.setAttribute("aria-pressed", mode !== "none"? "true": "false");
+rainBtn.setAttribute("data-view", mode);
+rainBtn.classList.toggle("pill-ai", mode === "rain");
+rainBtn.classList.toggle("pill-amber", mode === "fire");
+rainBtn.classList.toggle("pill-view-off", mode === "none");
+if(viewLabel) viewLabel.textContent = mode === "rain"? "雨の鑑賞": mode === "fire"? "焚き火の鑑賞": "鑑賞";
+if(viewIconEye) viewIconEye.style.display = mode === "none"? "": "none";
+if(viewIconRain) viewIconRain.style.display = mode === "rain"? "": "none";
+if(viewIconFire) viewIconFire.style.display = mode === "fire"? "": "none";
+}
+function syncViewPanel(){
+var mode = state.viewMode;
+if(viewPanelTitle) viewPanelTitle.textContent = mode === "fire"? "焚き火の鑑賞 — 調整": "雨の鑑賞 — 調整";
+var rfc = document.getElementById("rainFreqControl");
+if(rfc) rfc.hidden = mode === "fire";
+var bc = document.getElementById("bobControl");
+if(bc) bc.hidden = mode === "fire";
+var fpc = document.getElementById("firePowerControl");
+if(fpc) fpc.hidden = mode !== "fire";
+var sgc = document.getElementById("surgeControl");
+if(sgc) sgc.hidden = mode !== "fire";
+if(viewPanelNote) viewPanelNote.textContent = mode === "fire"? FIRE_PANEL_NOTE: RAIN_PANEL_NOTE;
+if(mode !== "none"){
+/* levers re-measure now their rows are visible again */
+requestAnimationFrame(function(){
+for(var i = 0; i < leverRefreshers.length; i++) leverRefreshers[i]();
+});
+}
+}
+var uiAwakeTimer = null;
+function wakeUI(){
+if(state.viewMode === "none") return;
+document.body.classList.add("ui-awake");
+clearTimeout(uiAwakeTimer);
+uiAwakeTimer = setTimeout(function(){ document.body.classList.remove("ui-awake"); }, 2800);
+}
+document.addEventListener("pointerdown", wakeUI, true);
+document.addEventListener("mousemove", wakeUI);
+function applyViewMode(next, restoring){
+var prev = state.viewMode;
+if(prev === next && !restoring) return;
+state.viewMode = next; save();
+raining = next === "rain";
+var wasFire = bonfireActive;
+bonfireActive = next === "fire";
+document.body.classList.toggle("viewing", next !== "none");
+document.body.classList.toggle("fire-view", next === "fire");
+syncViewPill();
+syncViewPanel();
+wakeUI();
+/* mode-change smoke: the shore breathes smoke while one scene
+   hands over to the other, and the flame is held back a beat
+   on the way in (fireDelay) so the smoke reads first */
+if(!restoring && (prev === "rain" && next === "fire")){
+smokeUntilMs = performance.now() + 1400;
+fireDelay = reduceMotion? 0: 55;
+fireEng.surgeT = -1; fireEng.surge = 0; fireEng.nextSurge = fireEng.time + (state.surgeSec || 15);
+}
+if(!restoring && wasFire && next !== "fire"){
+smokeUntilMs = performance.now() + 1200;
+fireEng.surgeT = -1; fireEng.surge = 0;
+spawnSmoke(W * 0.5, H * 0.55 - 30, 6, 60);
+}
+if(next === "fire" && restoring){ fireDelay = reduceMotion? 0: 30; }
+/* sound crossfade: the water bed stays underneath throughout;
+   only the rain loop and the crackle trade places */
+if(!restoring && state.soundOn){
+ensureAudio();
+if(next === "rain"){ stopFireAudio(); startRainAudio(); }
+else if(next === "fire"){ stopRainAudio(); startFireAudio(); }
+else { stopRainAudio(); stopFireAudio(); }
+}
+if(next !== "none"){
 setRainPanelVisible(true);
-if(state.soundOn){ ensureAudio(); startRainAudio(); }
 startShowcase();
-toast(floatingMemos().length? "雨の鑑賞をはじめました。言葉がひとつずつ、交代で浮かび上がります": "雨が降り始めました");
+if(!restoring){
+toast(next === "rain"
+? (floatingMemos().length? "雨の鑑賞をはじめました。言葉がひとつずつ、交代で浮かび上がります": "雨が降り始めました")
+: (floatingMemos().length? "焚き火の鑑賞をはじめました。言葉が炎に照らされながら、ひとつずつ浮かび上がります": "焚き火に火が灯りました"));
+}
 } else {
 setRainPanelVisible(false);
-stopRainAudio();
 stopShowcase();
-toast("雨が止みました。言葉がみんな戻ってきました");
+if(!restoring){
+toast(prev === "fire"? "焚き火が消えました。言葉がみんな戻ってきました": "雨が止みました。言葉がみんな戻ってきました");
 }
+}
+}
+rainBtn.addEventListener("click", function(){
+var next = state.viewMode === "none"? "rain": state.viewMode === "rain"? "fire": "none";
+applyViewMode(next, false);
 });
+syncViewPill();
 /* water sound toggle */
 var soundBtn = document.getElementById("soundBtn");
 function syncSoundBtn(){ if(soundBtn){ soundBtn.setAttribute("aria-pressed", state.soundOn? "true": "false"); soundBtn.textContent = state.soundOn? "オン": "オフ"; } }
@@ -4583,6 +6588,7 @@ if(state.soundOn){
 ensureAudio();
 if(masterGain && audioCtx) masterGain.gain.setTargetAtTime(0.9, audioCtx.currentTime, 0.2);
 if(raining) startRainAudio();
+if(bonfireActive) startFireAudio();
 playDropSound(false);
 toast("水音をオンにしました。タップの波紋や雨に音が付きます");
 } else {
@@ -4818,6 +6824,9 @@ if(state.memos.length){
 state.memos.forEach(function(m){ m.surfacedAt = Math.max(m.surfacedAt||0, Date.now() - 1000*60*60*24*4);});
 }
 renderMemos(true);
+/* a saved viewing mode (雨 or 焚き火) comes back on open, with
+   its showcase — sound waits for the first tap, as always */
+if(state.viewMode !== "none") applyViewMode(state.viewMode, true);
 setTimeout(function(){ if(!showcaseActive) featureTodayPick(); }, reduceMotion? 150: 1150);
 /* a few opening ripples, so the surface is alive from the first second */
 [350, 1000, 1700].forEach(function(ms, i){
