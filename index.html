@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" id="themeColorMeta" content="#8ec9e4" />
     <link rel="icon" href="data:," />
     <title>みぎわメモ</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -11,6 +12,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet" />
     <style>
       :root{
+        --scene-top:#8ec9e4;
         --ink:#17323f;
         --ink-soft:rgba(23,50,63,.72);
         --panel:rgba(250,253,253,.88);
@@ -26,12 +28,14 @@
         --btn-halo:0 1px 5px rgba(255,255,255,.8), 0 0 16px rgba(255,255,255,.5);
       }
       html[data-theme="morning"]{
+        --scene-top:#bfe0e8;
         --ink:#274b57; --ink-soft:rgba(39,75,87,.72);
         --panel:rgba(250,253,252,.9); --panel-line:rgba(39,75,87,.14);
         --accent:#2e8b9a; --chip:rgba(255,255,255,.5);
         --card-quote:rgba(234,250,250,.52); --card-memory:rgba(251,246,232,.54);
       }
       html[data-theme="evening"]{
+        --scene-top:#d99a76;
         --ink:#f3e7d7; --ink-soft:rgba(243,231,215,.75);
         --panel:rgba(38,36,58,.82); --panel-line:rgba(243,231,215,.18);
         --accent:#e8a37c; --accent-ink:#2c2135; --chip:rgba(255,255,255,.12);
@@ -40,6 +44,7 @@
         --btn-halo:0 1px 6px rgba(0,15,30,.7), 0 0 16px rgba(0,15,30,.45);
       }
       html[data-theme="night"]{
+        --scene-top:#27435f;
         --ink:#dcebf2; --ink-soft:rgba(220,235,242,.7);
         --panel:rgba(13,28,44,.85); --panel-line:rgba(220,235,242,.16);
         --accent:#7fd1c8; --accent-ink:#0b2233; --chip:rgba(255,255,255,.1);
@@ -62,11 +67,12 @@
       }
       *{box-sizing:border-box;}
       html,body{height:100%;}
+      html{background:var(--scene-top);}
       body{
         margin:0; overflow:hidden;
         font-family:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
         color:var(--ink);
-        background:#2f7ea6;
+        background:var(--scene-top);
       }
       button,[role="button"],select,input,textarea{font:inherit;}
       button{min-height:36px; cursor:pointer;}
@@ -79,18 +85,63 @@
         display:flex; flex-direction:column; gap:6px;
         padding:calc(10px + env(safe-area-inset-top)) 12px 0;
         pointer-events:none;
+        /* the ONE transition definition for the top cluster: every
+           show/hide of the bar (writing mode included) animates
+           through this, and the viewing auto-hide rules below only
+           stretch the duration for the slow fade-out. No other rule
+           may set a transition on .topbar — competing definitions
+           were why the fade sometimes snapped off instantly. */
+        transition:opacity .7s ease, visibility 0s linear 0s;
       }
       .topbar > *{pointer-events:auto;}
       /* first row: the selectors on the left, 記入 alone at the
          top-right corner; the remaining actions sit on the row
          below, right-aligned under it */
-      .top-row{display:flex; align-items:flex-start; justify-content:space-between; gap:10px;}
-      /* 時間 / 季節 selectors: two translucent water-slab triggers on the
-         left. Each opens a small translucent menu to pick from, instead
-         of a row of always-visible options. The slab material matches
-         the rain panel / drawer (light film on top, deeper water below,
-         blur) so the words sit on dark ink and stay readable in every
-         theme, including evening and night. */
+      .top-row{display:flex; align-items:center; justify-content:space-between; gap:10px;}
+      /* B案: 時間・季節・水面を1つの統合ピルに集約。普段は状態が
+         読めるピル1つだけが左上にあり、タップした時だけ真下に
+         水板質感のシートが開いて3項目をまとめて変えられる。 */
+      .view-settings-wrap{position:relative; flex:none; min-width:0;}
+      .view-pill-btn{white-space:nowrap; max-width:calc(100vw - 132px);}
+      .view-pill-btn .view-pill-icon{display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; flex:none; color:#b7791f;}
+      .view-pill-btn .view-pill-icon svg{width:16px; height:16px; color:inherit; transform:none !important;}
+      html[data-theme="night"] .view-pill-btn .view-pill-icon{color:#3a6ea5;}
+      html[data-theme="morning"] .view-pill-btn .view-pill-icon{color:#c47a1e;}
+      html[data-theme="evening"] .view-pill-btn .view-pill-icon{color:#c65d1e;}
+      .view-pill-text{font-weight:700; color:#1e323c; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+      .view-pill-text b{color:#17707f; font-weight:700;}
+      .view-pill-chevron{width:12px !important; height:12px !important; flex:none; color:#17707f; transition:transform .22s ease;}
+      .view-pill-btn[aria-expanded="true"] .view-pill-chevron{transform:rotate(180deg);}
+      .view-backdrop{position:fixed; inset:0; z-index:29; background:rgba(6,25,38,.20); pointer-events:auto;}
+      .view-backdrop[hidden]{display:none !important;}
+      .view-sheet{
+        position:absolute; top:calc(100% + 8px); left:0; z-index:36;
+        width:min(344px, calc(100vw - 20px)); padding:10px 12px 8px;
+        background:linear-gradient(158deg, rgba(255,255,255,.68) 0%, rgba(214,242,248,.44) 38%, rgba(126,196,220,.42) 78%, rgba(84,160,192,.48) 100%);
+        border:1px solid rgba(255,255,255,.74); border-bottom-color:rgba(120,190,210,.55);
+        color:#1e323c; border-radius:16px; box-shadow:var(--shadow);
+        backdrop-filter:blur(10px) saturate(1.4) brightness(1.06);
+        -webkit-backdrop-filter:blur(10px) saturate(1.4) brightness(1.06);
+        overflow:hidden;
+      }
+      .view-sheet::before{content:""; position:absolute; left:0; right:0; top:0; height:52%; background:linear-gradient(168deg, rgba(255,255,255,.5) 0%, rgba(255,255,255,.12) 52%, rgba(255,255,255,0) 100%); pointer-events:none;}
+      .view-sheet[hidden]{display:none !important;}
+      .view-row{position:relative; z-index:1; display:flex; align-items:flex-start; gap:10px; padding:7px 0;}
+      .view-row + .view-row{border-top:1px solid rgba(30,50,60,.10);}
+      .view-row-label{flex:none; width:34px; padding-top:7px; font-size:11px; font-weight:700; letter-spacing:.10em; color:rgba(30,50,60,.62);}
+      .view-chips{display:flex; flex-wrap:wrap; gap:6px; flex:1; min-width:0;}
+      .view-chip{
+        border:1px solid rgba(255,255,255,.62); border-radius:999px;
+        background:rgba(255,255,255,.40); color:#243b46;
+        padding:5px 11px; min-height:32px; font-size:12.5px; font-weight:500; letter-spacing:.03em; cursor:pointer; white-space:nowrap;
+      }
+      .view-chip:hover{background:rgba(255,255,255,.64);}
+      .view-chip[aria-pressed="true"]{background:rgba(255,255,255,.90); color:#17707f; font-weight:700; border-color:rgba(23,112,127,.45); box-shadow:0 1px 5px rgba(20,70,90,.14);}
+      /* 記入: 他のピルと同じ高さの横長ピル（アイコン＋文字の横並び）。
+         縦書きに潰れないよう nowrap と flex:none を保証する */
+      #composeBtn{flex:none; white-space:nowrap; height:38px; min-height:38px; padding:6px 16px 6px 14px; display:inline-flex; align-items:center; justify-content:center; gap:7px; line-height:1;}
+      #composeBtn span{white-space:nowrap; writing-mode:horizontal-tb; letter-spacing:.08em;}
+      #composeBtn svg{width:15px; height:15px; flex:none;}
       .top-selectors{display:flex; gap:8px; flex-wrap:wrap;}
       .selector-group{position:relative;}
       .selector-btn{
@@ -287,12 +338,64 @@
       .pill-btn[data-view="fire"] .btn-embers i:nth-child(3){animation-delay:.9s; animation-duration:1.7s;}
       .pill-btn[data-view="fire"] .btn-embers i:nth-child(4){animation-delay:1.3s; animation-duration:2.1s;}
       .pill-btn[data-view="fire"] .btn-embers i:nth-child(5){animation-delay:.65s; animation-duration:2.5s;}
-      /* while viewing (雨 or 焚き火), the controls rest thin over
-         the scene and come back at a touch / hover / focus */
-      body.viewing .topbar{opacity:.34; transition:opacity .6s ease;}
-      body.viewing .rain-panel{opacity:.5; transition:opacity .6s ease;}
-      body.viewing.ui-awake .topbar, body.viewing .topbar:hover, body.viewing .topbar:focus-within,
-      body.viewing.ui-awake .rain-panel, body.viewing .rain-panel:hover, body.viewing .rain-panel:focus-within{opacity:1;}
+      /* while viewing (雨 or 焚き火), the whole top cluster rests
+         fully visible for a few seconds after the last touch, then
+         fades to practically nothing (ui-hidden: opacity 0, no
+         pointer events, visibility hidden) so the scene owns the
+         screen. Any tap / key / interaction calls wakeUI() and the
+         cluster comes back for another few seconds. While a
+         selector menu, the adjustment panel, the drawer or the
+         detail sheet is open, the hide timer keeps deferring, so
+         the controls never vanish mid-operation. The only trace
+         left while hidden is the small viewing indicator at the
+         top-right corner (see #viewIndicator below). */
+      body.viewing .topbar{transition:opacity .7s ease, visibility 0s linear 0s;}
+      body.viewing.ui-hidden .topbar{
+        opacity:0; visibility:hidden; pointer-events:none;
+        transition:opacity 1.4s ease, visibility 0s linear 1.4s;
+      }
+      body.viewing.ui-hidden .topbar > *{pointer-events:none;}
+      /* hover / focus may only hold the bar visible while it is NOT
+         hidden: scoped with :not(.ui-hidden) because the unscoped
+         rule tied the ui-hidden rule on specificity and won by
+         order — on phones a tapped button keeps :focus-within (and
+         a sticky :hover) long after the tap, so the fade was held
+         at opacity 1 and then dropped all at once when the state
+         cleared, which read as the bar vanishing instantly. */
+      body.viewing:not(.ui-hidden) .topbar:hover, body.viewing:not(.ui-hidden) .topbar:focus-within{opacity:1;}
+      /* the adjustment icon: a small round water-slab pill beside
+         the viewing pill, tinted like it (薄藍 for rain, 琥珀 for
+         fire) — it replaces the wide resident adjustment bar */
+      .pill-adjust{width:38px; padding:6px 0; justify-content:center; flex:none;}
+      .pill-adjust svg{width:16px; height:16px;}
+      #adjustBtn[hidden]{display:none !important;}
+      #adjustBtn[aria-expanded="true"]{border-color:rgba(23,112,127,.55);}
+      /* the viewing indicator: the small faint mark that stays at
+         the top-right corner while the cluster is hidden — a flame
+         for the bonfire, a droplet for the rain. Tapping it calls
+         the controls back (it is a real button). */
+      #viewIndicator{
+        position:fixed; top:calc(10px + env(safe-area-inset-top)); right:12px; z-index:32;
+        width:34px; height:34px; min-height:34px; padding:0; border-radius:50%;
+        display:none; align-items:center; justify-content:center;
+        border:1px solid rgba(255,255,255,.55);
+        background:linear-gradient(158deg, rgba(255,255,255,.55) 0%, rgba(214,242,248,.32) 38%, rgba(126,196,220,.32) 78%, rgba(84,160,192,.38) 100%);
+        backdrop-filter:blur(7px) saturate(1.35) brightness(1.05);
+        -webkit-backdrop-filter:blur(7px) saturate(1.35) brightness(1.05);
+        box-shadow:0 0 0 2px rgba(110,180,208,.22), 0 4px 12px rgba(10,50,75,.16), inset 0 1px 1px rgba(255,255,255,.85);
+        opacity:.62; cursor:pointer;
+      }
+      /* the indicator fades IN via a keyframe animation (starting
+         as the bar's own fade is finishing) instead of popping in
+         the instant it is displayed — that pop added to the
+         "snapped off" impression. It stays display:none at rest,
+         so it is only ever present while the bar is hidden. */
+      @keyframes indicatorIn{from{opacity:0;} to{opacity:.62;}}
+      body.viewing.ui-hidden #viewIndicator{display:inline-flex; animation:indicatorIn .6s ease .8s both;}
+      body.writing #viewIndicator{display:none !important;}
+      #viewIndicator svg{width:16px; height:16px; flex:none;}
+      #viewIndicator .ind-fire{color:#c96a1e;}
+      #viewIndicator .ind-rain{color:#2b4a8f;}
       /* the card on show by the fire: its upper rim catches the
          firelight, and a surge flash brightens it before it swaps */
       body.fire-view .memo-card{border-top-color:rgba(255,170,84,.92);}
@@ -638,7 +741,11 @@
          behind the translucent sheet there is nothing but the living
          water surface: no top buttons, no floating words, no rain
          panel, no notices showing through. */
-      .topbar, #floatLayer, .rain-panel, .today-notice, .empty-hint, .surface-bar{
+      /* .topbar is deliberately NOT in this group: its transition
+         is defined once, on .topbar itself, so the writing-mode
+         hide below animates with the same timing as every other
+         topbar fade instead of this group's shorter .35s. */
+      #floatLayer, .rain-panel, .today-notice, .empty-hint, .surface-bar{
         transition:opacity .35s ease, visibility .35s ease;
       }
       body.writing .topbar,
@@ -649,6 +756,13 @@
       body.writing .empty-hint{
         opacity:0 !important; visibility:hidden; pointer-events:none;
       }
+      /* the writing hide must delay its visibility flip until the
+         opacity fade has run — the base .topbar transition flips
+         visibility at 0s, which would cut the bar instantly and
+         hide the fade entirely. Same pattern as the viewing
+         auto-hide: while writing, visibility lands at .7s; when
+         writing ends, the base transition restores it at once. */
+      body.writing .topbar{transition:opacity .7s ease, visibility 0s linear .7s;}
 
       /* ---------- writing screen (大画面) ----------
          One large screen for every kind of writing — 名言・記憶・
@@ -1028,16 +1142,21 @@
       .surface-bar button[hidden]{display:none !important;}
 
       /* ---------- today's pick / anniversary ---------- */
-      /* today's pick notice: a pale-gold water card at the centre of the
-         pond, in the same material as the floating memo cards (water
-         sheen on top, thicker water edge below, the ~3px clinging-water
-         rim in its box-shadow) — fine droplets keep splashing around it */
+      /* today's pick notice: no longer a card at the centre of the
+         pond covering the words below — the floating pick card
+         itself is the star. The notice is now a small pale-gold
+         banner chip resting at the bottom edge of the screen (above
+         the surface bar), shown once a day only, gone on its own
+         after a few seconds, and pointer-events:none throughout,
+         so it never blocks a tap on any card. The pick card also
+         glows softly while the banner is up (see .memo.today-glow). */
       .today-notice{
-        position:fixed; left:50%; top:50%; transform:translate(-50%,-50%);
-        z-index:46; width:min(340px, calc(100vw - 48px));
+        position:fixed; left:50%; bottom:calc(62px + env(safe-area-inset-bottom)); transform:translateX(-50%);
+        z-index:28; width:max-content; max-width:calc(100vw - 32px);
+        pointer-events:none;
       }
       .today-notice[hidden]{display:none !important;}
-      .today-drops{position:absolute; inset:-110px; pointer-events:none;}
+      .today-drops{display:none;}
       .today-drop{
         position:absolute; left:0; top:0; border-radius:50%;
         background:radial-gradient(circle at 32% 30%, rgba(255,255,255,.95), rgba(250,226,160,.8) 55%, rgba(216,175,90,.35));
@@ -1051,9 +1170,9 @@
         100%{opacity:1; transform:translateY(-2px) scale(1); filter:blur(0) brightness(1) saturate(1);}
       }
       .today-card{
-        position:relative; overflow:hidden; text-align:center;
-        transform:translateY(-2px);
-        border-radius:16px; padding:16px 18px 12px;
+        position:relative; overflow:hidden; text-align:left;
+        display:flex; align-items:baseline; gap:9px;
+        border-radius:999px; padding:8px 15px;
         border:1px solid rgba(255,246,205,.9);
         border-bottom-color:rgba(198,158,78,.55);
         color:#3d3016;
@@ -1062,8 +1181,8 @@
           rgba(250,238,196,.68);
         backdrop-filter:blur(10px) saturate(1.25) brightness(1.05);
         -webkit-backdrop-filter:blur(10px) saturate(1.25) brightness(1.05);
-        box-shadow:0 0 0 3px rgba(216,178,95,.48), 0 0 0 4px rgba(255,250,225,.34), 0 0 14px 4px rgba(198,158,70,.26), inset 0 1px 1px rgba(255,255,255,.95), inset 0 -9px 14px rgba(160,120,45,.26), inset 7px 0 14px rgba(255,255,255,.22), inset -7px 0 14px rgba(160,120,45,.14);
-        animation:todayRise 1.3s cubic-bezier(.22,.8,.3,1) both;
+        box-shadow:0 0 0 2px rgba(216,178,95,.42), 0 4px 14px rgba(120,90,25,.22), inset 0 1px 1px rgba(255,255,255,.95), inset 0 -5px 9px rgba(160,120,45,.22);
+        animation:todayRise .8s cubic-bezier(.22,.8,.3,1) both;
       }
       .today-card::before{ /* sunlight lying across the flat top face, as on the memo cards */
         content:""; position:absolute; left:0; right:0; top:0; height:56%;
@@ -1077,17 +1196,25 @@
         pointer-events:none;
       }
       .today-card strong{
-        position:relative; z-index:1; display:block;
-        font-size:12px; font-weight:700; letter-spacing:.16em; color:#9a741f;
+        position:relative; z-index:1; flex:none;
+        font-size:11px; font-weight:700; letter-spacing:.14em; color:#9a741f; white-space:nowrap;
       }
       .today-card .today-text{
-        position:relative; z-index:1; display:block;
+        position:relative; z-index:1; min-width:0;
         font-family:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
-        font-size:16.5px; line-height:1.75; font-weight:500; margin-top:9px;
-        display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden;
-        word-break:break-word;
+        font-size:13.5px; line-height:1.5; font-weight:500;
+        white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
       }
-      .today-actions{position:relative; z-index:1; display:flex; justify-content:center; gap:16px; margin-top:8px;}
+      /* the banner is a pure notice now — no buttons of its own;
+         the floating pick card itself is what the reader taps */
+      .today-actions{display:none;}
+      /* while the day's banner is up, the pick card itself glows
+         softly a few times, so the eye finds the real card */
+      @keyframes todayGlowPulse{
+        0%,100%{box-shadow:0 0 0 3px rgba(31,122,140,.55), 0 0 0 5px rgba(255,255,255,.35), 0 0 18px 5px rgba(31,122,140,.28), inset 0 1px 1px rgba(255,255,255,.95), inset 0 -9px 14px rgba(35,105,135,.24);}
+        50%{box-shadow:0 0 0 3px rgba(224,168,60,.75), 0 0 0 6px rgba(255,246,205,.5), 0 0 26px 10px rgba(224,168,60,.45), inset 0 1px 1px rgba(255,255,255,.95), inset 0 -9px 14px rgba(35,105,135,.24);}
+      }
+      .memo.today-glow .memo-card{animation:todayGlowPulse 1.5s ease-in-out 4;}
       .today-actions button{
         border:0; background:transparent; color:#9a741f; font-weight:700;
         font-size:13.5px; letter-spacing:.05em; padding:5px 8px; min-height:34px; cursor:pointer;
@@ -1130,9 +1257,34 @@
         .top-selectors{gap:6px;}
         .selector-btn{font-size:12.5px; padding:5px 10px 5px 11px; min-height:34px;}
         .selector-menu{min-width:150px;}
-        .top-actions{justify-content:flex-start; gap:1px 2px;}
+        .view-pill-btn{font-size:12.5px; min-height:36px; height:36px; padding:5px 11px;}
+        #composeBtn{height:36px; min-height:36px; padding:5px 14px 5px 12px; font-size:12.5px;}
+        .view-sheet{width:min(330px, calc(100vw - 20px));}
+        .top-actions{justify-content:flex-end; gap:6px;}
+        /* phone layout (this media query only — the PC arrangement
+           above is untouched): the two row wrappers dissolve
+           (display:contents) and the topbar itself becomes a grid,
+           so each button can be placed freely while the DOM, the
+           handlers and the viewing auto-hide (which fades the whole
+           .topbar) stay exactly as they are.
+           Row 1: 統合ピル (left) … タグの渦 ・ 記入 (right, vortex
+           immediately left of 記入).
+           Row 2: 鑑賞ピル ・ 調整アイコン (left edge) … 汀リスト
+           (right edge, as before). The middle column is a flexible
+           spacer the 統合ピル may grow into; its label ellipsises
+           instead of pushing the right-hand pair off-screen. */
+        .topbar{display:grid; grid-template-columns:auto auto minmax(0,1fr) auto auto; grid-template-rows:auto auto; column-gap:6px; row-gap:6px; align-items:center;}
+        .top-row, .top-actions{display:contents;}
+        .view-settings-wrap{grid-row:1; grid-column:1 / 4; justify-self:start; min-width:0;}
+        .view-pill-btn{max-width:100%;}
+        #vortexBtn{grid-row:1; grid-column:4; justify-self:end;}
+        #composeBtn{grid-row:1; grid-column:5; justify-self:end;}
+        #rainBtn{grid-row:2; grid-column:1; justify-self:start;}
+        #adjustBtn{grid-row:2; grid-column:2; justify-self:start;}
+        #listBtn{grid-row:2; grid-column:5; justify-self:end;}
         .pill-btn{font-size:12.5px; padding:4px 7px; min-height:32px; gap:5px;}
         .pill-btn svg{width:13px; height:13px;}
+        .pill-color{min-height:36px;}
       }
       /* animation on/off is decided in JS and published as html.reduce-motion:
          the in-app setting (under 汀リスト) wins over the device's
@@ -1155,50 +1307,51 @@
     <canvas id="water" aria-hidden="true"></canvas>
     <div id="floatLayer" aria-label="水面に浮かぶメモ"></div>
 
+    <div class="view-backdrop" id="viewBackdrop" hidden aria-hidden="true"></div>
     <div class="topbar">
       <div class="top-row">
-      <div class="top-selectors">
-        <div class="selector-group">
-          <button type="button" class="selector-btn" id="timeMenuBtn" aria-haspopup="true" aria-expanded="false" aria-controls="timeMenu">
-            <span class="selector-label">時間</span><span class="selector-value" id="timeMenuValue">自動</span>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        <div class="view-settings-wrap">
+          <button type="button" class="selector-btn view-pill-btn" id="viewPillBtn" aria-haspopup="true" aria-expanded="false" aria-controls="viewSheet" aria-label="眺めの設定（時間・季節・水面）を開く">
+            <span class="view-pill-icon" id="viewPillIcon" aria-hidden="true"></span>
+            <span class="view-pill-text" id="viewPillText">夜・冬・言葉</span>
+            <svg class="view-pill-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
           </button>
-          <div class="selector-menu" id="timeMenu" hidden role="group" aria-label="時間の選択">
-            <button type="button" data-theme-btn="auto" aria-pressed="true">自動</button>
-            <button type="button" data-theme-btn="morning" aria-pressed="false">朝</button>
-            <button type="button" data-theme-btn="day" aria-pressed="false">昼</button>
-            <button type="button" data-theme-btn="evening" aria-pressed="false">夕</button>
-            <button type="button" data-theme-btn="night" aria-pressed="false">夜</button>
+          <div class="view-sheet" id="viewSheet" hidden role="group" aria-label="眺めの設定">
+            <div class="view-row">
+              <span class="view-row-label" id="viewRowTimeLabel">時間</span>
+              <div class="view-chips" role="group" aria-labelledby="viewRowTimeLabel">
+                <button type="button" class="view-chip" data-theme-btn="auto" aria-pressed="true">自動</button>
+                <button type="button" class="view-chip" data-theme-btn="morning" aria-pressed="false">朝</button>
+                <button type="button" class="view-chip" data-theme-btn="day" aria-pressed="false">昼</button>
+                <button type="button" class="view-chip" data-theme-btn="evening" aria-pressed="false">夕</button>
+                <button type="button" class="view-chip" data-theme-btn="night" aria-pressed="false">夜</button>
+              </div>
+            </div>
+            <div class="view-row">
+              <span class="view-row-label" id="viewRowSeasonLabel">季節</span>
+              <div class="view-chips" role="group" aria-labelledby="viewRowSeasonLabel">
+                <button type="button" class="view-chip" data-season-btn="auto" aria-pressed="true">自動</button>
+                <button type="button" class="view-chip" data-season-btn="spring" aria-pressed="false">春</button>
+                <button type="button" class="view-chip" data-season-btn="summer" aria-pressed="false">夏</button>
+                <button type="button" class="view-chip" data-season-btn="autumn" aria-pressed="false">秋</button>
+                <button type="button" class="view-chip" data-season-btn="winter" aria-pressed="false">冬</button>
+              </div>
+            </div>
+            <div class="view-row">
+              <span class="view-row-label" id="viewRowSurfaceLabel">水面</span>
+              <div class="view-chips" role="group" aria-labelledby="viewRowSurfaceLabel">
+                <button type="button" class="view-chip" data-surface-btn="words" aria-pressed="true">言葉</button>
+                <button type="button" class="view-chip" data-surface-btn="quotes" aria-pressed="false">名言のみ</button>
+                <button type="button" class="view-chip" data-surface-btn="todayMemo" aria-pressed="false">今日のメモ</button>
+                <button type="button" class="view-chip" data-surface-btn="all" aria-pressed="false">言葉＋メモ</button>
+              </div>
+            </div>
           </div>
+          <!-- hidden compat values kept for older sync code paths -->
+          <span id="timeMenuValue" hidden></span><span id="seasonMenuValue" hidden></span><span id="surfaceMenuValue" hidden></span>
         </div>
-        <div class="selector-group">
-          <button type="button" class="selector-btn" id="seasonMenuBtn" aria-haspopup="true" aria-expanded="false" aria-controls="seasonMenu">
-            <span class="selector-label">季節</span><span class="selector-value" id="seasonMenuValue">冬</span>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-          </button>
-          <div class="selector-menu" id="seasonMenu" hidden role="group" aria-label="季節の選択">
-            <button type="button" data-season-btn="auto" aria-pressed="true">自動</button>
-            <button type="button" data-season-btn="spring" aria-pressed="false">春</button>
-            <button type="button" data-season-btn="summer" aria-pressed="false">夏</button>
-            <button type="button" data-season-btn="autumn" aria-pressed="false">秋</button>
-            <button type="button" data-season-btn="winter" aria-pressed="false">冬</button>
-          </div>
-        </div>
-        <div class="selector-group">
-          <button type="button" class="selector-btn" id="surfaceMenuBtn" aria-haspopup="true" aria-expanded="false" aria-controls="surfaceMenu">
-            <span class="selector-label">水面</span><span class="selector-value" id="surfaceMenuValue">言葉</span>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-          </button>
-          <div class="selector-menu" id="surfaceMenu" hidden role="group" aria-label="水面に浮かべる項目の選択">
-            <button type="button" data-surface-btn="words" aria-pressed="true">言葉（名言・記憶）</button>
-            <button type="button" data-surface-btn="quotes" aria-pressed="false">名言のみ</button>
-            <button type="button" data-surface-btn="todayMemo" aria-pressed="false">今日のメモ</button>
-            <button type="button" data-surface-btn="all" aria-pressed="false">言葉＋メモ</button>
-          </div>
-        </div>
-      </div>
         <button type="button" class="pill-btn pill-color pill-green" id="composeBtn" aria-expanded="false" aria-controls="writeScreen">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
           <span>記入</span>
         </button>
       </div>
@@ -1211,6 +1364,9 @@
           <svg id="viewIconFire" style="display:none" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.6 2.8c.3 3.1-1.2 4.9-2.5 6.6C9 10.8 8.2 12.1 8.2 13.7a4.9 4.9 0 0 0 9.8 0c0-1.9-1.1-3.4-2.2-4.9-.3 1-.9 1.8-1.8 2.3.3-2.9-.3-5.9-1.4-8.3zM12 21.4a3.2 3.2 0 0 1-3.2-3.2c0-1.4.9-2.4 1.7-3.4.5-.7 1-1.3 1.3-2.1.9 1 2.4 2.7 2.4 4.5a3.2 3.2 0 0 1-3.2 3.2z" fill-rule="evenodd"/></svg>
           <span id="viewLabel">鑑賞</span>
         </button>
+        <button type="button" class="pill-btn pill-color pill-view-off pill-adjust" id="adjustBtn" hidden aria-expanded="false" aria-controls="rainPanel" aria-label="鑑賞の調整パネルを開く">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg>
+        </button>
         <button type="button" class="pill-btn pill-color pill-turq" id="vortexBtn" aria-pressed="true">
           <svg class="vortex-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 12.2c.9.1 1.5-.5 1.4-1.3-.1-1.1-1.2-1.8-2.3-1.5-1.5.4-2.3 2-1.8 3.5.6 2 2.9 3 4.9 2.2 2.5-1 3.7-3.9 2.7-6.4C15.7 3.9 12.2 2.3 8.9 3.8 5 5.6 3.2 10.2 4.9 14.2"/></svg>
           <span>タグの渦</span>
@@ -1221,6 +1377,11 @@
         </button>
       </div>
     </div>
+
+    <button type="button" id="viewIndicator" aria-label="鑑賞中 — タップで操作ボタンを表示">
+      <svg id="indicatorFire" class="ind-fire" style="display:none" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.6 2.8c.3 3.1-1.2 4.9-2.5 6.6C9 10.8 8.2 12.1 8.2 13.7a4.9 4.9 0 0 0 9.8 0c0-1.9-1.1-3.4-2.2-4.9-.3 1-.9 1.8-1.8 2.3.3-2.9-.3-5.9-1.4-8.3zM12 21.4a3.2 3.2 0 0 1-3.2-3.2c0-1.4.9-2.4 1.7-3.4.5-.7 1-1.3 1.3-2.1.9 1 2.4 2.7 2.4 4.5a3.2 3.2 0 0 1-3.2 3.2z" fill-rule="evenodd"/></svg>
+      <svg id="indicatorRain" class="ind-rain" style="display:none" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8c3.6 4.4 6.2 7.9 6.2 10.9a6.2 6.2 0 0 1-12.4 0C5.8 10.7 8.4 7.2 12 2.8z"/></svg>
+    </button>
 
     <div class="rain-panel" id="rainPanel" hidden aria-label="雨の鑑賞の調整">
       <div class="rain-panel-head">
@@ -1273,7 +1434,7 @@
       </div>
     </div>
 
-    <p class="empty-hint" id="emptyHint" hidden>まだ何も浮かんでいません<br /><small>右上の「記入」から書いて水に落とすと、ここに浮かびます。「水面」ボタンで今日のメモにも切り替えられます</small></p>
+    <p class="empty-hint" id="emptyHint" hidden>まだ何も浮かんでいません<br /><small>右上の「記入」から書いて水に落とすと、ここに浮かびます。左上のピルで今日のメモにも切り替えられます</small></p>
     <div class="surface-bar" id="surfaceBar" hidden role="status" aria-label="水面の表示件数">
       <span id="surfaceBarText"></span>
       <button type="button" id="surfaceMoreBtn">ほかの言葉を浮かべる</button>
@@ -1387,15 +1548,17 @@
         <div class="help-body" id="helpBody" hidden>
           <p>水面をなでると波紋が広がって近くの言葉を押し流し、沈んでいた記憶も浮かび上がります</p>
           <p>大波はダブルクリック（ダブルタップ）のときだけ来ます（自動では来ません）</p>
-          <p>同じタグの言葉は「タグの渦」で近くに寄り合い、時間は左上の「時間」ボタンから選べます（「自動」では時刻に合わせて変わります）</p>
-          <p>季節は日付で自動で変わります：春は桜の花びらが舞い、夏は花火が水面に映り、秋は紅葉が漂います。左上の「季節」ボタンから手動でも切り替えられます</p>
-          <p>左上の「水面」ボタンで、浮かべる項目を「言葉（名言・記憶）」「名言のみ」「今日のメモ」「言葉＋メモ」に切り替えられます。「名言のみ」では出典のある名言だけが浮かび、記憶は浮かびません。メモは日付（その日）の分だけが「今日のメモ」に浮かびます</p>
+          <p>同じタグの言葉は「タグの渦」で近くに寄り合い、時間・季節・水面は左上の統合ピル（いまの状態が「夜・秋・言葉」のように表示されます）から変えられます。ピルを押すと真下にシートが開き、時間［自動・朝・昼・夕・夜］／季節［自動・春・夏・秋・冬］／水面［言葉・名言のみ・今日のメモ・言葉＋メモ］の3行をその場で切り替えられます。選ぶとすぐに画面へ反映され、シートは開いたままなので3行まとめて変更できます。閉じるのはピルをもう一度押すか、シートの外を押します（時間の「自動」では時刻に合わせて変わります）</p>
+          <p>季節は日付で自動で変わります：春は桜の花びらが舞い、夏は花火が水面に映り、秋は紅葉が漂います。統合ピルのシートで手動でも切り替えられます（「自動」のときピルには「自動・冬」のように現在の季節も表示されます）</p>
+          <p>水面の項目は統合ピルのシートで切り替えます。「言葉」は名言・記憶、「名言のみ」では出典のある名言だけが浮かび記憶は浮かびません。メモは日付（その日）の分だけが「今日のメモ」に浮かびます</p>
           <p>日記のつもりで記憶に書いてしまったときは、その記憶の詳細（カードや汀リストから開く画面）の下にある小さな「日記へ移動」で日記に移せます。本文・日付・タグはそのまま残ります</p>
           <p>水面に一度に出る言葉は数に限りがあります：ブイで固定したものと今日の一枚・記念日の記憶は常に浮かび、残りは新しい順に上限までです。待っている言葉は汀リストに残り、一覧から選ぶと水面に浮かび上がります。水面の下のボタンで古い言葉へ入れ替えることもできます。上限は「設定」の「水面に出す数」で変えられます</p>
           <p>「記入」を開くと、水面だけを背景にした大画面で書けます。名言・記憶・メモ・日記はすべて同じ画面で、書いている間はボタンも浮かぶ言葉も隠れて、水面だけが見えます。日記は水面には浮かばず、汀リストの「日記」に残ります。書きかけの日記は下書きとして自動で残ります</p>
           <p>「読み込む」では、person-memo形式のJSON（records／peopleを持つファイル）も取り込めます。名言（kotono）は本文末尾の発言者名と作品タグから出典を作り、日付もそのまま記録します（日付はカード表面には出ず、詳細と汀リストで見られます）。hobby／workは記憶、quickは日記として取り込み、peopleIdsの人物名はタグに入るので名前でも探せます</p>
-          <p>「鑑賞」ボタンは押すたびに 雨の鑑賞 → 焚き火の鑑賞 → なし と切り替わります。どちらも言葉がひとつずつ交代で浮かび上がる鑑賞モードで、焚き火では画面の下の水面に炎の映り込みが伸び、大燃えのたびに次のカードへ替わります。調整（雨の頻度／炎の勢い／入れ替わり／大燃えの間隔）は鑑賞中に出るパネルで行え、設定はこの端末に保存されます</p>
-          <p>焚き火の鑑賞は左上の「時間」に連動します：夜は星空の場面、夕は夕焼けに炎が映える色調、朝は明け方の淡い光の中で炎の明かりが弱く柔らかく、昼は明るい砂浜で炎の光だまりがほぼ消え、煙がゆらぎます。鑑賞中でも時間を切り替えると、その場で場面が変わります</p>
+          <p>「鑑賞」ボタンは押すたびに 雨の鑑賞 → 焚き火の鑑賞 → なし と切り替わります。どちらも言葉がひとつずつ交代で浮かび上がる鑑賞モードで、焚き火では画面の下の水面に炎の映り込みが伸び、大燃えのたびに次のカードへ替わります。調整（雨の頻度／炎の勢い／入れ替わり／大燃えの間隔）は、鑑賞ピルの横にある小さなスライダーのアイコンを押したときだけ開くパネルで行え、設定はこの端末に保存されます。アイコンをもう一度押すか、パネルの外を押すと閉じます</p>
+          <p>鑑賞中は、5秒さわらないでいると上のボタン類（統合ピルと「記入」も含みます）がゆっくり薄くなって消え、景色だけになります。画面を押せばボタンは戻り、また5秒で消えます。ボタンが消えている間も、右上の小さな印（焚き火なら炎、雨なら雫）が鑑賞中の合図として薄く残り、押せばボタンを呼び戻せます。統合ピルのシートや調整パネルを開いている間はボタンは消えません。鑑賞を終えるときは、ボタンを呼び戻してから「鑑賞」ピルを押します</p>
+          <p>「今日の一枚」の知らせは、1日に1回だけ（その日最初に開いたとき）、画面の下のほうに小さく出て、数秒でひとりでに消えます。その間、今日の一枚のカード自体も軽く光ります。知らせがカードの操作を妨げることはありません</p>
+          <p>焚き火の鑑賞は統合ピルの「時間」に連動します：夜は星空の場面、夕は夕焼けに炎が映える色調、朝は明け方の淡い光の中で炎の明かりが弱く柔らかく、昼は明るい砂浜で炎の光だまりがほぼ消え、煙がゆらぎます。鑑賞中でも時間を切り替えると、その場で場面が変わります</p>
           <p>日記を書く画面では、隅の「背景」で水面と焚き火を切り替えられます。焚き火では星空と焚き火のある夜の場面がシートの後ろに流れ、シートが炎の色にほんのり染まります。水音がオンならパチパチ音も重なります。選んだ背景はこの端末に保存されます</p>
         </div>
       </div>
@@ -1499,6 +1662,12 @@ if([4, 6, 8, 12, 0].indexOf(state.floatLimit) === -1) state.floatLimit = 6;
    the pond only on the first open of its day; later opens on the
    same day leave it floating quietly with the other words. */
 if(typeof state.anniversaryNoticeDate !== "string") state.anniversaryNoticeDate = "";
+/* the date (YYYY-MM-DD) on which the 今日の一枚 banner was last
+   shown. The banner is presented once a day — on the first open
+   of the day — and never again that day, however often the app
+   is reopened; the pick itself is still recomputed (and still
+   floats) on every open, only the presentation is once a day. */
+if(typeof state.todayNoticeDate !== "string") state.todayNoticeDate = "";
 /* diary draft (下書き): autosaved while the diary screen is open for a
    NEW entry, restored the next time it opens, cleared on しまう.
    Editing an existing diary never touches it. */
@@ -2143,7 +2312,65 @@ var target = palColors(PALETTES[name] || PALETTES.day);
 if(instant ||!curPal){ curPal = target; fromPal = target; palT = 1;}
 else { fromPal = curPal; curPal = target; palT = 0;}
 }
+/* ---- status-bar / overscroll colour (theme-color) ----
+   On a phone the strip that carries the clock and the signal
+   icons is coloured from the page's theme-color (and, where the
+   browser paints overscroll from the page, from the html/body
+   background). It used to sit on one fixed blue (#2f7ea6, the old
+   body background) with no theme-color at all, so it stayed blue
+   over every scene. Now all three follow the scene's own top
+   colour — no new colours are invented:
+   - the plain water (雨の鑑賞 included: rain does not recolour
+     the sky) uses PALETTES[theme].top, the water gradient's top
+     stop the canvas itself paints from;
+   - a fire scene (焚き火の鑑賞, and the diary's bonfire
+     background) uses the active fire profile's skyTop, the sky
+     gradient's top stop — at night that is the deep #060f1e for
+     both the viewing fire and the diary fire (whose profile is
+     always night), in the morning the pale #7fa8bc, and so on.
+   updateSceneTopColor() is called from every place the scene
+   can change: applyTheme / applyAutoThemeIfNeeded (時間 and the
+   auto clock), applySeason (季節 — it recolours nothing today,
+   the call just keeps the invariant in one place),
+   applyViewMode (鑑賞の入り／終了) and syncWriteBg (the diary
+   background toggle), plus once at startup below, so the saved
+   settings already give the right colour on first paint. */
+function sceneTopColor(){
+try{
+if(typeof isFireSceneActive === "function" && isFireSceneActive()){
+if(typeof activeFireProfile === "function"){
+var prof = activeFireProfile();
+if(prof && prof.skyTop) return prof.skyTop;
+}
+if(typeof FIRE_PROFILES !== "undefined" && FIRE_PROFILES){
+var fp = FIRE_PROFILES[state.theme] || FIRE_PROFILES.night;
+if(fp && fp.skyTop) return fp.skyTop;
+}
+}
+}catch(e){}
+var pal = (typeof PALETTES !== "undefined" && PALETTES) ? (PALETTES[state.theme] || PALETTES.day) : null;
+return pal ? pal.top : "#8ec9e4";
+}
+function updateSceneTopColor(){
+var c = sceneTopColor();
+if(!c) return;
+var meta = document.getElementById("themeColorMeta") || document.querySelector('meta[name="theme-color"]');
+if(!meta){
+meta = document.createElement("meta");
+meta.setAttribute("name", "theme-color");
+meta.id = "themeColorMeta";
+document.head.appendChild(meta);
+}
+if(meta.getAttribute("content") !== c) meta.setAttribute("content", c);
+var root = document.documentElement;
+root.style.setProperty("--scene-top", c);
+root.style.backgroundColor = c;
+if(document.body){
+document.body.style.backgroundColor = c;
+}
+}
 setPalette(state.theme, true);
+updateSceneTopColor();
 
 /* ---- height field ---- */
 var CELL = 3, GW = 0, GH = 0;
@@ -5672,6 +5899,7 @@ var wasFire = writeFireActive;
 writeFireActive = shouldFire;
 if(writeScreen) writeScreen.classList.toggle("fire-bg", shouldFire);
 document.body.classList.toggle("write-fire", shouldFire);
+updateSceneTopColor();
 if(shouldFire === wasFire) return;
 if(shouldFire){
 /* the crackle fades in over the water bed, which keeps running
@@ -6379,6 +6607,28 @@ if(h >= 9 && h < 17) return "day";
 if(h >= 17 && h < 20) return "evening";
 return "night";
 }
+function syncViewSettingsPill(){
+var txt = document.getElementById("viewPillText");
+var iconEl = document.getElementById("viewPillIcon");
+if(!txt) return;
+var timeLabel = ({morning:"朝",day:"昼",evening:"夕",night:"夜"})[state.theme] || "夜";
+var effSeason = "winter";
+try{ effSeason = effectiveSeason(); }catch(e){}
+var sLabels = (typeof SEASON_LABELS !== "undefined" && SEASON_LABELS) ? SEASON_LABELS : {spring:"春",summer:"夏",autumn:"秋",winter:"冬"};
+var seasonLabel = state.seasonMode === "auto" ? ("自動・" + (sLabels[effSeason] || "冬")) : (sLabels[effSeason] || "冬");
+var surfLabels = (typeof SURFACE_LABELS !== "undefined" && SURFACE_LABELS) ? SURFACE_LABELS : {words:"言葉",quotes:"名言のみ",todayMemo:"今日のメモ",all:"言葉＋メモ"};
+var surfaceLabel = surfLabels[state.surfaceMode] || "言葉";
+txt.textContent = timeLabel + "・" + seasonLabel + "・" + surfaceLabel;
+if(iconEl){
+var icons = {
+morning:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v3M5.6 5.6l1.4 1.4M18.4 5.6 17 7M3 18h18M7 18a5 5 0 0 1 10 0"/></svg>',
+day:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+evening:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 9V5M5.6 10.6 7 9.2M18.4 10.6 17 9.2M3 18h18M7 18a5 5 0 0 1 10 0M3 21h18"/></svg>',
+night:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.6 14.2A8.8 8.8 0 0 1 9.8 3.4a.6.6 0 0 0-.8-.8 10.5 10.5 0 1 0 12.4 12.4.6.6 0 0 0-.8-.8z"/></svg>'
+};
+iconEl.innerHTML = icons[state.theme] || icons.night;
+}
+}
 function syncThemeButtons(){
 Array.prototype.forEach.call(document.querySelectorAll("[data-theme-btn]"), function(b){
 var pressed = b.dataset.themeBtn === "auto"? state.themeMode === "auto"
@@ -6387,6 +6637,7 @@ b.setAttribute("aria-pressed", pressed? "true": "false");
 });
 var tv = document.getElementById("timeMenuValue");
 if(tv) tv.textContent = state.themeMode === "auto" ? "自動" : ({morning:"朝",day:"昼",evening:"夕",night:"夜"})[state.theme] || "自動";
+syncViewSettingsPill();
 }
 function applyTheme(name, instant){
 if(name === "auto"){
@@ -6400,6 +6651,7 @@ save();
 document.documentElement.setAttribute("data-theme", state.theme);
 syncThemeButtons();
 setPalette(state.theme, instant);
+updateSceneTopColor();
 }
 function applyAutoThemeIfNeeded(){
 if(state.themeMode !== "auto") return;
@@ -6409,6 +6661,7 @@ state.theme = name; save();
 document.documentElement.setAttribute("data-theme", name);
 syncThemeButtons();
 setPalette(name, false);
+updateSceneTopColor();
 }
 setInterval(applyAutoThemeIfNeeded, 60000);
 Array.prototype.forEach.call(document.querySelectorAll("[data-theme-btn]"), function(b){
@@ -6432,11 +6685,13 @@ var lbl = document.getElementById("seasonBtnLabel");
 if(lbl) lbl.textContent = "季節：" + SEASON_LABELS[eff];
 var sv = document.getElementById("seasonMenuValue");
 if(sv) sv.textContent = state.seasonMode === "auto" ? "自動・" + SEASON_LABELS[eff] : SEASON_LABELS[eff];
+syncViewSettingsPill();
 }
 function applySeason(mode){
 state.seasonMode = mode;
 save();
 syncSeasonUI();
+updateSceneTopColor();
 resetSeasonParticles();
 }
 Array.prototype.forEach.call(document.querySelectorAll("[data-season-btn]"), function(b){
@@ -6462,6 +6717,7 @@ b.setAttribute("aria-pressed", b.dataset.surfaceBtn === state.surfaceMode ? "tru
 });
 var sv2 = document.getElementById("surfaceMenuValue");
 if(sv2) sv2.textContent = SURFACE_LABELS[state.surfaceMode] || "言葉";
+syncViewSettingsPill();
 }
 function applySurfaceMode(mode){
 if(["words","quotes","todayMemo","all"].indexOf(mode) === -1) mode = "words";
@@ -6481,45 +6737,43 @@ toast("水面を「" + (SURFACE_LABELS[state.surfaceMode] || "言葉") + "」に
 });
 });
 syncSurfaceUI();
-/* ---------------- 時間 / 季節 selector menus (top-left) ----------------
-   Each translucent trigger opens its own translucent menu; picking
-   an item applies it (the data-theme-btn / data-season-btn handlers
-   above) and closes the menu. Opening one closes the other, a tap
-   anywhere else closes both, and Escape closes both too. */
-var timeMenuBtn = document.getElementById("timeMenuBtn");
-var timeMenu = document.getElementById("timeMenu");
-var seasonMenuBtn = document.getElementById("seasonMenuBtn");
-var seasonMenu = document.getElementById("seasonMenu");
-var surfaceMenuBtn = document.getElementById("surfaceMenuBtn");
-var surfaceMenu = document.getElementById("surfaceMenu");
+/* ---------------- 統合ピル＋眺めシート (B案) ----------------
+   時間・季節・水面の3セレクターを1ピルに集約。ピルを押すと
+   真下に水板シートが開き、3行のチップをその場で切り替えられる
+   （選んでもシートは開いたまま）。閉じるのはピルの再タップか
+   シート外タップ／Escape。開いている間は背景が少し暗くなる。
+   旧セレクター名（timeMenu等）はオートハイド判定などの互換の
+   ため、シートへの参照として残す。 */
+var viewPillBtn = document.getElementById("viewPillBtn");
+var viewSheet = document.getElementById("viewSheet");
+var viewBackdrop = document.getElementById("viewBackdrop");
+var timeMenuBtn = null; var seasonMenuBtn = null; var surfaceMenuBtn = null;
+var timeMenu = viewSheet; var seasonMenu = null; var surfaceMenu = null;
 function closeSelectorMenus(){
-if(timeMenu){ timeMenu.hidden = true; }
-if(seasonMenu){ seasonMenu.hidden = true; }
-if(surfaceMenu){ surfaceMenu.hidden = true; }
-if(timeMenuBtn) timeMenuBtn.setAttribute("aria-expanded", "false");
-if(seasonMenuBtn) seasonMenuBtn.setAttribute("aria-expanded", "false");
-if(surfaceMenuBtn) surfaceMenuBtn.setAttribute("aria-expanded", "false");
+if(viewSheet) viewSheet.hidden = true;
+if(viewBackdrop) viewBackdrop.hidden = true;
+if(viewPillBtn) viewPillBtn.setAttribute("aria-expanded", "false");
 }
-function toggleSelectorMenu(which){
-var btn = which === "time" ? timeMenuBtn : which === "season" ? seasonMenuBtn : surfaceMenuBtn;
-var menu = which === "time" ? timeMenu : which === "season" ? seasonMenu : surfaceMenu;
-if(!btn || !menu) return;
-var willOpen = menu.hidden;
-closeSelectorMenus();
-if(willOpen){ menu.hidden = false; btn.setAttribute("aria-expanded", "true"); }
+function openViewSheet(){
+if(viewSheet) viewSheet.hidden = false;
+if(viewBackdrop) viewBackdrop.hidden = false;
+if(viewPillBtn) viewPillBtn.setAttribute("aria-expanded", "true");
 }
-if(timeMenuBtn) timeMenuBtn.addEventListener("click", function(e){ e.stopPropagation(); toggleSelectorMenu("time"); });
-if(seasonMenuBtn) seasonMenuBtn.addEventListener("click", function(e){ e.stopPropagation(); toggleSelectorMenu("season"); });
-if(surfaceMenuBtn) surfaceMenuBtn.addEventListener("click", function(e){ e.stopPropagation(); toggleSelectorMenu("surface"); });
-if(timeMenu) timeMenu.addEventListener("click", function(){ closeSelectorMenus(); });
-if(seasonMenu) seasonMenu.addEventListener("click", function(){ closeSelectorMenus(); });
-if(surfaceMenu) surfaceMenu.addEventListener("click", function(){ closeSelectorMenus(); });
+function toggleSelectorMenu(){
+if(!viewSheet) return;
+if(viewSheet.hidden) openViewSheet(); else closeSelectorMenus();
+}
+function toggleViewSheet(){ toggleSelectorMenu(); }
+if(viewPillBtn) viewPillBtn.addEventListener("click", function(e){ e.stopPropagation(); toggleViewSheet(); if(typeof wakeUI === "function") wakeUI(); });
+if(viewSheet) viewSheet.addEventListener("click", function(e){ e.stopPropagation(); });
+if(viewBackdrop) viewBackdrop.addEventListener("pointerdown", function(){ closeSelectorMenus(); });
 document.addEventListener("click", function(e){
 var t = e.target;
-if(t && t.closest && (t.closest(".selector-group"))) return;
+if(t && t.closest && (t.closest(".view-settings-wrap"))) return;
 closeSelectorMenus();
 });
 document.addEventListener("keydown", function(e){ if(e.key === "Escape") closeSelectorMenus(); });
+syncViewSettingsPill();
 setInterval(function(){
 /* in auto mode the season rolls over at a month boundary without a reload */
 if(state.seasonMode === "auto"){ syncSeasonUI(); }
@@ -6563,21 +6817,25 @@ return "最大";
 syncRainControls();
 var rainCollapseBtn = document.getElementById("rainCollapseBtn");
 var rainCollapseLabel = document.getElementById("rainCollapseLabel");
+/* the panel no longer lives on screen as a resident bar (wide or
+   collapsed): it is either fully open — floated in by the 調整
+   icon beside the viewing pill — or fully closed. The old
+   in-panel collapse button is now simply the panel's close
+   button, and the saved rainPanelCollapsed flag is kept only so
+   older saves still load; it no longer drives anything. */
 function syncRainPanelCollapsed(){
 if(!rainPanel) return;
-var c = !!state.rainPanelCollapsed;
-rainPanel.classList.toggle("collapsed", c);
+rainPanel.classList.remove("collapsed");
 if(rainCollapseBtn){
-rainCollapseBtn.setAttribute("aria-expanded", c? "false": "true");
-rainCollapseBtn.setAttribute("aria-label", c? "調整パネルを開く": "調整パネルを小さく閉じる");
+rainCollapseBtn.setAttribute("aria-expanded", "true");
+rainCollapseBtn.setAttribute("aria-label", "調整パネルを閉じる");
 }
-if(rainCollapseLabel) rainCollapseLabel.textContent = c? "開く": "小さくする";
+if(rainCollapseLabel) rainCollapseLabel.textContent = "閉じる";
 }
 syncRainPanelCollapsed();
 if(rainCollapseBtn){
 rainCollapseBtn.addEventListener("click", function(){
-state.rainPanelCollapsed = !state.rainPanelCollapsed;
-save(); syncRainPanelCollapsed();
+if(typeof setAdjustOpen === "function") setAdjustOpen(false);
 });
 }
 if(rainFreqRange){
@@ -6838,8 +7096,9 @@ var viewPanelTitle = document.getElementById("viewPanelTitle");
 var viewPanelNote = document.getElementById("viewPanelNote");
 var RAIN_PANEL_NOTE = viewPanelNote? viewPanelNote.textContent: "";
 var FIRE_PANEL_NOTE = "炎の勢いを上げても、炎は白一色にはなりません：明るさには上限があり、色は深い橙〜赤のまま、量と高さで勢いを表します。大燃えは間隔ごとに一度、炎が大きく膨らんで火の粉が舞い、その瞬間にカードが明るくなって次のカードへ交代します。音は水音の下にパチパチが重なります（間隔・大きさ・高さは毎回ランダムです）。スライダーはすぐに反映され、設定はこの端末に保存されます。";
-function syncViewPill(){
+function syncViewingPill(){
 var mode = state.viewMode;
+if(!rainBtn) return;
 rainBtn.setAttribute("aria-pressed", mode !== "none"? "true": "false");
 rainBtn.setAttribute("data-view", mode);
 rainBtn.classList.toggle("pill-ai", mode === "rain");
@@ -6849,6 +7108,15 @@ if(viewLabel) viewLabel.textContent = mode === "rain"? "雨の鑑賞": mode === 
 if(viewIconEye) viewIconEye.style.display = mode === "none"? "": "none";
 if(viewIconRain) viewIconRain.style.display = mode === "rain"? "": "none";
 if(viewIconFire) viewIconFire.style.display = mode === "fire"? "": "none";
+/* the corner indicator wears the mode too: a flame while the
+   bonfire viewing is on, a droplet for the rain */
+var indFire = document.getElementById("indicatorFire");
+var indRain = document.getElementById("indicatorRain");
+if(indFire) indFire.style.display = mode === "fire"? "": "none";
+if(indRain) indRain.style.display = mode === "rain"? "": "none";
+var vInd = document.getElementById("viewIndicator");
+if(vInd) vInd.setAttribute("aria-label", mode === "fire"? "焚き火の鑑賞中 — タップで操作ボタンを表示": mode === "rain"? "雨の鑑賞中 — タップで操作ボタンを表示": "鑑賞中 — タップで操作ボタンを表示");
+if(typeof syncAdjustBtn === "function") syncAdjustBtn();
 }
 function syncViewPanel(){
 var mode = state.viewMode;
@@ -6869,15 +7137,95 @@ for(var i = 0; i < leverRefreshers.length; i++) leverRefreshers[i]();
 });
 }
 }
+/* ---------------- adjustment panel: icon, not a resident bar ----
+   The wide 「○○の鑑賞 — 調整」 bar is gone. A small slider icon
+   sits beside the viewing pill; the panel floats in only while
+   adjustOpen, and closes on a second tap of the icon, on the
+   panel's own 閉じる, or on any tap outside the panel. The
+   open/closed state is runtime-only (never saved): a fresh open
+   of the app always starts with the panel closed. The sliders
+   inside, and their saved values, are exactly as before. */
+var adjustBtn = document.getElementById("adjustBtn");
+var adjustOpen = false;
+function syncAdjustBtn(){
+if(!adjustBtn) return;
+var mode = state.viewMode;
+adjustBtn.hidden = mode === "none";
+adjustBtn.setAttribute("aria-expanded", adjustOpen? "true": "false");
+adjustBtn.setAttribute("aria-label", adjustOpen? "鑑賞の調整パネルを閉じる": "鑑賞の調整パネルを開く");
+adjustBtn.classList.toggle("pill-ai", mode === "rain");
+adjustBtn.classList.toggle("pill-amber", mode === "fire");
+adjustBtn.classList.toggle("pill-view-off", mode === "none");
+}
+function setAdjustOpen(open){
+adjustOpen = !!open && state.viewMode !== "none";
+if(adjustOpen && state.rainPanelCollapsed){ state.rainPanelCollapsed = false; save(); }
+syncRainPanelCollapsed();
+setRainPanelVisible(adjustOpen);
+syncAdjustBtn();
+if(adjustOpen) wakeUI();
+}
+if(adjustBtn){
+adjustBtn.addEventListener("click", function(){
+setAdjustOpen(!adjustOpen);
+wakeUI();
+});
+}
+/* a tap anywhere outside the panel (and not on the icon itself,
+   whose click toggles) closes the panel */
+document.addEventListener("pointerdown", function(e){
+if(!adjustOpen) return;
+var t = e.target;
+if(rainPanel && t && rainPanel.contains(t)) return;
+if(adjustBtn && t && adjustBtn.contains(t)) return;
+setAdjustOpen(false);
+}, true);
+/* ---------------- viewing UI auto-hide (完全オートハイド) ----
+   In a viewing mode the top cluster stays fully visible for
+   UI_HIDE_MS after the last interaction, then fades to
+   practically nothing (body.ui-hidden). Any tap, key press or
+   mouse move calls wakeUI() and restarts the countdown. While
+   something is being operated — a selector menu open, the
+   adjustment panel open, the drawer or the detail sheet up —
+   the hide is deferred and re-checked shortly after, so the
+   controls never vanish mid-operation (a slider drag always
+   happens inside the open panel, so it is covered by the same
+   rule). Leaving the viewing modes clears both classes, so the
+   normal UI is exactly as it always was. */
 var uiAwakeTimer = null;
-function wakeUI(){
+var UI_HIDE_MS = 5000;
+function selectorMenuOpen(){
+return (typeof timeMenu !== "undefined" && timeMenu && !timeMenu.hidden)
+|| (typeof seasonMenu !== "undefined" && seasonMenu && !seasonMenu.hidden)
+|| (typeof surfaceMenu !== "undefined" && surfaceMenu && !surfaceMenu.hidden);
+}
+function uiInteractionOpen(){
+if(adjustOpen) return true;
+if(selectorMenuOpen()) return true;
+var dr = document.getElementById("drawer");
+if(dr && dr.classList.contains("open")) return true;
+if(typeof sheetBackdrop !== "undefined" && sheetBackdrop && sheetBackdrop.classList.contains("open")) return true;
+return false;
+}
+function hideViewingUI(){
+uiAwakeTimer = null;
 if(state.viewMode === "none") return;
+if(uiInteractionOpen()){ uiAwakeTimer = setTimeout(hideViewingUI, 1200); return; }
+document.body.classList.remove("ui-awake");
+document.body.classList.add("ui-hidden");
+}
+function wakeUI(){
+if(state.viewMode === "none"){ document.body.classList.remove("ui-hidden"); document.body.classList.remove("ui-awake"); return; }
+document.body.classList.remove("ui-hidden");
 document.body.classList.add("ui-awake");
 clearTimeout(uiAwakeTimer);
-uiAwakeTimer = setTimeout(function(){ document.body.classList.remove("ui-awake"); }, 2800);
+uiAwakeTimer = setTimeout(hideViewingUI, UI_HIDE_MS);
 }
 document.addEventListener("pointerdown", wakeUI, true);
 document.addEventListener("mousemove", wakeUI);
+document.addEventListener("keydown", wakeUI);
+var viewIndicatorBtn = document.getElementById("viewIndicator");
+if(viewIndicatorBtn) viewIndicatorBtn.addEventListener("click", function(){ wakeUI(); });
 function applyViewMode(next, restoring){
 var prev = state.viewMode;
 if(prev === next && !restoring) return;
@@ -6887,8 +7235,17 @@ var wasFire = bonfireActive;
 bonfireActive = next === "fire";
 document.body.classList.toggle("viewing", next !== "none");
 document.body.classList.toggle("fire-view", next === "fire");
-syncViewPill();
+if(next === "none"){
+/* leaving the viewing modes: the auto-hide state goes with
+   them, so the normal UI comes back exactly as it was */
+clearTimeout(uiAwakeTimer); uiAwakeTimer = null;
+document.body.classList.remove("ui-awake"); document.body.classList.remove("ui-hidden");
+adjustOpen = false;
+}
+updateSceneTopColor();
+syncViewingPill();
 syncViewPanel();
+syncAdjustBtn();
 wakeUI();
 /* mode-change smoke: the shore breathes smoke while one scene
    hands over to the other, and the flame is held back a beat
@@ -6913,7 +7270,9 @@ else if(next === "fire"){ stopRainAudio(); startFireAudio(); }
 else { stopRainAudio(); stopFireAudio(); }
 }
 if(next !== "none"){
-setRainPanelVisible(true);
+/* the adjustment panel starts closed every time a viewing
+   mode begins — it opens only from its icon */
+setAdjustOpen(false);
 startShowcase();
 if(!restoring){
 toast(next === "rain"
@@ -6932,7 +7291,7 @@ rainBtn.addEventListener("click", function(){
 var next = state.viewMode === "none"? "rain": state.viewMode === "rain"? "fire": "none";
 applyViewMode(next, false);
 });
-syncViewPill();
+syncViewingPill();
 /* water sound toggle */
 var soundBtn = document.getElementById("soundBtn");
 function syncSoundBtn(){ if(soundBtn){ soundBtn.setAttribute("aria-pressed", state.soundOn? "true": "false"); soundBtn.textContent = state.soundOn? "オン": "オフ"; } }
@@ -6996,14 +7355,15 @@ b.classList.add("fuwo");
 setTimeout(function(){ b.classList.remove("fuwo");}, 650);
 });
 
-/* ---------------- today's pick notice (centre of the pond) ----------------
-The notice is a pale-gold water card in the same material as the
-floating memos. While it is up, fine droplets keep splashing around
-it: each one is tossed off the card's edge, flies out into the
-surrounding water, arcs under gravity and — on landing — strikes a
-real ripple into the height field at the spot where it falls, so
-the surface breaks in rings around the card. The loop runs only
-while the notice shows. */
+/* ---------------- today's pick notice (bottom-edge banner) ----------------
+The notice used to be a pale-gold card at the centre of the pond,
+covering the floating words under it, and it came back on every
+open. Now it is a small banner chip at the bottom edge of the
+screen: presented once a day (state.todayNoticeDate), gone on
+its own after a few seconds, pointer-events:none so it never
+blocks a card, while the floating pick card itself glows. The
+droplet machinery below is retained but no longer started — the
+banner needs no fountain around it. */
 var todayNotice = document.getElementById("todayNotice");
 var todayDropsEl = document.getElementById("todayDrops");
 var todayBannerTitle = document.getElementById("todayBannerTitle");
@@ -7103,25 +7463,51 @@ if(todayDropsRaf !== null){ cancelAnimationFrame(todayDropsRaf); todayDropsRaf =
 todayDrops.forEach(function(d){ d.el.remove(); });
 todayDrops = [];
 }
+var todayBannerTimer = null;
 function hideTodayNotice(){
 if(todayNotice) todayNotice.hidden = true;
+clearTimeout(todayBannerTimer); todayBannerTimer = null;
 stopTodayDrops();
+}
+/* the banner is presented once a day: true once today's banner
+   has already been presented on an earlier open */
+function todayNoticeShownToday(){
+return state.todayNoticeDate === todayKeyOf();
+}
+function markTodayNoticeShown(){
+if(state.todayNoticeDate === todayKeyOf()) return;
+state.todayNoticeDate = todayKeyOf();
+save();
 }
 function showTodayBanner(){
 computeTodayPick();
 var m = todayPickId? findMemo(todayPickId): null;
 if(!m || !todayNotice){ hideTodayNotice(); return; }
-/* an anniversary memory takes the centre only on the first open
-   of its day — on later opens the same day, no centre notice */
+/* an anniversary memory is presented only on the first open
+   of its day — on later opens the same day, no notice */
 if(todayIsAnniversary && anniversaryNoticeShownToday()){ hideTodayNotice(); return; }
+/* the 今日の一枚 banner itself is once a day too: the pick is
+   recomputed (and floats, featured) on every open, but the
+   presentation happens only on the day's first open */
+if(todayNoticeShownToday()){ hideTodayNotice(); return; }
 if(todayIsAnniversary) markAnniversaryNoticeShown();
+markTodayNoticeShown();
 todayBannerTitle.textContent = todayIsAnniversary? "記念日の記憶": "今日の一枚";
 todayBannerText.textContent = m.text.replace(/\n/g, " ");
 todayNotice.hidden = false;
-/* the notice breaks the surface at the centre of the pond */
-dropAt(W / 2, H / 2, 66, 190);
-setTimeout(function(){ if(todayNotice && !todayNotice.hidden) dropAt(W / 2, H / 2, 44, 120); }, 260);
-startTodayDrops();
+/* the notice no longer covers the pond's centre: it is a small
+   chip at the bottom edge, pointer-events:none, and it clears
+   itself after a few seconds. The star is the floating pick
+   card, which glows softly while the banner is up, with one
+   small ripple at its own position. */
+var pickRec = (typeof memoEls !== "undefined" && memoEls)? memoEls[m.id]: null;
+if(pickRec && pickRec.outer){
+pickRec.outer.classList.add("today-glow");
+setTimeout(function(){ if(pickRec.outer) pickRec.outer.classList.remove("today-glow"); }, 6400);
+}
+try{ dropAt(m.fx * W + 60, m.fy * H + 18, 30, 110); }catch(e){}
+clearTimeout(todayBannerTimer);
+todayBannerTimer = setTimeout(function(){ hideTodayNotice(); }, 5600);
 }
 document.getElementById("todayBannerClose").addEventListener("click", function(){ hideTodayNotice(); });
 document.getElementById("todayBannerOpen").addEventListener("click", function(){
