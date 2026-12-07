@@ -1,0 +1,2385 @@
+<!doctype html>
+<html lang="ja" data-theme="day">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>みぎわメモ</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet" />
+    <style>
+      :root{
+        --ink:#17323f;
+        --ink-soft:rgba(23,50,63,.72);
+        --panel:rgba(250,253,253,.88);
+        --panel-line:rgba(23,50,63,.14);
+        --accent:#1f7a8c;
+        --accent-ink:#ffffff;
+        --chip:rgba(255,255,255,.55);
+        --card-quote:rgba(232,248,250,.52);
+        --card-memory:rgba(250,244,226,.54);
+        --card-ink:#1e323c;
+        --shadow:0 0 0 3px rgba(110,180,208,.50), 0 0 0 4px rgba(255,255,255,.30), 0 0 9px 3px rgba(70,145,180,.18), inset 0 1px 1px rgba(255,255,255,.9), inset 0 -9px 14px rgba(35,105,135,.24), inset 7px 0 14px rgba(255,255,255,.20), inset -7px 0 14px rgba(35,105,135,.13);
+        --buoy:#e2703a;
+        --btn-halo:0 1px 5px rgba(255,255,255,.8), 0 0 16px rgba(255,255,255,.5);
+      }
+      html[data-theme="morning"]{
+        --ink:#274b57; --ink-soft:rgba(39,75,87,.72);
+        --panel:rgba(250,253,252,.9); --panel-line:rgba(39,75,87,.14);
+        --accent:#2e8b9a; --chip:rgba(255,255,255,.5);
+        --card-quote:rgba(234,250,250,.52); --card-memory:rgba(251,246,232,.54);
+      }
+      html[data-theme="evening"]{
+        --ink:#f3e7d7; --ink-soft:rgba(243,231,215,.75);
+        --panel:rgba(38,36,58,.82); --panel-line:rgba(243,231,215,.18);
+        --accent:#e8a37c; --accent-ink:#2c2135; --chip:rgba(255,255,255,.12);
+        --card-quote:rgba(244,242,230,.54); --card-memory:rgba(250,240,220,.56);
+        --card-ink:#33291f; --shadow:0 0 0 3px rgba(96,150,180,.52), 0 0 0 4px rgba(255,225,200,.26), 0 0 9px 3px rgba(30,60,90,.22), inset 0 1px 1px rgba(255,255,255,.75), inset 0 -9px 14px rgba(20,50,80,.28), inset 7px 0 14px rgba(255,255,255,.16), inset -7px 0 14px rgba(20,50,80,.16);
+        --btn-halo:0 1px 6px rgba(0,15,30,.7), 0 0 16px rgba(0,15,30,.45);
+      }
+      html[data-theme="night"]{
+        --ink:#dcebf2; --ink-soft:rgba(220,235,242,.7);
+        --panel:rgba(13,28,44,.85); --panel-line:rgba(220,235,242,.16);
+        --accent:#7fd1c8; --accent-ink:#0b2233; --chip:rgba(255,255,255,.1);
+        --card-quote:rgba(232,248,252,.56); --card-memory:rgba(250,245,230,.56);
+        --card-ink:#1e323c; --shadow:0 0 0 3px rgba(80,140,175,.55), 0 0 0 4px rgba(190,230,245,.24), 0 0 9px 3px rgba(5,25,45,.3), inset 0 1px 1px rgba(255,255,255,.8), inset 0 -9px 14px rgba(10,40,70,.3), inset 7px 0 14px rgba(255,255,255,.18), inset -7px 0 14px rgba(10,40,70,.18);
+        --btn-halo:0 1px 6px rgba(0,10,25,.75), 0 0 16px rgba(0,10,25,.5);
+      }
+      *{box-sizing:border-box;}
+      html,body{height:100%;}
+      body{
+        margin:0; overflow:hidden;
+        font-family:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
+        color:var(--ink);
+        background:#2f7ea6;
+      }
+      button,[role="button"],select,input,textarea{font:inherit;}
+      button{min-height:36px; cursor:pointer;}
+      #water{position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none;}
+      #floatLayer{position:fixed; inset:0; overflow:hidden; pointer-events:none;}
+
+      /* ---------- top controls ---------- */
+      .topbar{
+        position:fixed; top:0; left:0; right:0; z-index:30;
+        display:flex; align-items:flex-start; justify-content:space-between; gap:10px;
+        padding:calc(10px + env(safe-area-inset-top)) 12px 0;
+        pointer-events:none;
+      }
+      .topbar > *{pointer-events:auto;}
+      /* buttons on the water: no solid plate — just the name resting on the
+         surface, readable through a soft halo, drifting with a gentle bob */
+      .seg{display:flex; gap:4px; padding:2px 0;}
+      .seg button{
+        border:0; background:transparent; color:var(--ink-soft);
+        padding:6px 9px; min-height:36px; font-size:13.5px; font-weight:500;
+        text-shadow:var(--btn-halo); letter-spacing:.06em;
+      }
+      .seg button[aria-pressed="true"]{
+        color:var(--accent); font-weight:700;
+        text-decoration:underline wavy var(--accent) 1.5px; text-underline-offset:5px;
+      }
+      .top-actions{display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end;}
+      .pill-btn{
+        border:0; background:transparent; color:var(--ink);
+        padding:6px 9px; font-size:13.5px; font-weight:500; letter-spacing:.04em;
+        text-shadow:var(--btn-halo);
+        display:inline-flex; align-items:center; gap:6px;
+      }
+      .pill-btn[aria-pressed="true"]{
+        color:var(--accent); font-weight:700;
+        text-decoration:underline wavy var(--accent) 1.5px; text-underline-offset:5px;
+      }
+      .pill-accent{color:var(--accent); font-weight:700;}
+      .pill-accent[aria-expanded="true"]{
+        text-decoration:underline wavy var(--accent) 1.5px; text-underline-offset:5px;
+      }
+      .pill-btn svg{width:15px; height:15px; flex:none; filter:drop-shadow(0 1px 3px rgba(255,255,255,.35));}
+      /* idle drift: the names float on the surface, each on its own slow bob */
+      @keyframes driftBob{from{transform:translateY(-1.2px);} to{transform:translateY(2.2px);}}
+      .topbar .seg button:not(.fuwo), .top-actions .pill-btn:not(.fuwo){
+        animation:driftBob 3.6s ease-in-out infinite alternate;
+      }
+      .topbar .seg button:nth-child(2){animation-delay:-.9s;}
+      .topbar .seg button:nth-child(3){animation-delay:-1.8s;}
+      .topbar .seg button:nth-child(4){animation-delay:-2.7s;}
+      .top-actions .pill-btn:nth-child(2){animation-delay:-1.1s;}
+      .top-actions .pill-btn:nth-child(3){animation-delay:-2.2s;}
+      .top-actions .pill-btn:nth-child(4){animation-delay:-.5s;}
+      /* pressed: the name dips into the water, then floats back up — fuyo */
+      @keyframes pressFuwo{
+        0%{transform:translateY(0) scale(1);}
+        32%{transform:translateY(3.5px) scale(.94);}
+        62%{transform:translateY(-3px) scale(1.03);}
+        100%{transform:translateY(0) scale(1);}
+      }
+      button.fuwo{animation:pressFuwo .6s cubic-bezier(.3,.7,.3,1) !important;}
+
+      /* ---------- water sound samples panel ---------- */
+      .sound-panel{
+        position:fixed; top:calc(64px + env(safe-area-inset-top)); left:12px; z-index:31;
+        width:min(300px, calc(100vw - 24px));
+        background:var(--panel); border:1px solid var(--panel-line);
+        backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+        border-radius:16px; box-shadow:0 14px 36px rgba(5,30,45,.24);
+        padding:14px 16px 12px;
+      }
+      .sound-panel[hidden]{display:none !important;}
+      .sound-panel-head{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;}
+      .sound-panel-head strong{font-size:13.5px; letter-spacing:.04em;}
+      .sound-panel-note{margin:0 0 10px; font-size:11px; line-height:1.6; color:var(--ink-soft);}
+      .sound-sample-list{display:flex; flex-direction:column; gap:6px;}
+      .sound-sample{
+        display:flex; align-items:center; gap:10px; width:100%; text-align:left;
+        border:1px solid var(--panel-line); border-radius:12px; background:rgba(255,255,255,.55);
+        padding:8px 11px; color:var(--card-ink); min-height:44px; cursor:pointer;
+      }
+      html[data-theme="evening"] .sound-sample, html[data-theme="night"] .sound-sample{background:rgba(255,255,255,.88);}
+      .sound-sample .ss-num{
+        flex:none; width:22px; height:22px; border-radius:50%;
+        background:var(--accent); color:var(--accent-ink);
+        display:inline-flex; align-items:center; justify-content:center;
+        font-size:11.5px; font-weight:700;
+      }
+      .sound-sample .ss-body{flex:1; min-width:0;}
+      .sound-sample .ss-name{display:block; font-size:13.5px; font-weight:700; line-height:1.35;}
+      .sound-sample .ss-desc{display:block; font-size:11px; color:rgba(34,52,60,.62); line-height:1.45;}
+      .sound-sample .ss-play{flex:none; font-size:11.5px; font-weight:700; color:var(--accent); white-space:nowrap;}
+      .sound-sample.playing{border-color:var(--accent); box-shadow:0 0 0 2px rgba(46,139,154,.22);}
+      @media (max-width:560px){
+        .sound-panel{top:calc(108px + env(safe-area-inset-top));}
+      }
+
+      /* ---------- rain showcase controls ---------- */
+      .rain-panel{
+        position:fixed; top:calc(64px + env(safe-area-inset-top)); right:12px; z-index:31;
+        width:min(320px, calc(100vw - 24px));
+        background:var(--panel); border:1px solid var(--panel-line);
+        backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+        border-radius:16px; box-shadow:0 14px 36px rgba(5,30,45,.24);
+        padding:14px 16px 12px;
+      }
+      .rain-panel[hidden]{display:none !important;}
+      .rain-panel-head{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;}
+      .rain-panel-head strong{font-size:13.5px; letter-spacing:.04em; white-space:nowrap;}
+      .rain-panel-head span{font-size:11px; color:var(--ink-soft);}
+      .rain-collapse-btn{
+        border:0; background:transparent; color:var(--accent);
+        padding:3px 6px; font-size:11.5px; font-weight:700; min-height:30px;
+        display:inline-flex; align-items:center; gap:4px; flex:none; cursor:pointer;
+      }
+      .rain-collapse-btn svg{width:12px; height:12px; flex:none; transition:transform .25s ease;}
+      /* collapsed: about half the previous footprint — a small strip on the water */
+      .rain-panel.collapsed{width:auto; padding:4px 7px; border-radius:10px;}
+      .rain-panel.collapsed .rain-panel-head strong{font-size:10.5px; letter-spacing:0;}
+      .rain-panel.collapsed .rain-collapse-btn{min-height:20px; padding:0 5px; font-size:9.5px;}
+      .rain-panel.collapsed .rain-collapse-btn svg{width:9px; height:9px;}
+      .rain-panel.collapsed .rain-panel-head{margin-bottom:0;}
+      .rain-panel.collapsed .rain-control,
+      .rain-panel.collapsed .rain-panel-note{display:none;}
+      .rain-panel.collapsed .rain-collapse-btn svg{transform:rotate(180deg);}
+      .rain-control{margin-top:12px;}
+      .rain-control:first-of-type{margin-top:2px;}
+      .rain-control label{display:flex; justify-content:space-between; align-items:baseline; gap:8px; font-size:13px; font-weight:600;}
+      .rain-control label output{font-size:12.5px; font-weight:700; color:var(--accent); white-space:nowrap;}
+      .rain-control .rain-hint{display:flex; justify-content:space-between; font-size:10.5px; color:var(--ink-soft); margin-top:2px;}
+      .rain-control input[type="range"]{
+        width:100%; margin:8px 0 2px; accent-color:var(--accent); height:28px; cursor:pointer;
+      }
+      .rain-panel-note{margin:10px 0 0; font-size:11px; line-height:1.6; color:var(--ink-soft);}
+      @media (max-width:560px){
+        .rain-panel{top:calc(108px + env(safe-area-inset-top)); left:12px; right:12px; width:auto;}
+        .rain-panel.collapsed{left:auto; width:auto;}
+      }
+
+      /* ---------- floating memos: front-facing sheets hovering on the surface ---------- */
+      .memo{
+        position:absolute; left:0; top:0; pointer-events:auto; cursor:pointer;
+        width:max-content; max-width:min(240px,62vw);
+        will-change:transform; z-index:5;
+        -webkit-tap-highlight-color:transparent;
+      }
+      .memo.focused{z-index:20;}
+      .memo.rain-hidden{display:none !important;}
+      /* no cast shadow under the sheet: a shadow painted on the outer
+         wrapper stayed behind when the card itself sank, so the sheet
+         carries everything on .memo-card instead — including the water
+         clinging to it (see --shadow): a ~3px translucent water rim
+         hugging the edge, a hairline of light just outside it, and a
+         faint wet sheen. Being part of the card's own box-shadow, the
+         rim fades, blurs and sinks together with the words. */
+      .memo-card{
+        position:relative; z-index:1; overflow:hidden;
+        /* front-facing, hovering just above the surface — no backward tip,
+           so the words stay easy to read; the slight lift is carried by
+           the clinging-water rim around the edge */
+        transform:translateY(-2px);
+        border-radius:16px;
+        padding:11px 13px 12px;
+        box-shadow:var(--shadow);
+        border:1px solid rgba(255,255,255,.72);
+        border-bottom-color:rgba(120,190,210,.55);
+        color:var(--card-ink);
+        backdrop-filter:blur(4px) saturate(1.35) brightness(1.06);
+        -webkit-backdrop-filter:blur(4px) saturate(1.35) brightness(1.06);
+        transition:opacity .55s ease, filter .55s ease, transform .55s ease;
+      }
+      .memo[data-type="quote"] .memo-card{
+        background:
+          linear-gradient(158deg, rgba(255,255,255,.62) 0%, rgba(214,242,248,.30) 38%, rgba(126,196,220,.30) 78%, rgba(84,160,192,.36) 100%),
+          var(--card-quote);
+      }
+      .memo[data-type="memory"] .memo-card{
+        background:
+          linear-gradient(158deg, rgba(255,255,255,.60) 0%, rgba(250,240,214,.30) 38%, rgba(168,206,214,.30) 78%, rgba(96,164,188,.36) 100%),
+          var(--card-memory);
+        border-radius:16px;
+      }
+      .memo-card::before{ /* sunlight lying across the flat top face */
+        content:""; position:absolute; left:0; right:0; top:0; height:56%;
+        background:linear-gradient(168deg, rgba(255,255,255,.58) 0%, rgba(255,255,255,.14) 52%, rgba(255,255,255,0) 100%);
+        pointer-events:none;
+      }
+      .memo-card::after{ /* the slab's thickness: a deeper water edge along the bottom */
+        content:""; position:absolute; left:0; right:0; bottom:0; height:9px;
+        background:linear-gradient(90deg, rgba(52,138,168,.18), rgba(38,118,152,.55) 30%, rgba(24,96,132,.68) 55%, rgba(52,150,180,.5) 82%, rgba(52,138,168,.18));
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.45), inset 0 -2px 3px rgba(10,55,80,.35);
+        pointer-events:none;
+      }
+      .memo-text, .memo-meta{position:relative; z-index:1;}
+      /* pressing a sheet dips it gently into the surface */
+      .memo:active .memo-card{transform:translateY(1px) scale(.985);}
+      .memo-text{
+        font-family:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+        font-size:15px; line-height:1.65; font-weight:500;
+        display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden;
+        word-break:break-word; white-space:pre-wrap;
+      }
+      .memo[data-type="quote"] .memo-text{font-size:15.5px;}
+      .memo-meta{
+        margin-top:5px; font-size:11px; letter-spacing:.04em;
+        color:rgba(34,52,60,.62); display:flex; gap:6px; align-items:center; flex-wrap:wrap;
+      }
+      .memo-type{
+        font-size:10px; font-weight:700; letter-spacing:.12em;
+        padding:1px 6px; border-radius:999px;
+      }
+      .memo[data-type="quote"] .memo-type{background:rgba(46,139,154,.16); color:#22606e;}
+      .memo[data-type="memory"] .memo-type{background:rgba(196,132,52,.18); color:#8a5a1d;}
+      .memo .buoy{
+        position:absolute; top:-7px; right:-4px; width:16px; height:16px; border-radius:50%;
+        background:radial-gradient(circle at 35% 30%, #ffb27a, var(--buoy) 65%);
+        border:2px solid rgba(255,255,255,.9);
+        box-shadow:0 2px 6px rgba(0,0,0,.3); display:none;
+      }
+      .memo.pinned .buoy{display:block;}
+      .memo.sunk .memo-card{opacity:.62; filter:saturate(.75);}
+      .memo.sunk .memo-text{-webkit-line-clamp:2;}
+
+      /* emergence: words start submerged under the surface, then rise up through it */
+      .memo.submerged .memo-card{
+        opacity:0; transform:translateY(30px) scale(.94);
+        filter:blur(7px) brightness(.72) saturate(.45);
+      }
+      @keyframes riseCard{
+        0%{opacity:0; transform:translateY(30px) scale(.94); filter:blur(7px) brightness(.72) saturate(.45);}
+        45%{opacity:.8; filter:blur(2.5px) brightness(.93) saturate(.82);}
+        78%{opacity:1; transform:translateY(-6px) scale(1.008); filter:blur(0) brightness(1.02) saturate(1);}
+        100%{opacity:1; transform:translateY(-2px) scale(1); filter:blur(0) brightness(1) saturate(1);}
+      }
+      .memo.emerging .memo-card{animation:riseCard 1.6s cubic-bezier(.22,.8,.3,1) both;}
+      @keyframes focusPulse{
+        0%{box-shadow:0 0 0 0 rgba(127,209,200,.0), var(--shadow);}
+        30%{box-shadow:0 0 0 10px rgba(127,209,200,.35), var(--shadow);}
+        100%{box-shadow:0 0 0 0 rgba(127,209,200,0), var(--shadow);}
+      }
+      .memo.focused:not(.emerging) .memo-card{animation:focusPulse 1.1s ease-out 2;}
+
+      .empty-hint{
+        position:fixed; left:50%; top:38%; transform:translate(-50%,-50%); z-index:4;
+        text-align:center; color:#fff; text-shadow:0 1px 12px rgba(0,30,50,.45);
+        font-family:"Shippori Mincho",serif; font-size:17px; line-height:2; padding:0 24px;
+        pointer-events:none;
+      }
+      .empty-hint small{font-family:"Zen Kaku Gothic New",sans-serif; font-size:12.5px; opacity:.85;}
+
+      .stir-hint{
+        position:fixed; left:12px; bottom:calc(12px + env(safe-area-inset-bottom)); z-index:6;
+        font-size:11.5px; color:#fff; text-shadow:0 1px 8px rgba(0,30,50,.5);
+        opacity:.85; pointer-events:none; line-height:1.7; max-width:46vw;
+      }
+
+      /* ---------- composer ---------- */
+      .composer{
+        position:fixed; left:50%; transform:translateX(-50%); z-index:30;
+        bottom:calc(10px + env(safe-area-inset-bottom));
+        width:min(680px, calc(100vw - 20px));
+        background:var(--panel); border:1px solid var(--panel-line);
+        backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+        border-radius:18px; box-shadow:0 14px 40px rgba(5,30,45,.28);
+        padding:12px 14px 12px;
+      }
+      .composer-head{display:flex; align-items:center; justify-content:space-between; gap:8px;}
+      .type-toggle{display:flex; gap:6px; padding:2px 0;}
+      .type-toggle button{border:0; background:transparent; color:var(--ink-soft); padding:4px 8px; font-size:13.5px; min-height:36px; letter-spacing:.05em;}
+      .type-toggle button[aria-pressed="true"]{
+        color:var(--accent); font-weight:700;
+        text-decoration:underline wavy var(--accent) 1.5px; text-underline-offset:5px;
+      }
+      .composer-title{font-size:12px; color:var(--ink-soft); letter-spacing:.06em;}
+      .composer textarea{
+        width:100%; margin-top:10px; border:1px solid var(--panel-line); border-radius:12px;
+        background:rgba(255,255,255,.65); color:#22343c;
+        font-family:"Shippori Mincho","Hiragino Mincho ProN",serif; font-size:16px; line-height:1.6;
+        padding:10px 12px; resize:none; min-height:64px; outline:none;
+      }
+      html[data-theme="evening"] .composer textarea, html[data-theme="night"] .composer textarea{background:rgba(255,255,255,.92);}
+      .composer textarea:focus{border-color:var(--accent); box-shadow:0 0 0 3px rgba(46,139,154,.22);}
+      .meta-row{display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;}
+      .meta-row input{
+        flex:1 1 130px; border:1px solid var(--panel-line); border-radius:10px; min-height:38px;
+        padding:6px 10px; font-size:13.5px; background:rgba(255,255,255,.75); color:#22343c; outline:none;
+      }
+      .meta-row input:focus{border-color:var(--accent);}
+      .composer-foot{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:10px;}
+      .composer-note{font-size:11px; color:var(--ink-soft);}
+      .drop-btn{
+        border:0; background:transparent; padding:8px 10px; min-height:42px;
+        color:var(--accent); font-weight:700; font-size:15.5px; letter-spacing:.05em;
+        display:inline-flex; align-items:center; gap:7px;
+      }
+      .ghost-btn{
+        border:0; background:transparent; color:var(--ink-soft);
+        padding:6px 8px; font-size:13px;
+      }
+      .composer.closed{display:none;}
+      #editBanner{display:none; align-items:center; gap:8px; margin-top:8px; font-size:12.5px; color:var(--accent); font-weight:700;}
+      #editBanner.show{display:flex;}
+
+      /* ---------- shore list drawer ---------- */
+      .drawer-backdrop{
+        position:fixed; inset:0; z-index:40; background:rgba(6,25,38,.35);
+        opacity:0; pointer-events:none; transition:opacity .25s;
+      }
+      .drawer-backdrop.open{opacity:1; pointer-events:auto;}
+      .drawer{
+        position:fixed; top:0; right:0; bottom:0; z-index:41;
+        width:min(360px, 92vw);
+        background:var(--panel); border-left:1px solid var(--panel-line);
+        backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+        transform:translateX(105%); transition:transform .32s cubic-bezier(.25,.8,.3,1);
+        display:flex; flex-direction:column;
+        padding:calc(14px + env(safe-area-inset-top)) 16px calc(14px + env(safe-area-inset-bottom));
+      }
+      .drawer.open{transform:translateX(0);}
+      .drawer[hidden]{display:none !important;}
+      .drawer-head{display:flex; align-items:baseline; justify-content:space-between; gap:8px;}
+      .drawer-head h2{font-family:"Shippori Mincho",serif; font-size:19px; margin:0; font-weight:600;}
+      .drawer-count{font-size:12px; color:var(--ink-soft);}
+      .drawer-close{border:0; background:transparent; width:38px; height:38px; font-size:16px; color:var(--ink-soft); flex:none;}
+      .drawer input[type="search"]{
+        width:100%; margin-top:12px; border:1px solid var(--panel-line); border-radius:10px;
+        min-height:40px; padding:6px 12px; font-size:14px; background:rgba(255,255,255,.8); color:#22343c; outline:none;
+      }
+      .filter-row{display:flex; gap:6px; margin-top:10px; flex-wrap:wrap;}
+      .filter-row button{
+        border:0; background:transparent; color:var(--ink-soft);
+        padding:4px 8px; font-size:13px; min-height:36px; letter-spacing:.04em;
+      }
+      .filter-row button[aria-pressed="true"]{
+        color:var(--accent); font-weight:700;
+        text-decoration:underline wavy var(--accent) 1.5px; text-underline-offset:5px;
+      }
+      .shore-list{flex:1; overflow-y:auto; margin-top:12px; display:flex; flex-direction:column; gap:8px; padding-bottom:6px;}
+      .shore-item{
+        flex:none; /* never let list rows shrink: shrunk rows made the text overlap */
+        text-align:left; border:1px solid var(--panel-line); border-radius:12px;
+        background:rgba(255,255,255,.55); padding:10px 12px; color:#22343c; width:100%;
+      }
+      html[data-theme="evening"] .shore-item, html[data-theme="night"] .shore-item{background:rgba(255,255,255,.88);}
+      .shore-item .si-text{
+        font-family:"Shippori Mincho",serif; font-size:14px; line-height:1.6;
+        display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; white-space:pre-wrap; word-break:break-word;
+      }
+      .shore-item .si-meta{margin-top:4px; font-size:11px; color:rgba(34,52,60,.6); display:flex; gap:6px; align-items:center; flex-wrap:wrap;}
+      .shore-empty{font-size:13px; color:var(--ink-soft); text-align:center; padding:24px 0; line-height:1.8;}
+      .drawer-foot{border-top:1px solid var(--panel-line); padding-top:12px; display:flex; gap:8px; flex-wrap:wrap;}
+      .drawer-foot button, .drawer-foot label{
+        border:0; background:transparent; color:var(--accent); font-weight:600;
+        padding:6px 8px; font-size:13px; min-height:36px;
+        display:inline-flex; align-items:center; cursor:pointer;
+      }
+
+      /* ---------- detail sheet ---------- */
+      .sheet-backdrop{
+        position:fixed; inset:0; z-index:50; background:rgba(6,25,38,.4);
+        display:none; align-items:flex-end; justify-content:center;
+      }
+      .sheet-backdrop.open{display:flex;}
+      .sheet{
+        width:min(560px, 100vw); max-height:82vh; overflow-y:auto;
+        background:var(--panel); border-radius:20px 20px 0 0; border:1px solid var(--panel-line);
+        backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+        padding:20px 22px calc(18px + env(safe-area-inset-bottom));
+        animation:sheetUp .3s cubic-bezier(.25,.8,.3,1);
+      }
+      @media (min-width:640px){
+        .sheet-backdrop{align-items:center; padding:20px;}
+        .sheet{border-radius:20px;}
+      }
+      @keyframes sheetUp{from{transform:translateY(26px); opacity:.4;} to{transform:translateY(0); opacity:1;}}
+      .sheet .s-type{font-size:11px; font-weight:700; letter-spacing:.14em; color:var(--accent);}
+      .sheet .s-text{
+        font-family:"Shippori Mincho",serif; font-size:20px; line-height:1.85; font-weight:500;
+        margin:10px 0 6px; white-space:pre-wrap; word-break:break-word; color:var(--ink);
+      }
+      html[data-theme="day"] .sheet .s-text, html[data-theme="morning"] .sheet .s-text{color:#1d3038;}
+      .sheet .s-meta{font-size:13px; color:var(--ink-soft); line-height:1.9;}
+      .sheet-actions{display:flex; gap:8px; flex-wrap:wrap; margin-top:16px;}
+      .sheet-actions button{padding:7px 10px; font-size:14px; min-height:40px;}
+      .btn-primary{border:0; background:transparent; color:var(--accent); font-weight:700;}
+      .btn-plain{border:0; background:transparent; color:var(--ink);}
+      .btn-danger{border:0; background:transparent; color:#c0392b;}
+      html[data-theme="evening"] .btn-danger, html[data-theme="night"] .btn-danger{color:#ff9a8a; border-color:rgba(255,154,138,.4);}
+
+      .toast{
+        position:fixed; left:50%; bottom:calc(26px + env(safe-area-inset-bottom)); transform:translateX(-50%) translateY(8px);
+        z-index:60; background:rgba(10,35,50,.88); color:#eaf6f8; font-size:13px;
+        padding:9px 18px; border-radius:999px; opacity:0; pointer-events:none; transition:opacity .3s, transform .3s;
+        max-width:88vw; text-align:center;
+      }
+      .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+      body.composer-open .toast{bottom:calc(196px + env(safe-area-inset-bottom));}
+
+      /* ---------- today's pick / anniversary ---------- */
+      /* today's pick notice: a pale-gold water card at the centre of the
+         pond, in the same material as the floating memo cards (water
+         sheen on top, thicker water edge below, the ~3px clinging-water
+         rim in its box-shadow) — fine droplets keep splashing around it */
+      .today-notice{
+        position:fixed; left:50%; top:50%; transform:translate(-50%,-50%);
+        z-index:46; width:min(340px, calc(100vw - 48px));
+      }
+      .today-notice[hidden]{display:none !important;}
+      .today-drops{position:absolute; inset:-110px; pointer-events:none;}
+      .today-drop{
+        position:absolute; left:0; top:0; border-radius:50%;
+        background:radial-gradient(circle at 32% 30%, rgba(255,255,255,.95), rgba(250,226,160,.8) 55%, rgba(216,175,90,.35));
+        box-shadow:0 0 3px rgba(255,240,190,.5);
+        will-change:transform,opacity;
+      }
+      @keyframes todayRise{
+        0%{opacity:0; transform:translateY(26px) scale(.95); filter:blur(6px) brightness(.8) saturate(.55);}
+        55%{opacity:1; filter:blur(1px) brightness(1) saturate(1);}
+        80%{transform:translateY(-5px) scale(1.005);}
+        100%{opacity:1; transform:translateY(-2px) scale(1); filter:blur(0) brightness(1) saturate(1);}
+      }
+      .today-card{
+        position:relative; overflow:hidden; text-align:center;
+        transform:translateY(-2px);
+        border-radius:16px; padding:16px 18px 12px;
+        border:1px solid rgba(255,246,205,.9);
+        border-bottom-color:rgba(198,158,78,.55);
+        color:#3d3016;
+        background:
+          linear-gradient(158deg, rgba(255,255,255,.66) 0%, rgba(252,240,200,.42) 38%, rgba(238,205,130,.38) 78%, rgba(203,163,80,.42) 100%),
+          rgba(250,238,196,.55);
+        backdrop-filter:blur(4px) saturate(1.3) brightness(1.05);
+        -webkit-backdrop-filter:blur(4px) saturate(1.3) brightness(1.05);
+        box-shadow:0 0 0 3px rgba(216,178,95,.48), 0 0 0 4px rgba(255,250,225,.34), 0 0 14px 4px rgba(198,158,70,.26), inset 0 1px 1px rgba(255,255,255,.95), inset 0 -9px 14px rgba(160,120,45,.26), inset 7px 0 14px rgba(255,255,255,.22), inset -7px 0 14px rgba(160,120,45,.14);
+        animation:todayRise 1.3s cubic-bezier(.22,.8,.3,1) both;
+      }
+      .today-card::before{ /* sunlight lying across the flat top face, as on the memo cards */
+        content:""; position:absolute; left:0; right:0; top:0; height:56%;
+        background:linear-gradient(168deg, rgba(255,255,255,.58) 0%, rgba(255,255,255,.14) 52%, rgba(255,255,255,0) 100%);
+        pointer-events:none;
+      }
+      .today-card::after{ /* the slab's thickness: a deeper golden water edge along the bottom */
+        content:""; position:absolute; left:0; right:0; bottom:0; height:9px;
+        background:linear-gradient(90deg, rgba(190,150,70,.18), rgba(178,138,58,.5) 30%, rgba(158,118,40,.62) 55%, rgba(190,155,75,.45) 82%, rgba(190,150,70,.18));
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.5), inset 0 -2px 3px rgba(110,80,20,.35);
+        pointer-events:none;
+      }
+      .today-card strong{
+        position:relative; z-index:1; display:block;
+        font-size:12px; font-weight:700; letter-spacing:.16em; color:#9a741f;
+      }
+      .today-card .today-text{
+        position:relative; z-index:1; display:block;
+        font-family:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+        font-size:16.5px; line-height:1.75; font-weight:500; margin-top:9px;
+        display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden;
+        word-break:break-word;
+      }
+      .today-actions{position:relative; z-index:1; display:flex; justify-content:center; gap:16px; margin-top:8px;}
+      .today-actions button{
+        border:0; background:transparent; color:#9a741f; font-weight:700;
+        font-size:13.5px; letter-spacing:.05em; padding:5px 8px; min-height:34px; cursor:pointer;
+        text-shadow:0 1px 5px rgba(255,255,255,.7);
+      }
+      .today-label{
+        display:inline-block; font-size:10px; font-weight:700; letter-spacing:.1em;
+        padding:1px 7px; border-radius:999px; margin-bottom:5px;
+        background:var(--accent); color:var(--accent-ink);
+      }
+      .memo.anniversary .today-label{background:#c47a1e; color:#fff;}
+      .memo.today-pick{z-index:18;}
+      .memo.today-pick .memo-card{
+        border-color:rgba(255,255,255,.95);
+        box-shadow:0 0 0 3px rgba(31,122,140,.55), 0 0 0 5px rgba(255,255,255,.35), 0 0 18px 5px rgba(31,122,140,.28), inset 0 1px 1px rgba(255,255,255,.95), inset 0 -9px 14px rgba(35,105,135,.24);
+        padding:14px 16px 15px;
+      }
+      .memo.today-pick .memo-text{font-size:17px; line-height:1.7; -webkit-line-clamp:5;}
+      .memo.anniversary .memo-card{
+        box-shadow:0 0 0 3px rgba(212,145,44,.6), 0 0 0 5px rgba(255,255,255,.32), 0 0 18px 5px rgba(212,145,44,.3), inset 0 1px 1px rgba(255,255,255,.95), inset 0 -9px 14px rgba(35,105,135,.22);
+      }
+      @media (max-width:560px){
+        .memo.today-pick .memo-text{font-size:15.5px;}
+        .today-card .today-text{font-size:15px;}
+      }
+
+      @media (max-width:560px){
+        .stir-hint{display:none;}
+        .memo{max-width:46vw;}
+        .memo-text{font-size:13.5px; line-height:1.6; -webkit-line-clamp:3;}
+        .memo[data-type="quote"] .memo-text{font-size:14px;}
+        .memo-card{padding:9px 11px 8px;}
+        .composer{padding:10px 12px;}
+        .topbar{flex-wrap:wrap;}
+      }
+      @media (prefers-reduced-motion: reduce){
+        .memo.emerging .memo-card, .sheet, .today-card{animation-duration:.01s;}
+        .drawer{transition:none;}
+        .topbar .seg button, .top-actions .pill-btn, button.fuwo{animation:none !important;}
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="water" aria-hidden="true"></canvas>
+    <div id="floatLayer" aria-label="水面に浮かぶメモ"></div>
+
+    <div class="topbar">
+      <div class="seg" role="group" aria-label="時間帯">
+        <button type="button" data-theme-btn="auto" aria-pressed="true">自動</button>
+        <button type="button" data-theme-btn="morning" aria-pressed="false">朝</button>
+        <button type="button" data-theme-btn="day" aria-pressed="true">昼</button>
+        <button type="button" data-theme-btn="evening" aria-pressed="false">夕</button>
+        <button type="button" data-theme-btn="night" aria-pressed="false">夜</button>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="pill-btn pill-accent" id="composeBtn" aria-expanded="false" aria-controls="composer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          記入
+        </button>
+        <button type="button" class="pill-btn" id="rainBtn" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 15.5a4.5 4.5 0 0 0-1.6-8.7 6 6 0 0 0-11.6 1.6A4 4 0 0 0 7 16.4"/><path d="M8 19.5c-.5 1-.5 1.5 0 2.5M12.5 19.5c-.5 1-.5 1.5 0 2.5M17 19.5c-.5 1-.5 1.5 0 2.5"/></svg>
+          雨の鑑賞
+        </button>
+        <button type="button" class="pill-btn" id="waveBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 9c2.5 0 2.5 2.5 5 2.5S9.5 9 12 9s2.5 2.5 5 2.5S19.5 9 22 9M2 15c2.5 0 2.5 2.5 5 2.5s2.5-2.5 5-2.5 2.5 2.5 5 2.5 2.5-2.5 5-2.5"/></svg>
+          大波
+        </button>
+        <button type="button" class="pill-btn" id="soundBtn" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9.4 9.4 0 0 1 0 13"/></svg>
+          水音
+        </button>
+        <button type="button" class="pill-btn" id="soundSampleBtn" aria-expanded="false" aria-controls="soundPanel">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          音サンプル
+        </button>
+        <button type="button" class="pill-btn" id="vortexBtn" aria-pressed="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M17 3v4h-4"/></svg>
+          タグの渦
+        </button>
+        <button type="button" class="pill-btn" id="listBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+          汀リスト
+        </button>
+      </div>
+    </div>
+
+    <div class="sound-panel" id="soundPanel" hidden aria-label="水の音のサンプル">
+      <div class="sound-panel-head">
+        <strong>水音サンプル — 聞き比べ</strong>
+        <button type="button" class="rain-collapse-btn" id="soundPanelClose" aria-label="水音サンプルを閉じる">閉じる</button>
+      </div>
+      <p class="sound-panel-note">全部この端末で合成している音です（音源ファイルなし）。タップで再生します。水音がオフでも試聴できます。</p>
+      <div class="sound-sample-list">
+        <button type="button" class="sound-sample" data-sample="1"><span class="ss-num">1</span><span class="ss-body"><span class="ss-name">ぽちゃん（丸い泡）</span><span class="ss-desc">今の音。低い泡の音がポトッと沈む</span></span><span class="ss-play">▶ 再生</span></button>
+        <button type="button" class="sound-sample" data-sample="2"><span class="ss-num">2</span><span class="ss-body"><span class="ss-name">ぽとり（小さい雫）</span><span class="ss-desc">小さく短い一滴。軽くて控えめ</span></span><span class="ss-play">▶ 再生</span></button>
+        <button type="button" class="sound-sample" data-sample="3"><span class="ss-num">3</span><span class="ss-body"><span class="ss-name">ちゃぽん（広がる水面）</span><span class="ss-desc">少し大きめの一滴＋水面が広がる余韻</span></span><span class="ss-play">▶ 再生</span></button>
+        <button type="button" class="sound-sample" data-sample="4"><span class="ss-num">4</span><span class="ss-body"><span class="ss-name">ぽこぽこ（泡が続く）</span><span class="ss-desc">小さな泡が数回続いて浮かび上がる</span></span><span class="ss-play">▶ 再生</span></button>
+        <button type="button" class="sound-sample" data-sample="5"><span class="ss-num">5</span><span class="ss-body"><span class="ss-name">しずくの連なり（雨粒）</span><span class="ss-desc">雫が間をあけて数滴落ちる、雨の始まり</span></span><span class="ss-play">▶ 再生</span></button>
+      </div>
+    </div>
+
+    <div class="rain-panel" id="rainPanel" hidden aria-label="雨の鑑賞の調整">
+      <div class="rain-panel-head">
+        <strong>雨の鑑賞 — 調整</strong>
+        <button type="button" class="rain-collapse-btn" id="rainCollapseBtn" aria-expanded="true" aria-label="調整パネルを小さく閉じる">
+          <span id="rainCollapseLabel">小さくする</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>
+        </button>
+      </div>
+      <div class="rain-control">
+        <label for="rainFreqRange">雨の降る頻度 <output id="rainFreqVal" for="rainFreqRange">ふつう</output></label>
+        <input type="range" id="rainFreqRange" min="1" max="10" step="1" value="5" aria-label="雨の降る頻度" />
+        <div class="rain-hint"><span>まばら</span><span>しとしと</span><span>どしゃ降り</span></div>
+      </div>
+      <div class="rain-control">
+        <label for="showcaseSecRange">カードの入れ替わり <output id="showcaseSecVal" for="showcaseSecRange">5秒ごと</output></label>
+        <input type="range" id="showcaseSecRange" min="3" max="20" step="1" value="5" aria-label="カードの入れ替わりの時間（秒）" />
+        <div class="rain-hint"><span>3秒（速い）</span><span>20秒（ゆっくり）</span></div>
+      </div>
+      <p class="rain-panel-note">スライダーはすぐに反映されます。設定はこの端末に保存され、次回の鑑賞でも使われます。</p>
+    </div>
+
+    <div class="today-notice" id="todayNotice" hidden role="status" aria-label="今日の一枚の知らせ">
+      <div class="today-drops" id="todayDrops" aria-hidden="true"></div>
+      <div class="today-card">
+        <strong id="todayBannerTitle">今日の一枚</strong>
+        <span class="today-text" id="todayBannerText"></span>
+        <div class="today-actions">
+          <button type="button" id="todayBannerOpen">ひらく</button>
+          <button type="button" id="todayBannerClose" aria-label="今日の一枚の知らせを閉じる">閉じる</button>
+        </div>
+      </div>
+    </div>
+
+    <p class="empty-hint" id="emptyHint" hidden>まだ言葉が浮かんでいません<br /><small>右上の「記入」から書いて水に落とすと、ここに浮かびます</small></p>
+    <p class="stir-hint">水面をなでると波紋が広がって近くの言葉を押し流し、沈んでいた記憶も浮かび上がります<br />大波は「大波」ボタンかダブルクリックのときだけ来ます（自動では来ません）<br />同じタグの言葉は「タグの渦」で近くに寄り合い、テーマは「自動」で時刻に合わせて変わります</p>
+
+    <section class="composer closed" id="composer" aria-label="メモを書く">
+      <div class="composer-head">
+        <div class="type-toggle" role="group" aria-label="メモの種類">
+          <button type="button" id="typeQuote" aria-pressed="true">名言</button>
+          <button type="button" id="typeMemory" aria-pressed="false">記憶</button>
+        </div>
+        <button type="button" class="ghost-btn" id="collapseBtn">閉じる</button>
+      </div>
+      <div class="composer-body">
+        <div id="editBanner"><span>編集中です</span><button type="button" class="ghost-btn" id="cancelEditBtn">編集をやめる</button></div>
+        <textarea id="inputText" rows="3" placeholder="心に残しておきたい言葉を…" aria-label="メモ本文"></textarea>
+        <div class="meta-row">
+          <input id="inputSource" type="text" placeholder="出典・誰の言葉か" aria-label="出典" />
+          <input id="inputDate" type="date" aria-label="日付" hidden />
+          <input id="inputTag" type="text" placeholder="ひとことタグ（例：旅）" aria-label="タグ" hidden />
+        </div>
+        <div class="composer-foot">
+          <span class="composer-note">この端末の中だけに保存されます</span>
+          <button type="button" class="drop-btn" id="dropBtn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3c3.5 4.2 6 7.6 6 10.5a6 6 0 1 1-12 0C6 10.6 8.5 7.2 12 3z"/></svg>
+            <span id="dropBtnLabel">水に落とす</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <div class="drawer-backdrop" id="drawerBackdrop"></div>
+    <aside class="drawer" id="drawer" aria-label="汀リスト" hidden>
+      <div class="drawer-head">
+        <div>
+          <h2>汀リスト</h2>
+          <span class="drawer-count" id="drawerCount"></span>
+        </div>
+        <button type="button" class="drawer-close" id="drawerClose" aria-label="閉じる">✕</button>
+      </div>
+      <input type="search" id="searchInput" placeholder="言葉・出典・タグで探す" aria-label="検索" />
+      <div class="filter-row" role="group" aria-label="絞り込み">
+        <button type="button" data-filter="all" aria-pressed="true">すべて</button>
+        <button type="button" data-filter="quote" aria-pressed="false">名言</button>
+        <button type="button" data-filter="memory" aria-pressed="false">記憶</button>
+        <button type="button" data-filter="pinned" aria-pressed="false">固定のみ</button>
+      </div>
+      <div class="shore-list" id="shoreList"></div>
+      <div class="drawer-foot">
+        <button type="button" id="exportJsonBtn">JSONで書き出す</button>
+        <button type="button" id="exportTxtBtn">テキストで書き出す</button>
+        <label for="importFile">読み込む<input id="importFile" type="file" accept=".json,application/json" hidden /></label>
+      </div>
+    </aside>
+
+    <div class="sheet-backdrop" id="sheetBackdrop">
+      <div class="sheet" role="dialog" aria-modal="true" aria-label="メモの詳細">
+        <div class="s-type" id="sheetType"></div>
+        <p class="s-text" id="sheetText"></p>
+        <div class="s-meta" id="sheetMeta"></div>
+        <div class="sheet-actions">
+          <button type="button" class="btn-primary" id="sheetPinBtn">ブイで固定する</button>
+          <button type="button" class="btn-plain" id="sheetEditBtn">編集する</button>
+          <button type="button" class="btn-danger" id="sheetDeleteBtn">水底に沈める（削除）</button>
+          <button type="button" class="btn-plain" id="sheetCloseBtn">閉じる</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+"use strict";
+var STORE_KEY = "migiwamemo.v1";
+var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------------- state ---------------- */
+function uid(){ return "m" + Date.now().toString(36) + Math.random().toString(36).slice(2,7);}
+function starterMemos(){
+var now = Date.now();
+return [
+{ id: uid()+"a", type:"quote", text:"一期一会", source:"茶道の心得（千利休に由来）", date:"", tag:"", pinned:true, fx:0.14, fy:0.20, createdAt:now-4000, surfacedAt:now},
+{ id: uid()+"b", type:"quote", text:"雨ニモマケズ\n風ニモマケズ", source:"宮沢賢治『雨ニモマケズ』", date:"", tag:"", pinned:false, fx:0.55, fy:0.15, createdAt:now-3000, surfacedAt:now},
+{ id: uid()+"c", type:"quote", text:"人生は近くで見ると悲劇だが、遠くから見れば喜劇だ", source:"チャールズ・チャップリン", date:"", tag:"", pinned:false, fx:0.68, fy:0.44, createdAt:now-2000, surfacedAt:now},
+{ id: uid()+"d", type:"memory", text:"（サンプル）初めて海を見た日。波の音が大きくて少し怖かったのに、ずっと笑っていた。", source:"", date:"", tag:"サンプル", pinned:false, fx:0.24, fy:0.52, createdAt:now-1000, surfacedAt:now}
+];
+}
+var state = { memos: [], theme: "day", initialized: false, rainFreq: 5, showcaseSec: 5};
+function save(){
+try{ localStorage.setItem(STORE_KEY, JSON.stringify(state));}catch(e){}
+}
+function load(){
+try{
+var raw = localStorage.getItem(STORE_KEY);
+if(raw){ var p = JSON.parse(raw); if(p && Array.isArray(p.memos)){ state = p; return;}}
+}catch(e){}
+state = { memos: starterMemos(), theme: "day", initialized: true, rainFreq: 5, showcaseSec: 5, themeMode: "auto", soundOn: false, tagVortex: true};
+save();
+}
+load();
+if(!state.theme) state.theme = "day";
+if(typeof state.themeMode !== "string" || (state.themeMode !== "auto" && state.themeMode !== "manual")) state.themeMode = "auto";
+if(typeof state.soundOn !== "boolean") state.soundOn = false;
+if(typeof state.tagVortex !== "boolean") state.tagVortex = true;
+if(typeof state.rainFreq !== "number" || isNaN(state.rainFreq)) state.rainFreq = 5;
+state.rainFreq = Math.min(10, Math.max(1, Math.round(state.rainFreq)));
+if(typeof state.showcaseSec !== "number" || isNaN(state.showcaseSec)) state.showcaseSec = 5;
+state.showcaseSec = Math.min(20, Math.max(3, Math.round(state.showcaseSec)));
+if(typeof state.rainPanelCollapsed !== "boolean") state.rainPanelCollapsed = false;
+
+/* ---------------- dom ---------------- */
+var canvas = document.getElementById("water");
+var ctx = canvas.getContext("2d");
+var layer = document.getElementById("floatLayer");
+var emptyHint = document.getElementById("emptyHint");
+var toastEl = document.getElementById("toast");
+var toastTimer = null;
+function toast(msg){
+toastEl.textContent = msg; toastEl.classList.add("show");
+clearTimeout(toastTimer); toastTimer = setTimeout(function(){ toastEl.classList.remove("show");}, 2600);
+}
+
+/* ---------------- water sound (synthesized, no audio files) ----------------
+Rain, ripples and the big wave are all Web Audio synthesis. The context
+is only created/resumed from a user gesture, and everything stays
+silent until 水音 is switched on. */
+var audioCtx = null, masterGain = null, rainGainNode = null, rainSourceNode = null, ambientGainNode = null, sampleGainNode = null;
+function makeNoiseBuffer(ac){
+var len = ac.sampleRate * 2;
+var buf = ac.createBuffer(1, len, ac.sampleRate);
+var d = buf.getChannelData(0);
+for(var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+return buf;
+}
+function ensureAudio(){
+if(audioCtx){ if(audioCtx.state === "suspended") audioCtx.resume(); return audioCtx; }
+try{
+var AC = window.AudioContext || window.webkitAudioContext;
+if(!AC) return null;
+audioCtx = new AC();
+masterGain = audioCtx.createGain();
+masterGain.gain.value = state.soundOn? 0.9: 0;
+masterGain.connect(audioCtx.destination);
+/* audition bus for the 5 water-sound samples: always audible on tap,
+   even while the ambient 水音 toggle is off, so they can be compared */
+sampleGainNode = audioCtx.createGain();
+sampleGainNode.gain.value = 0.9;
+sampleGainNode.connect(audioCtx.destination);
+/* quiet ambient water bed: looped noise through a low filter */
+var ambSrc = audioCtx.createBufferSource();
+ambSrc.buffer = makeNoiseBuffer(audioCtx); ambSrc.loop = true;
+var ambFilter = audioCtx.createBiquadFilter(); ambFilter.type = "lowpass"; ambFilter.frequency.value = 420;
+ambientGainNode = audioCtx.createGain(); ambientGainNode.gain.value = 0.014;
+ambSrc.connect(ambFilter); ambFilter.connect(ambientGainNode); ambientGainNode.connect(masterGain);
+ambSrc.start();
+if(typeof raining !== "undefined" && raining) startRainAudio();
+return audioCtx;
+}catch(e){ return null; }
+}
+function rainGainForFreq(){
+var f = state.rainFreq || 5;
+return 0.025 + f * 0.011;
+}
+function startRainAudio(){
+if(!audioCtx || !state.soundOn) return;
+if(rainSourceNode){ rainGainNode.gain.setTargetAtTime(rainGainForFreq(), audioCtx.currentTime, 0.4); return; }
+try{
+rainSourceNode = audioCtx.createBufferSource();
+rainSourceNode.buffer = makeNoiseBuffer(audioCtx); rainSourceNode.loop = true;
+rainSourceNode.playbackRate.value = 0.58; /* slowed noise reads as water, not static hiss */
+var hp = audioCtx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 220;
+var lp = audioCtx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 1250;
+rainGainNode = audioCtx.createGain(); rainGainNode.gain.value = 0;
+rainSourceNode.connect(hp); hp.connect(lp); lp.connect(rainGainNode); rainGainNode.connect(masterGain);
+rainSourceNode.start();
+rainGainNode.gain.setTargetAtTime(rainGainForFreq(), audioCtx.currentTime, 0.5);
+}catch(e){}
+}
+function stopRainAudio(){
+if(!audioCtx || !rainGainNode) return;
+try{
+rainGainNode.gain.setTargetAtTime(0, audioCtx.currentTime, 0.3);
+var src = rainSourceNode; rainSourceNode = null;
+setTimeout(function(){ try{ if(src) src.stop(); }catch(e){} }, 900);
+}catch(e){}
+}
+function updateRainAudio(){
+if(audioCtx && rainGainNode && rainSourceNode){
+rainGainNode.gain.setTargetAtTime(rainGainForFreq(), audioCtx.currentTime, 0.25);
+}
+}
+function playDropSound(big){
+if(!state.soundOn || !audioCtx) return;
+try{
+/* soft "pochan": the previous version was almost all band-passed
+   noise. A bandpass peak around 800-1100Hz with a fast attack has a
+   hard, woody knock — it reads as tapping a board, not water.
+   A real droplet sound is the opposite: a round, muffled bubble
+   tone that sinks in pitch, wrapped in very soft low noise.
+   So the body here is a low sine (not a bright sweep — the sweep
+   is short, low and heavily low-passed, so it never turns into
+   the old laser-like tone), a quiet low triangle for roundness,
+   and noise kept only as a faint low-passed wash underneath.
+   No bandpass, no sharp transient, no high frequencies. */
+var t0 = audioCtx.currentTime;
+var dur = big? 0.52: 0.34;
+/* shared muffling stage for the whole drop: keeps everything round */
+var lp = audioCtx.createBiquadFilter(); lp.type = "lowpass";
+lp.frequency.value = big? 760: 920; lp.Q.value = 0.4;
+lp.connect(masterGain);
+/* main bubble tone */
+var f0 = big? 330 + Math.random() * 50: 450 + Math.random() * 110;
+var f1 = f0 * (big? 0.38: 0.42);
+var osc = audioCtx.createOscillator(); osc.type = "sine";
+osc.frequency.setValueAtTime(f0, t0);
+osc.frequency.exponentialRampToValueAtTime(f1, t0 + 0.13);
+osc.frequency.exponentialRampToValueAtTime(Math.max(60, f1 * 0.82), t0 + dur * 0.7);
+var og = audioCtx.createGain();
+og.gain.setValueAtTime(0.0001, t0);
+og.gain.exponentialRampToValueAtTime(big? 0.21: 0.155, t0 + 0.02);
+og.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+osc.connect(og); og.connect(lp);
+osc.start(t0); osc.stop(t0 + dur + 0.05);
+/* quiet low body an octave below: the "pon" roundness */
+var osc2 = audioCtx.createOscillator(); osc2.type = "triangle";
+osc2.frequency.setValueAtTime(f0 * 0.5, t0);
+osc2.frequency.exponentialRampToValueAtTime(f1 * 0.5, t0 + 0.11);
+var lp2 = audioCtx.createBiquadFilter(); lp2.type = "lowpass"; lp2.frequency.value = 520;
+var og2 = audioCtx.createGain();
+og2.gain.setValueAtTime(0.0001, t0);
+og2.gain.exponentialRampToValueAtTime(big? 0.055: 0.038, t0 + 0.022);
+og2.gain.exponentialRampToValueAtTime(0.001, t0 + dur * 0.6);
+osc2.connect(og2); og2.connect(lp2); lp2.connect(masterGain);
+osc2.start(t0); osc2.stop(t0 + dur);
+/* faint water wash: low-passed noise only, slow soft attack */
+var src = audioCtx.createBufferSource();
+src.buffer = makeNoiseBuffer(audioCtx);
+src.playbackRate.value = 0.52 + Math.random() * 0.14;
+var nlp = audioCtx.createBiquadFilter(); nlp.type = "lowpass";
+nlp.frequency.setValueAtTime(600, t0);
+nlp.frequency.exponentialRampToValueAtTime(240, t0 + 0.18);
+var ng = audioCtx.createGain();
+ng.gain.setValueAtTime(0.0001, t0);
+ng.gain.exponentialRampToValueAtTime(big? 0.05: 0.03, t0 + 0.035);
+ng.gain.exponentialRampToValueAtTime(0.001, t0 + (big? 0.32: 0.22));
+src.connect(nlp); nlp.connect(ng); ng.connect(masterGain);
+src.start(t0, Math.random() * 1.2); src.stop(t0 + 0.36);
+if(!big){
+/* a tiny rebound bubble a moment later: lower and softer still */
+var t1 = t0 + 0.09 + Math.random() * 0.045;
+var rf0 = f0 * 0.72;
+var o3 = audioCtx.createOscillator(); o3.type = "sine";
+o3.frequency.setValueAtTime(rf0, t1);
+o3.frequency.exponentialRampToValueAtTime(rf0 * 0.5, t1 + 0.09);
+var og3 = audioCtx.createGain();
+og3.gain.setValueAtTime(0.0001, t1);
+og3.gain.exponentialRampToValueAtTime(0.048, t1 + 0.016);
+og3.gain.exponentialRampToValueAtTime(0.001, t1 + 0.18);
+o3.connect(og3); og3.connect(lp);
+o3.start(t1); o3.stop(t1 + 0.2);
+}
+}catch(e){}
+}
+function playWaveSound(){
+if(!state.soundOn || !audioCtx) return;
+try{
+var t0 = audioCtx.currentTime;
+var src = audioCtx.createBufferSource(); src.buffer = makeNoiseBuffer(audioCtx);
+var flt = audioCtx.createBiquadFilter(); flt.type = "lowpass";
+flt.frequency.setValueAtTime(240, t0);
+flt.frequency.linearRampToValueAtTime(720, t0 + 0.35);
+flt.frequency.linearRampToValueAtTime(210, t0 + 1.0);
+var g = audioCtx.createGain();
+g.gain.setValueAtTime(0.0001, t0);
+g.gain.exponentialRampToValueAtTime(0.14, t0 + 0.3);
+g.gain.exponentialRampToValueAtTime(0.001, t0 + 1.05);
+src.connect(flt); flt.connect(g); g.connect(masterGain);
+src.start(t0); src.stop(t0 + 1.1);
+}catch(e){}
+}
+
+/* ---------------- water sound samples (5 synthesized variants) ----------------
+Five auditionable variants, all synthesized — no audio files.
+Built from two primitives on the audition bus: a low-passed bubble
+tone (sine whose pitch sinks as the bubble collapses) and a faint
+low-passed noise wash. No bandpass knocks, no bright sweeps. */
+function sampleBubble(o){
+/* o: {when, f0, f1, dur, vol, lp} */
+var t0 = o.when;
+var lp = audioCtx.createBiquadFilter(); lp.type = "lowpass";
+lp.frequency.value = o.lp || 900; lp.Q.value = 0.4;
+lp.connect(sampleGainNode);
+var osc = audioCtx.createOscillator(); osc.type = "sine";
+osc.frequency.setValueAtTime(o.f0, t0);
+osc.frequency.exponentialRampToValueAtTime(Math.max(50, o.f1), t0 + Math.min(0.14, o.dur * 0.4));
+osc.frequency.exponentialRampToValueAtTime(Math.max(45, o.f1 * 0.82), t0 + o.dur * 0.75);
+var g = audioCtx.createGain();
+g.gain.setValueAtTime(0.0001, t0);
+g.gain.exponentialRampToValueAtTime(o.vol, t0 + 0.02);
+g.gain.exponentialRampToValueAtTime(0.001, t0 + o.dur);
+osc.connect(g); g.connect(lp);
+osc.start(t0); osc.stop(t0 + o.dur + 0.05);
+/* quiet low body for roundness */
+var o2 = audioCtx.createOscillator(); o2.type = "triangle";
+o2.frequency.setValueAtTime(o.f0 * 0.5, t0);
+o2.frequency.exponentialRampToValueAtTime(Math.max(40, o.f1 * 0.5), t0 + 0.11);
+var lp2 = audioCtx.createBiquadFilter(); lp2.type = "lowpass"; lp2.frequency.value = 520;
+var g2 = audioCtx.createGain();
+g2.gain.setValueAtTime(0.0001, t0);
+g2.gain.exponentialRampToValueAtTime(o.vol * 0.28, t0 + 0.022);
+g2.gain.exponentialRampToValueAtTime(0.001, t0 + o.dur * 0.6);
+o2.connect(g2); g2.connect(lp2); lp2.connect(sampleGainNode);
+o2.start(t0); o2.stop(t0 + o.dur);
+}
+function sampleWash(o){
+/* o: {when, dur, vol, lp0, lp1, rate} */
+var t0 = o.when;
+var src = audioCtx.createBufferSource();
+src.buffer = makeNoiseBuffer(audioCtx);
+src.playbackRate.value = o.rate || 0.52;
+var flt = audioCtx.createBiquadFilter(); flt.type = "lowpass";
+flt.frequency.setValueAtTime(o.lp0 || 600, t0);
+flt.frequency.exponentialRampToValueAtTime(o.lp1 || 240, t0 + o.dur * 0.7);
+var g = audioCtx.createGain();
+g.gain.setValueAtTime(0.0001, t0);
+g.gain.exponentialRampToValueAtTime(o.vol, t0 + 0.035);
+g.gain.exponentialRampToValueAtTime(0.001, t0 + o.dur);
+src.connect(flt); flt.connect(g); g.connect(sampleGainNode);
+src.start(t0, Math.random() * 1.2); src.stop(t0 + o.dur + 0.05);
+}
+function playWaterSample(n){
+if(!ensureAudio() || !sampleGainNode) return;
+try{
+var now = audioCtx.currentTime + 0.02;
+if(n === 1){ /* ぽちゃん（丸い泡） — the current sound */
+sampleBubble({ when: now, f0: 470, f1: 195, dur: 0.36, vol: 0.20, lp: 920 });
+sampleWash({ when: now, dur: 0.24, vol: 0.035, lp0: 600, lp1: 240 });
+sampleBubble({ when: now + 0.11, f0: 335, f1: 170, dur: 0.18, vol: 0.055, lp: 850 });
+} else if(n === 2){ /* ぽとり（小さい雫） — small, short, light */
+sampleBubble({ when: now, f0: 660, f1: 285, dur: 0.19, vol: 0.13, lp: 1050 });
+sampleWash({ when: now, dur: 0.12, vol: 0.018, lp0: 700, lp1: 320 });
+} else if(n === 3){ /* ちゃぽん（広がる水面） — bigger drop, longer wash */
+sampleBubble({ when: now, f0: 330, f1: 125, dur: 0.55, vol: 0.24, lp: 760 });
+sampleWash({ when: now + 0.03, dur: 0.55, vol: 0.075, lp0: 520, lp1: 180, rate: 0.44 });
+sampleBubble({ when: now + 0.20, f0: 250, f1: 130, dur: 0.24, vol: 0.06, lp: 700 });
+} else if(n === 4){ /* ぽこぽこ（泡が続く） — a short train of bubbles */
+var steps = [ [0, 520, 0.15], [0.13, 430, 0.11], [0.27, 560, 0.12], [0.42, 380, 0.09], [0.58, 300, 0.07] ];
+steps.forEach(function(s){
+sampleBubble({ when: now + s[0], f0: s[1], f1: s[1] * 0.45, dur: 0.17, vol: s[2], lp: 880 });
+});
+sampleWash({ when: now, dur: 0.7, vol: 0.022, lp0: 480, lp1: 200, rate: 0.46 });
+} else if(n === 5){ /* しずくの連なり（雨粒） — spaced soft drops */
+var drops = [ [0, 590], [0.22, 510], [0.51, 640], [0.78, 470], [1.08, 550] ];
+drops.forEach(function(d){
+sampleBubble({ when: now + d[0], f0: d[1], f1: d[1] * 0.42, dur: 0.20, vol: 0.115, lp: 980 });
+sampleWash({ when: now + d[0], dur: 0.13, vol: 0.014, lp0: 620, lp1: 280 });
+});
+}
+return [0, 650, 450, 900, 1050, 1500][n] || 600;
+}catch(e){ return 600; }
+}
+
+/* ---------------- today's pick + anniversary surfacing ---------------- */
+function todayKeyOf(d){
+d = d || new Date();
+return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+function isAnniversaryMemo(m, d){
+if(!m || m.type !== "memory" || !m.date) return false;
+var parts = String(m.date).split("-");
+if(parts.length !== 3) return false;
+d = d || new Date();
+return parts[1] === String(d.getMonth() + 1).padStart(2, "0") && parts[2] === String(d.getDate()).padStart(2, "0");
+}
+var anniversaryIds = {};
+var todayPickId = null;
+var todayIsAnniversary = false;
+function computeTodayPick(){
+anniversaryIds = {};
+var ann = [];
+state.memos.forEach(function(m){ if(isAnniversaryMemo(m)){ anniversaryIds[m.id] = true; ann.push(m); } });
+if(ann.length){
+ann.sort(function(a, b){ return (b.createdAt || 0) - (a.createdAt || 0); });
+todayPickId = ann[0].id; todayIsAnniversary = true;
+} else if(state.memos.length){
+var key = todayKeyOf(); var hash = 0;
+for(var i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
+todayPickId = state.memos[hash % state.memos.length].id; todayIsAnniversary = false;
+} else { todayPickId = null; todayIsAnniversary = false; }
+return todayPickId;
+}
+
+/* ---------------- water rendering ----------------
+A wave-equation height field: every tap, drop of rain and stir
+injects a round bump that spreads as a real circular ripple.
+Slopes catch the light, so the surface reads as real water. */
+var W = 0, H = 0, DPR = 1;
+function resize(){
+DPR = Math.min(window.devicePixelRatio || 1, 2);
+W = window.innerWidth; H = window.innerHeight;
+canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+if(typeof hCur !== "undefined" && hCur) initField();
+}
+window.addEventListener("resize", resize); resize();
+
+var PALETTES = {
+morning: { top:"#bfe0e8", mid:"#7fb6c9", bot:"#4d87a3", line:"255,255,255", glow:"255,244,200"},
+day: { top:"#8ec9e4", mid:"#4b9ec4", bot:"#2a6f96", line:"255,255,255", glow:"255,255,230"},
+evening: { top:"#d99a76", mid:"#7d6a96", bot:"#33455f", line:"255,220,190", glow:"255,190,130"},
+night: { top:"#27435f", mid:"#152c44", bot:"#081726", line:"170,215,235", glow:"190,235,255"}
+};
+function lerp(a,b,t){ return a + (b - a) * t;}
+function hexRgb(h){ return [parseInt(h.slice(1,3),16), parseInt(h.slice(3,5),16), parseInt(h.slice(5,7),16)];}
+var curPal = null, fromPal = null, palT = 1;
+function palColors(p){
+return { top:hexRgb(p.top), mid:hexRgb(p.mid), bot:hexRgb(p.bot), line:p.line, glow:p.glow};
+}
+function mixPal(a, b, t){
+function m(x,y){ return [Math.round(lerp(x[0],y[0],t)), Math.round(lerp(x[1],y[1],t)), Math.round(lerp(x[2],y[2],t))];}
+return { top:m(a.top,b.top), mid:m(a.mid,b.mid), bot:m(a.bot,b.bot), line: t <.5? a.line: b.line, glow: t <.5? a.glow: b.glow};
+}
+function setPalette(name, instant){
+var target = palColors(PALETTES[name] || PALETTES.day);
+if(instant ||!curPal){ curPal = target; fromPal = target; palT = 1;}
+else { fromPal = curPal; curPal = target; palT = 0;}
+}
+setPalette(state.theme, true);
+
+/* ---- height field ---- */
+var CELL = 3, GW = 0, GH = 0;
+var hCur = null, hPrev = null, hNext = null;
+var fieldCanvas = document.createElement("canvas");
+var fieldCtx = fieldCanvas.getContext("2d");
+var fieldImg = null;
+var DAMP = 0.986;
+function initField(){
+CELL = Math.max(3, Math.ceil(Math.max(W, H) / 620));
+GW = Math.ceil(W / CELL) + 2; GH = Math.ceil(H / CELL) + 2;
+hCur = new Float32Array(GW * GH); hPrev = new Float32Array(GW * GH); hNext = new Float32Array(GW * GH);
+fieldCanvas.width = GW; fieldCanvas.height = GH;
+fieldImg = fieldCtx.createImageData(GW, GH);
+for(var i = 3; i < fieldImg.data.length; i += 4) fieldImg.data[i] = 255;
+}
+initField();
+function dropAt(px, py, radiusPx, strength){
+var gx = px / CELL, gy = py / CELL;
+var r = Math.max(2, radiusPx / CELL);
+var x0 = Math.max(1, Math.floor(gx - r)), x1 = Math.min(GW - 2, Math.ceil(gx + r));
+var y0 = Math.max(1, Math.floor(gy - r)), y1 = Math.min(GH - 2, Math.ceil(gy + r));
+for(var y = y0; y <= y1; y++){
+for(var x = x0; x <= x1; x++){
+var dx = x - gx, dy = y - gy;
+var d2 = (dx*dx + dy*dy) / (r*r);
+if(d2 < 1) hCur[y * GW + x] += strength * 0.5 * (1 + Math.cos(Math.PI * Math.sqrt(d2)));
+}
+}
+}
+function stepField(){
+for(var y = 1; y < GH - 1; y++){
+var row = y * GW;
+for(var x = 1; x < GW - 1; x++){
+var i = row + x;
+hNext[i] = ((hCur[i-1] + hCur[i+1] + hCur[i-GW] + hCur[i+GW]) * 0.5 - hPrev[i]) * DAMP;
+}
+}
+var tmp = hPrev; hPrev = hCur; hCur = hNext; hNext = tmp;
+}
+function sampleH(px, py){
+var gx = Math.max(1, Math.min(GW - 2, Math.round(px / CELL)));
+var gy = Math.max(1, Math.min(GH - 2, Math.round(py / CELL)));
+return hCur[gy * GW + gx];
+}
+/* bilinear height sampling: cards ride a continuous surface instead of
+   stepping cell to cell, which was what made the bobbing look jerky */
+function sampleHSmooth(px, py){
+var fx = Math.max(1, Math.min(GW - 2.001, px / CELL));
+var fy = Math.max(1, Math.min(GH - 2.001, py / CELL));
+var x0 = Math.floor(fx), y0 = Math.floor(fy);
+var tx = fx - x0, ty = fy - y0;
+var i = y0 * GW + x0;
+var a = hCur[i], b = hCur[i+1], c = hCur[i+GW], d = hCur[i+GW+1];
+return (a + (b-a)*tx) + ((c + (d-c)*tx) - (a + (b-a)*tx)) * ty;
+}
+/* height gradient at a point: which way the surface slopes there.
+   A passing ripple uses this to carry the floating words along. */
+function sampleGrad(px, py){
+var gx = Math.max(1, Math.min(GW - 2, Math.round(px / CELL)));
+var gy = Math.max(1, Math.min(GH - 2, Math.round(py / CELL)));
+var i = gy * GW + gx;
+return [hCur[i+1] - hCur[i-1], hCur[i+GW] - hCur[i-GW]];
+}
+function sampleTilt(px, py){
+var gx = Math.max(1, Math.min(GW - 2, Math.round(px / CELL)));
+var gy = Math.max(1, Math.min(GH - 2, Math.round(py / CELL)));
+var i = gy * GW + gx;
+return hCur[i+1] - hCur[i-1];
+}
+
+var stirEnergy = 0;
+var raining = false, rainTimer = 0, rainHighlightTimer = 0, ambientTimer = 90;
+/* rain showcase: all cards close, then one card at a time surfaces in random order */
+var showcaseActive = false;
+var showcaseOrder = [];
+var showcaseIdx = -1;
+var showcaseCurrentId = null;
+var showcaseTimer = null;
+var showcaseHideTimer = null;
+var SHOWCASE_SINK_MS = 700;
+function showcaseShowMs(){ return (state.showcaseSec || 5) * 1000; }
+function rainIntervalBase(){
+/* freq 1 = sparse, 5 = the previous default feel, 10 = downpour */
+var f = state.rainFreq || 5;
+return Math.max(2, 20 - f * 1.8);
+}
+function rainFreqLabel(f){
+if(f <= 2) return "まばら";
+if(f <= 4) return "少なめ";
+if(f <= 6) return "ふつう";
+if(f <= 8) return "多め";
+return "どしゃ降り";
+}
+
+function addRipple(x, y, big){
+dropAt(x, y, big? 72: 38, big? 320: 210);
+}
+function bigWave(){
+for(var i = 0; i < 7; i++){
+(function(i){ setTimeout(function(){ dropAt(W * (0.08 + i * 0.14), H * (0.3 + Math.random() * 0.35), 90, 340);}, i * 120);})(i);
+}
+stirEnergy = Math.min(1.6, stirEnergy + 1.0);
+playWaveSound();
+shuffleMemos();
+}
+
+/* wave height under a word: the live ripple field (smoothly sampled)
+   + a whisper of ambient sway */
+function waveH(x, y, t){
+var a = 1.1 + stirEnergy * 2.2;
+return sampleHSmooth(x, y) * 0.09
++ Math.sin(x*0.016 + t*1.15) * a
++ Math.sin(y*0.021 - t*0.8 + x*0.004) * a * 0.6;
+}
+
+var startTime = performance.now();
+var frameCount = 0;
+function drawWater(now){
+var t = (now - startTime) / 1000;
+if(palT < 1){ palT = Math.min(1, palT + 0.02);}
+var pal = palT < 1? mixPal(fromPal, curPal, palT): curPal;
+var g = ctx.createLinearGradient(0, 0, 0, H);
+g.addColorStop(0, "rgb("+pal.top[0]+","+pal.top[1]+","+pal.top[2]+")");
+g.addColorStop(0.55, "rgb("+pal.mid[0]+","+pal.mid[1]+","+pal.mid[2]+")");
+g.addColorStop(1, "rgb("+pal.bot[0]+","+pal.bot[1]+","+pal.bot[2]+")");
+ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+/* advance the ripple field: one substep per frame (was two) —
+   ripples now spread at about half the previous speed, so each
+   ring widens slowly and calmly instead of racing outward */
+stepField();
+
+/* render the field: base colour deepens with depth, slopes catch the light */
+var data = fieldImg.data;
+var top = pal.top, mid = pal.mid, bot = pal.bot;
+for(var fy = 0; fy < GH; fy++){
+var fr = fy / Math.max(GH - 1, 1);
+var br, bg2, bb, kk;
+if(fr < 0.55){ kk = fr / 0.55; br = top[0] + (mid[0]-top[0])*kk; bg2 = top[1] + (mid[1]-top[1])*kk; bb = top[2] + (mid[2]-top[2])*kk;}
+else { kk = (fr - 0.55) / 0.45; br = mid[0] + (bot[0]-mid[0])*kk; bg2 = mid[1] + (bot[1]-mid[1])*kk; bb = mid[2] + (bot[2]-mid[2])*kk;}
+var rowOff = fy * GW;
+for(var fx = 0; fx < GW; fx++){
+var i2 = rowOff + fx;
+var o = i2 * 4;
+var hC = hCur[i2];
+var hL = fx > 0 ? hCur[i2-1] : hC;
+var hR = fx < GW - 1 ? hCur[i2+1] : hC;
+var hU = fy > 0 ? hCur[i2-GW] : hC;
+var hD = fy < GH - 1 ? hCur[i2+GW] : hC;
+var light = (hL - hR) * 0.011 + (hU - hD) * 0.006 + hC * 0.0016;
+if(light > 0.55) light = 0.55; else if(light < -0.5) light = -0.5;
+var f = 1 + light;
+data[o] = br * f; data[o+1] = bg2 * f; data[o+2] = bb * f;
+if(light > 0.16){ /* glitter on the faces turned toward the light */
+var sp = (light - 0.16) * 1.5;
+data[o] += sp * 70; data[o+1] += sp * 78; data[o+2] += sp * 72;
+}
+}
+}
+fieldCtx.putImageData(fieldImg, 0, 0);
+ctx.imageSmoothingEnabled = true;
+ctx.drawImage(fieldCanvas, 0, 0, GW, GH, 0, 0, W, H);
+
+/* soft light glow drifting on the surface */
+var gx = W*0.72 + Math.sin(t*0.11)*W*0.08, gy = H*0.2 + Math.cos(t*0.09)*H*0.05;
+var rg = ctx.createRadialGradient(gx, gy, 10, gx, gy, Math.max(W,H)*0.55);
+rg.addColorStop(0, "rgba("+pal.glow+",0.16)"); rg.addColorStop(1, "rgba("+pal.glow+",0)");
+ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+
+/* rain: drops striking the surface, each one a real round ripple */
+if(raining){
+rainTimer -= 1;
+if(rainTimer <= 0){
+var base = rainIntervalBase();
+rainTimer = Math.max(1, base + Math.random() * base * 0.7);
+/* heavier rain drops a little harder / wider */
+var strength = 42 + (state.rainFreq || 5) * 5;
+var radius = 13 + (state.rainFreq || 5) * 0.7;
+dropAt(Math.random()*W, Math.random()*H, radius, strength);
+if((state.rainFreq || 5) >= 9 && Math.random() < 0.45){
+dropAt(Math.random()*W, Math.random()*H, radius, strength * 0.8);
+}
+}
+/* card rotation is handled by the showcase timers (startShowcase), not the frame loop */
+}
+
+/* the pond is never perfectly still: a faint drop now and then */
+if(!reduceMotion){
+ambientTimer -= 1;
+if(ambientTimer <= 0){
+ambientTimer = 150 + Math.random()*180;
+dropAt(Math.random()*W, Math.random()*H, 20, 42);
+}
+}
+
+stirEnergy *= 0.992;
+frameCount++;
+if(frameCount % 120 === 0 && typeof resolveOverlaps === "function") resolveOverlaps();
+updateMemos(t, now);
+requestAnimationFrame(drawWater);
+}
+requestAnimationFrame(drawWater);
+
+/* ---------------- floating memos ---------------- */
+var memoEls = {}; // id -> {outer, vx, vy}
+var selectedId = null;
+
+function isSunk(m){
+return m.type === "memory" && (Date.now() - (m.surfacedAt || m.createdAt) > 1000*60*60*24*3);
+}
+function renderMemos(emergeAll, submergeId){
+computeTodayPick();
+layer.innerHTML = ""; memoEls = {};
+if(emergeAll && W < 640){
+/* narrow screens: lay words out in a loose 2-column shoal so nothing covers another */
+var byAge = state.memos.slice().sort(function(a,b){ return a.createdAt - b.createdAt; });
+var rowFy = [0.17, 0.38, 0.58];
+byAge.forEach(function(m, i){
+m.fx = (i % 2 === 0) ? 0.03 : 0.525;
+m.fy = rowFy[Math.floor(i / 2) % rowFy.length];
+});
+}
+var sorted = state.memos.slice().sort(function(a,b){ return a.fx - b.fx;});
+sorted.forEach(function(m, idx){
+var outer = document.createElement("div");
+outer.className = "memo" + (m.pinned? " pinned": "") + (isSunk(m)? " sunk": "")
++ (m.id === todayPickId? " today-pick": "") + (anniversaryIds[m.id]? " anniversary": "");
+if(emergeAll || m.id === submergeId) outer.classList.add("submerged");
+outer.dataset.type = m.type; outer.dataset.id = m.id;
+outer.setAttribute("role", "button"); outer.setAttribute("tabindex", "0");
+outer.setAttribute("aria-label", (m.type === "quote"? "名言：": "記憶：") + m.text.slice(0, 40));
+var card = document.createElement("div"); card.className = "memo-card";
+var buoy = document.createElement("span"); buoy.className = "buoy";
+var txt = document.createElement("div"); txt.className = "memo-text"; txt.textContent = m.text;
+var meta = document.createElement("div"); meta.className = "memo-meta";
+var badge = document.createElement("span"); badge.className = "memo-type";
+badge.textContent = m.type === "quote"? "名言": "記憶";
+meta.appendChild(badge);
+var metaText = m.type === "quote"? (m.source || ""): [m.date, m.tag].filter(Boolean).join(" ・ ");
+if(metaText){ var ms = document.createElement("span"); ms.textContent = metaText; meta.appendChild(ms);}
+card.appendChild(buoy);
+if(m.id === todayPickId || anniversaryIds[m.id]){
+var tlabel = document.createElement("span"); tlabel.className = "today-label";
+tlabel.textContent = anniversaryIds[m.id]? "記念日の記憶": "今日の一枚";
+card.appendChild(tlabel);
+}
+card.appendChild(txt); card.appendChild(meta);
+outer.appendChild(card);
+outer.addEventListener("click", function(ev){ ev.stopPropagation(); openSheet(m.id);});
+outer.addEventListener("keydown", function(ev){ if(ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); openSheet(m.id);}});
+layer.appendChild(outer);
+outer.style.left = "0px"; outer.style.top = "0px";
+/* dx/dy are the on-screen (display) position in px: the card glides
+   toward its logical fx/fy instead of being re-placed every frame.
+   w/h are measured once here — never read back per frame. */
+memoEls[m.id] = { outer: outer, vx: 0, vy: 0, bobSeed: Math.random()*10, sH: null, sTilt: 0,
+  w: outer.offsetWidth || 180, h: outer.offsetHeight || 80,
+  dx: m.fx * W, dy: m.fy * H, tx: m.fx * W, ty: m.fy * H,
+  svx: 0, svy: 0, sgx: 0, sgy: 0 };
+positionMemo(m);
+if(emergeAll && !showcaseActive){
+/* words surface in a left-to-right flow, delayed by x position */
+var delay = reduceMotion? 0: Math.round(m.fx * 900) + idx * 60;
+setTimeout(function(){ emergeMemo(m.id);}, delay);
+}
+});
+if(showcaseActive) applyShowcaseVisibility();
+emptyHint.hidden = state.memos.length > 0;
+renderList();
+requestAnimationFrame(resolveOverlaps);
+}
+var composerOpen = false; /* set by openComposer/closeComposer below */
+function bottomReserve(){
+/* the composer only reserves the bottom of the pond while it is open;
+   closed, the words may drift over nearly the whole surface */
+if(!composerOpen) return 0.05;
+return window.innerWidth < 640 ? 0.46 : 0.30;
+}
+/* keep floating words readable: nudge overlapping cards apart (pinned ones stay) */
+function resolveOverlaps(){
+var items = state.memos.map(function(m){
+var rec = memoEls[m.id]; if(!rec) return null;
+/* refresh the cached size here (a few times a minute at most) so the
+   per-frame drift loop never has to force a layout read */
+rec.w = rec.outer.offsetWidth || rec.w || 180;
+rec.h = rec.outer.offsetHeight || rec.h || 80;
+return { m: m, w: rec.w, h: rec.h };
+}).filter(Boolean);
+items.forEach(function(it){
+if(it.m.pinned) return;
+var mf = Math.max(0.12, Math.min(0.62, 1 - it.h / Math.max(H,1) - bottomReserve()));
+if(it.m.fy > mf){ it.m.fy = mf; positionMemo(it.m); }
+});
+for(var pass = 0; pass < 10; pass++){
+var moved = false;
+for(var i = 0; i < items.length; i++){
+for(var j = i + 1; j < items.length; j++){
+var A = items[i], B = items[j], pad = 10;
+var ax = A.m.fx * W, ay = A.m.fy * H, bx = B.m.fx * W, by = B.m.fy * H;
+var ox = Math.min(ax + A.w, bx + B.w) - Math.max(ax, bx);
+var oy = Math.min(ay + A.h, by + B.h) - Math.max(ay, by);
+if(ox > 0 && oy > 0){
+var shift = (oy + 8) / Math.max(H, 1);
+var lower = by >= ay ? B : A, upper = by >= ay ? A : B;
+var maxFyFor = function(it){ return Math.max(0.12, Math.min(0.62, 1 - it.h / Math.max(H,1) - bottomReserve())); };
+if(!lower.m.pinned && lower.m.fy + shift <= maxFyFor(lower) + 0.001){
+lower.m.fy = Math.min(maxFyFor(lower), lower.m.fy + shift);
+} else if(!upper.m.pinned && upper.m.fy - shift >= 0.10){
+upper.m.fy = Math.max(0.10, upper.m.fy - shift);
+} else {
+/* no vertical room: slide sideways instead */
+var mover = !B.m.pinned ? B : (!A.m.pinned ? A : null);
+if(mover){
+var other = mover === B ? A : B;
+var dir = (mover.m.fx + mover.w / Math.max(W,1) / 2) >= (other.m.fx + other.w / Math.max(W,1) / 2) ? 1 : -1;
+var maxFxM = Math.max(0.03, 1 - mover.w / Math.max(W,1) - 0.015);
+mover.m.fx = Math.min(maxFxM, Math.max(0.02, mover.m.fx + dir * (ox + pad) / Math.max(W,1)));
+}
+}
+positionMemo(A.m); positionMemo(B.m);
+moved = true;
+}
+}
+}
+if(!moved) break;
+}
+}
+function positionMemo(m){
+var rec = memoEls[m.id]; if(!rec) return;
+/* only the target moves: updateMemos eases the display position toward
+   it, so overlap fixes and shuffles glide instead of teleporting */
+rec.tx = m.fx * W; rec.ty = m.fy * H;
+if(rec.dx === undefined || rec.dx === null){ rec.dx = rec.tx; rec.dy = rec.ty; }
+}
+function emergeMemo(id){
+var rec = memoEls[id]; if(!rec) return;
+var m = findMemo(id); if(!m) return;
+/* a ripple breaks the surface first, then the words rise up through it */
+addRipple(m.fx * W + 60, m.fy * H + 16, false);
+rec.outer.classList.remove("emerging");
+rec.outer.classList.remove("submerged");
+void rec.outer.offsetWidth;
+rec.outer.classList.add("emerging");
+setTimeout(function(){ rec.outer.classList.remove("emerging");}, 1750);
+}
+var lastMemoMs = null;
+function updateMemos(t, nowMs){
+/* real elapsed time, clamped: every smoothing factor below is derived
+   from dt, so the glide feels the same at 120Hz, 60Hz or a hitched 30Hz
+   instead of speeding up, slowing down or lurching with the frame rate */
+var dt = 1/60;
+if(typeof nowMs === "number"){
+if(lastMemoMs !== null) dt = Math.min(0.05, Math.max(0.001, (nowMs - lastMemoMs) / 1000));
+lastMemoMs = nowMs;
+}
+var steps = dt * 60; /* frame units at 60fps */
+function ease(rate){ return 1 - Math.pow(1 - rate, steps); } /* frame-rate independent low-pass */
+if(reduceMotion) {
+state.memos.forEach(function(m){
+var rec = memoEls[m.id]; if(!rec) return;
+rec.dx = m.fx * W; rec.dy = m.fy * H;
+rec.outer.style.transform = "translate3d(" + (rec.dx - 6).toFixed(1) + "px," + rec.dy.toFixed(1) + "px,0)";
+});
+return;
+}
+/* tag vortex: centroids of each shared-tag group (2+ cards), so the
+   drift loop can pull same-tag words gently toward each other and
+   slightly around the group centre — a slow whirl, not a clump */
+var tagCentroids = {};
+if(state.tagVortex){
+var tagGroups = {};
+state.memos.forEach(function(mm){
+var tg = (mm.tag || "").trim();
+if(!tg || mm.pinned) return;
+if(showcaseActive && mm.id !== showcaseCurrentId) return;
+(tagGroups[tg] = tagGroups[tg] || []).push(mm);
+});
+Object.keys(tagGroups).forEach(function(tg){
+var g = tagGroups[tg];
+if(g.length < 2) return;
+var sx = 0, sy = 0;
+g.forEach(function(mm){ sx += mm.fx; sy += mm.fy; });
+tagCentroids[tg] = { x: sx / g.length, y: sy / g.length };
+});
+}
+state.memos.forEach(function(m){
+var rec = memoEls[m.id]; if(!rec) return;
+var w = rec.w || 180, h = rec.h || 80;
+if(rec.dx === undefined || rec.dx === null){ rec.dx = m.fx * W; rec.dy = m.fy * H; rec.tx = rec.dx; rec.ty = rec.dy; }
+/* sample the water where the card is actually seen, not where its
+   logical anchor sits, so the bob stays in step with the picture */
+var cx = rec.dx + w / 2;
+var cy = rec.dy + h / 2;
+if(!m.pinned){
+/* ripple push, through a low-passed gradient: the raw slope of the
+   height field jumps cell to cell as a crest passes, and feeding it
+   straight into the position was a big part of the jerkiness. The
+   earlier tuning smoothed twice with very slow rates (0.07, then
+   0.045) and a tiny gain, so by the time the push arrived the crest
+   had already passed and the two slopes cancelled out — a tap wave
+   barely moved the cards at all. The low-passes stay (that is what
+   keeps the motion a glide, not a kick), but they now track fast
+   enough to catch the crest while it is actually under the card,
+   and the gain is ~4x, so a passing ripple visibly carries the
+   sheet along before releasing it. */
+var gr = sampleGrad(cx, cy);
+rec.sgx += (gr[0] - rec.sgx) * ease(0.18);
+rec.sgy += (gr[1] - rec.sgy) * ease(0.18);
+rec.vx += -rec.sgx * 0.00024 * steps;
+rec.vy += -rec.sgy * 0.00024 * steps;
+/* tag vortex pull: toward the shared-tag centroid when far away,
+   plus a small tangential component so the group slowly swirls */
+var myTag = (m.tag || "").trim();
+var cen = myTag? tagCentroids[myTag]: null;
+if(cen){
+var cdx = cen.x - m.fx, cdy = cen.y - m.fy;
+var cdist = Math.sqrt(cdx * cdx + cdy * cdy);
+if(cdist > 0.085){
+rec.vx += cdx * 0.0015 * steps;
+rec.vy += cdy * 0.0015 * steps;
+rec.vx += -cdy * 0.00065 * steps;
+rec.vy += cdx * 0.00065 * steps;
+}
+}
+/* the drift itself: a slow left-to-right current plus each card's own
+   smooth sinusoidal wander */
+var curX = 0.0021 * (0.65 + 0.35 * Math.sin(t * 0.07 + rec.bobSeed));
+var wx = Math.sin(t * 0.23 + rec.bobSeed * 3.1) * 0.0026;
+var wy = Math.cos(t * 0.19 + rec.bobSeed * 2.3) * 0.0019;
+var flow = 1 + stirEnergy * 0.9;
+/* the card's velocity is itself low-passed toward the intended drift:
+   starts, stops, edge turn-arounds and ripple pushes all ease in and
+   out over a few hundred ms instead of changing in a single frame */
+rec.svx += ((rec.vx + curX + wx) - rec.svx) * ease(0.10);
+rec.svy += ((rec.vy + wy) - rec.svy) * ease(0.10);
+m.fx += rec.svx * flow * 0.05 * steps;
+m.fy += rec.svy * flow * 0.05 * steps;
+var decay = Math.pow(0.992, steps);
+rec.vx *= decay; rec.vy *= decay;
+var sp = Math.sqrt(rec.vx*rec.vx + rec.vy*rec.vy), maxSp = 0.12;
+if(sp > maxSp){ rec.vx *= maxSp/sp; rec.vy *= maxSp/sp;}
+var maxFx = Math.max(0.05, 1 - w / Math.max(W,1) - 0.015);
+var maxFy = Math.min(0.62, Math.max(0.2, 1 - h / Math.max(H,1) - bottomReserve()));
+/* at the edges only the hidden impulse flips; the smoothed velocity
+   follows it around, so the card makes a soft U-turn, not a bounce */
+if(m.fx < 0.02){ m.fx = 0.02; rec.vx = Math.abs(rec.vx);}
+if(m.fx > maxFx){ m.fx = maxFx; rec.vx = -Math.abs(rec.vx);}
+if(m.fy < 0.10){ m.fy = 0.10; rec.vy = Math.abs(rec.vy);}
+if(m.fy > maxFy){ m.fy = maxFy; rec.vy = -Math.abs(rec.vy);}
+rec.tx = m.fx * W; rec.ty = m.fy * H;
+} else {
+/* pinned cards hold their anchor, but keep the target in step with
+   the anchor fraction so a resize still lands them in the right place */
+rec.tx = m.fx * W; rec.ty = m.fy * H;
+}
+/* display position: a gentle exponential chase of the target, rendered
+   as a GPU transform. Sub-pixel steps stay sub-pixel (left/top % writes
+   rounded them into visible stairs), layout is never touched, and any
+   sudden target change — overlap fix, shuffle, resurface — arrives as
+   a glide rather than a jump */
+var kPos = 1 - Math.exp(-dt * 4.5);
+rec.dx += (rec.tx - rec.dx) * kPos;
+rec.dy += (rec.ty - rec.dy) * kPos;
+var amp = m.pinned? 0.35: 1;
+/* low-pass the bob and tilt with the same dt-based easing */
+var targetH = waveH(cx, cy, t + rec.bobSeed) * amp;
+if(rec.sH === null) rec.sH = targetH;
+rec.sH += (targetH - rec.sH) * ease(0.12);
+var tiltRaw = sampleTilt(cx, cy) * 0.02;
+var tiltTarget = (Math.cos(cx * 0.016 + t * 1.15) * 1.1 + Math.max(-3.6, Math.min(3.6, tiltRaw))) * amp;
+rec.sTilt += (tiltTarget - rec.sTilt) * ease(0.12);
+var sunkSink = isSunk(m)? 7: 0;
+rec.outer.style.transform = "translate3d(" + (rec.dx - 8).toFixed(2) + "px," + (rec.dy + rec.sH + sunkSink).toFixed(2) + "px,0) rotate(" + rec.sTilt.toFixed(2) + "deg)";
+});
+}
+function findMemo(id){ for(var i=0;i<state.memos.length;i++) if(state.memos[i].id === id) return state.memos[i]; return null;}
+function shuffleMemos(){
+state.memos.forEach(function(m){
+if(m.pinned) return;
+m.fx = 0.06 + Math.random() * 0.6;
+m.fy = 0.12 + Math.random() * 0.48;
+});
+save();
+state.memos.forEach(function(m, i){
+positionMemo(m);
+if(showcaseActive){
+/* during the rain showcase only the current card may be on the surface */
+if(m.id === showcaseCurrentId) setTimeout(function(){ if(showcaseActive) emergeMemo(m.id);}, i * 60);
+} else if(!m.pinned) setTimeout(function(){ emergeMemo(m.id);}, i * 110);
+});
+if(showcaseActive) applyShowcaseVisibility();
+}
+function resurfaceRandom(fromRain){
+if(showcaseActive){
+/* a stir during the showcase just moves the turn to a random other card */
+if(state.memos.length > 1){ showNextShowcaseCard();}
+return;
+}
+var pool = state.memos.filter(function(m){ return!m.pinned;});
+if(!pool.length) return;
+pool.sort(function(a,b){ return (a.surfacedAt||0) - (b.surfacedAt||0);});
+var pick = pool[Math.floor(Math.random() * Math.min(3, pool.length))];
+pick.surfacedAt = Date.now();
+pick.fy = Math.max(0.12, pick.fy - 0.06);
+save();
+var rec = memoEls[pick.id];
+if(rec){ rec.outer.classList.remove("sunk");}
+positionMemo(pick);
+emergeMemo(pick.id);
+focusMemo(pick.id);
+if(!fromRain) toast("沈んでいた言葉が浮かび上がりました");
+}
+function focusMemo(id){
+Object.keys(memoEls).forEach(function(k){ memoEls[k].outer.classList.remove("focused");});
+var rec = memoEls[id]; if(!rec) return;
+rec.outer.classList.add("focused");
+setTimeout(function(){ rec.outer.classList.remove("focused");}, 2400);
+}
+
+/* ---------------- rain showcase (鑑賞モード) ----------------
+Pressing 雨の鑑賞 closes every card on the surface, then cards take
+turns surfacing one at a time in a shuffled order. When the whole
+deck has been shown it is reshuffled (never repeating the last card
+first). Stopping the rain brings every card back. */
+function shuffledShowcaseIds(exceptFirstId){
+var ids = state.memos.map(function(m){ return m.id;});
+for(var i = ids.length - 1; i > 0; i--){
+var j = Math.floor(Math.random() * (i + 1));
+var tmp = ids[i]; ids[i] = ids[j]; ids[j] = tmp;
+}
+if(ids.length > 1 && exceptFirstId && ids[0] === exceptFirstId){
+var t2 = ids[0]; ids[0] = ids[1]; ids[1] = t2;
+}
+return ids;
+}
+function applyShowcaseVisibility(){
+if(!showcaseActive) return;
+/* cards added while showcasing join the end of the rotation */
+state.memos.forEach(function(m){ if(showcaseOrder.indexOf(m.id) === -1) showcaseOrder.push(m.id);});
+/* if the card on show was deleted, move the turn on promptly */
+if(showcaseCurrentId && !findMemo(showcaseCurrentId)){
+showcaseCurrentId = null;
+scheduleShowcaseNext(350);
+}
+Object.keys(memoEls).forEach(function(id){
+if(id === showcaseCurrentId){
+memoEls[id].outer.classList.remove("rain-hidden");
+} else {
+memoEls[id].outer.classList.add("rain-hidden");
+}
+});
+}
+function scheduleShowcaseNext(ms){
+clearTimeout(showcaseTimer);
+showcaseTimer = setTimeout(showNextShowcaseCard, ms);
+}
+function advanceShowcase(){
+if(!showcaseActive) return;
+showcaseIdx++;
+/* skip cards deleted while showcasing; reshuffle when the deck runs out */
+while(showcaseIdx < showcaseOrder.length && !findMemo(showcaseOrder[showcaseIdx])) showcaseIdx++;
+if(showcaseIdx >= showcaseOrder.length){
+if(!state.memos.length){ showcaseCurrentId = null; return;}
+showcaseOrder = shuffledShowcaseIds(showcaseCurrentId);
+showcaseIdx = 0;
+}
+var id = showcaseOrder[showcaseIdx];
+showcaseCurrentId = id;
+var m = findMemo(id);
+if(m){ m.surfacedAt = Date.now();}
+var rec = memoEls[id];
+if(rec){ rec.outer.classList.remove("rain-hidden"); rec.outer.classList.remove("sunk"); rec.outer.classList.add("submerged");}
+applyShowcaseVisibility();
+emergeMemo(id);
+scheduleShowcaseNext(reduceMotion? Math.min(4200, showcaseShowMs()): showcaseShowMs());
+}
+function showNextShowcaseCard(){
+if(!showcaseActive) return;
+var prevId = showcaseCurrentId;
+var prevRec = prevId? memoEls[prevId]: null;
+if(prevRec && state.memos.length > 1){
+/* the current card sinks back under before the next one takes its turn */
+prevRec.outer.classList.add("submerged");
+showcaseTimer = setTimeout(function(){
+if(!showcaseActive) return;
+if(memoEls[prevId]){ memoEls[prevId].outer.classList.add("rain-hidden"); memoEls[prevId].outer.classList.remove("submerged");}
+advanceShowcase();
+}, reduceMotion? 60: SHOWCASE_SINK_MS);
+} else {
+advanceShowcase();
+}
+}
+function startShowcase(){
+if(!state.memos.length){ showcaseActive = false; return;}
+showcaseActive = true;
+showcaseOrder = shuffledShowcaseIds(null);
+showcaseIdx = -1;
+showcaseCurrentId = null;
+clearTimeout(showcaseTimer); clearTimeout(showcaseHideTimer);
+/* first close whatever is open, then close every card on the surface */
+if(typeof closeSheet === "function") closeSheet();
+if(typeof closeDrawer === "function") closeDrawer();
+Object.keys(memoEls).forEach(function(id){
+memoEls[id].outer.classList.remove("focused");
+memoEls[id].outer.classList.add("submerged");
+});
+showcaseHideTimer = setTimeout(function(){
+if(!showcaseActive) return;
+Object.keys(memoEls).forEach(function(id){ memoEls[id].outer.classList.add("rain-hidden");});
+advanceShowcase();
+}, reduceMotion? 60: 650);
+}
+function stopShowcase(){
+var wasActive = showcaseActive;
+showcaseActive = false;
+showcaseCurrentId = null;
+showcaseOrder = []; showcaseIdx = -1;
+clearTimeout(showcaseTimer); clearTimeout(showcaseHideTimer);
+if(!wasActive) return;
+/* rain is over: every card surfaces again, staggered left to right */
+var sorted = state.memos.slice().sort(function(a,b){ return a.fx - b.fx;});
+sorted.forEach(function(m, i){
+var rec = memoEls[m.id]; if(!rec) return;
+rec.outer.classList.remove("rain-hidden");
+rec.outer.classList.add("submerged");
+setTimeout(function(){ if(!showcaseActive) emergeMemo(m.id);}, reduceMotion? 0: 140 + i * 110);
+});
+}
+
+/* ---------------- water pointer interaction ---------------- */
+var dragging = false, dragDist = 0, lastPX = 0, lastPY = 0, downT = 0;
+var lastTapT = 0;
+canvas.addEventListener("pointerdown", function(e){
+dragging = true; dragDist = 0; downT = Date.now();
+lastPX = e.clientX; lastPY = e.clientY;
+if(state.soundOn){ ensureAudio(); playDropSound(false); }
+addRipple(e.clientX, e.clientY, false);
+stirEnergy = Math.min(1.6, stirEnergy + 0.12);
+/* big-wave double-click, judged by hand: only a second tap within
+   0.6s of the first counts — the native dblclick window (OS setting)
+   accepted noticeably slower pairs */
+var nowT = Date.now();
+if(lastTapT && nowT - lastTapT <= 600){
+lastTapT = 0;
+bigWave(); toast("大波が来ました");
+} else {
+lastTapT = nowT;
+}
+});
+canvas.addEventListener("pointermove", function(e){
+if(!dragging) return;
+var dx = e.clientX - lastPX, dy = e.clientY - lastPY;
+var d = Math.sqrt(dx*dx + dy*dy);
+dragDist += d;
+if(d > 14){
+addRipple(e.clientX, e.clientY, false);
+stirEnergy = Math.min(1.6, stirEnergy + 0.05);
+lastPX = e.clientX; lastPY = e.clientY;
+}
+});
+function endDrag(){
+if(dragging && dragDist > 130){ resurfaceRandom(false);}
+/* a stir is not a tap: it must not pair with the next tap as a double-click */
+if(dragging && dragDist > 30) lastTapT = 0;
+dragging = false;
+}
+canvas.addEventListener("pointerup", endDrag);
+canvas.addEventListener("pointercancel", endDrag);
+
+/* ---------------- composer ---------------- */
+var inputText = document.getElementById("inputText");
+var inputSource = document.getElementById("inputSource");
+var inputDate = document.getElementById("inputDate");
+var inputTag = document.getElementById("inputTag");
+var typeQuoteBtn = document.getElementById("typeQuote");
+var typeMemoryBtn = document.getElementById("typeMemory");
+var dropBtn = document.getElementById("dropBtn");
+var dropBtnLabel = document.getElementById("dropBtnLabel");
+var editBanner = document.getElementById("editBanner");
+var composerType = "quote", editingId = null;
+
+function setComposerType(type){
+composerType = type;
+typeQuoteBtn.setAttribute("aria-pressed", type === "quote"? "true": "false");
+typeMemoryBtn.setAttribute("aria-pressed", type === "memory"? "true": "false");
+inputSource.hidden = type!== "quote";
+inputDate.hidden = type!== "memory";
+inputTag.hidden = type!== "memory";
+inputText.placeholder = type === "quote"? "心に残しておきたい言葉を…": "残しておきたい場面や出来事を…";
+}
+typeQuoteBtn.addEventListener("click", function(){ setComposerType("quote");});
+typeMemoryBtn.addEventListener("click", function(){ setComposerType("memory");});
+
+var composer = document.getElementById("composer");
+var collapseBtn = document.getElementById("collapseBtn");
+var composeBtn = document.getElementById("composeBtn");
+function openComposer(){
+composerOpen = true;
+composer.classList.remove("closed");
+composeBtn.setAttribute("aria-expanded", "true");
+document.body.classList.add("composer-open");
+requestAnimationFrame(function(){ if(typeof resolveOverlaps === "function") resolveOverlaps();});
+}
+function closeComposer(){
+composerOpen = false;
+composer.classList.add("closed");
+composeBtn.setAttribute("aria-expanded", "false");
+document.body.classList.remove("composer-open");
+requestAnimationFrame(function(){ if(typeof resolveOverlaps === "function") resolveOverlaps();});
+}
+collapseBtn.addEventListener("click", closeComposer);
+composeBtn.addEventListener("click", function(){
+if(composerOpen){ closeComposer();}
+else { openComposer(); inputText.focus();}
+});
+
+function clearComposer(){
+inputText.value = ""; inputSource.value = ""; inputTag.value = ""; inputDate.value = "";
+editingId = null; editBanner.classList.remove("show"); dropBtnLabel.textContent = "水に落とす";
+}
+document.getElementById("cancelEditBtn").addEventListener("click", clearComposer);
+
+dropBtn.addEventListener("click", function(){
+var text = inputText.value.trim();
+if(!text){ toast("まず言葉を書いてください"); inputText.focus(); return;}
+if(editingId){
+var em = findMemo(editingId);
+if(em){
+em.text = text; em.type = composerType;
+em.source = composerType === "quote"? inputSource.value.trim(): "";
+em.date = composerType === "memory"? inputDate.value: "";
+em.tag = composerType === "memory"? inputTag.value.trim(): "";
+em.surfacedAt = Date.now();
+save(); renderMemos(false, em.id); emergeMemo(em.id); focusMemo(em.id);
+toast("書き直して浮かべました");
+}
+clearComposer(); closeComposer(); return;
+}
+/* tag vortex: a new word with a tag that already floats here
+   surfaces near its tag-mates instead of at a random spot */
+var spawnFx = 0.12 + Math.random() * 0.5, spawnFy = 0.16 + Math.random() * 0.36;
+var newTag = composerType === "memory"? inputTag.value.trim(): "";
+if(newTag && state.tagVortex){
+var mates = state.memos.filter(function(x){ return (x.tag || "").trim() === newTag; });
+if(mates.length){
+var msx = 0, msy = 0;
+mates.forEach(function(x){ msx += x.fx; msy += x.fy; });
+spawnFx = Math.min(0.82, Math.max(0.04, msx / mates.length + (Math.random() - 0.5) * 0.1));
+spawnFy = Math.min(0.55, Math.max(0.12, msy / mates.length + (Math.random() - 0.5) * 0.08));
+}
+}
+var m = {
+id: uid(), type: composerType, text: text,
+source: composerType === "quote"? inputSource.value.trim(): "",
+date: composerType === "memory"? inputDate.value: "",
+tag: composerType === "memory"? inputTag.value.trim(): "",
+pinned: false,
+fx: spawnFx, fy: spawnFy,
+createdAt: Date.now(), surfacedAt: Date.now()
+};
+state.memos.push(m); save();
+/* the new words start out submerged — they never flash onto the surface fully formed */
+renderMemos(false, m.id);
+addRipple(m.fx * W + 50, m.fy * H + 14, true);
+setTimeout(function(){ emergeMemo(m.id); focusMemo(m.id);}, 200);
+clearComposer(); closeComposer();
+toast(composerType === "quote"? "名言を水に落としました": "記憶を水に落としました");
+});
+
+/* ---------------- detail sheet ---------------- */
+var sheetBackdrop = document.getElementById("sheetBackdrop");
+var sheetType = document.getElementById("sheetType");
+var sheetText = document.getElementById("sheetText");
+var sheetMeta = document.getElementById("sheetMeta");
+var sheetPinBtn = document.getElementById("sheetPinBtn");
+function openSheet(id){
+var m = findMemo(id); if(!m) return;
+selectedId = id;
+m.surfacedAt = Date.now(); save();
+var rec = memoEls[id]; if(rec) rec.outer.classList.remove("sunk");
+sheetType.textContent = m.type === "quote"? "名言": "記憶";
+sheetText.textContent = m.text;
+var lines = [];
+if(m.type === "quote" && m.source) lines.push("出典：" + m.source);
+if(m.type === "memory" && m.date) lines.push("日付：" + m.date);
+if(m.type === "memory" && m.tag) lines.push("タグ：" + m.tag);
+lines.push(m.pinned? "ブイで固定中（流れません）": "波に漂っています");
+sheetMeta.textContent = lines.join("\n");
+sheetMeta.style.whiteSpace = "pre-line";
+sheetPinBtn.textContent = m.pinned? "固定を外す": "ブイで固定する";
+sheetBackdrop.classList.add("open");
+addRipple(m.fx * W + 50, m.fy * H + 14, false);
+}
+function closeSheet(){ sheetBackdrop.classList.remove("open"); selectedId = null;}
+document.getElementById("sheetCloseBtn").addEventListener("click", closeSheet);
+sheetBackdrop.addEventListener("click", function(e){ if(e.target === sheetBackdrop) closeSheet();});
+sheetPinBtn.addEventListener("click", function(){
+var m = findMemo(selectedId); if(!m) return;
+m.pinned =!m.pinned; save(); closeSheet(); renderMemos(false, m.id); emergeMemo(m.id);
+toast(m.pinned? "ブイで固定しました": "固定を外しました");
+});
+document.getElementById("sheetDeleteBtn").addEventListener("click", function(){
+var m = findMemo(selectedId); if(!m) return;
+addRipple(m.fx * W + 50, m.fy * H + 14, true);
+state.memos = state.memos.filter(function(x){ return x.id!== selectedId;});
+save(); closeSheet(); renderMemos(false);
+toast("水底に沈めました");
+});
+document.getElementById("sheetEditBtn").addEventListener("click", function(){
+var m = findMemo(selectedId); if(!m) return;
+editingId = m.id;
+setComposerType(m.type);
+inputText.value = m.text; inputSource.value = m.source || "";
+inputDate.value = m.date || ""; inputTag.value = m.tag || "";
+editBanner.classList.add("show"); dropBtnLabel.textContent = "書き直して浮かべる";
+openComposer();
+closeSheet(); inputText.focus();
+});
+
+/* ---------------- shore list ---------------- */
+var drawer = document.getElementById("drawer");
+var drawerBackdrop = document.getElementById("drawerBackdrop");
+var shoreList = document.getElementById("shoreList");
+var drawerCount = document.getElementById("drawerCount");
+var searchInput = document.getElementById("searchInput");
+var listFilter = "all";
+var drawerHideTimer = null;
+function openDrawer(){
+clearTimeout(drawerHideTimer);
+drawer.hidden = false;
+void drawer.offsetWidth;
+drawer.classList.add("open"); drawerBackdrop.classList.add("open"); renderList();
+}
+function closeDrawer(){
+drawer.classList.remove("open"); drawerBackdrop.classList.remove("open");
+clearTimeout(drawerHideTimer);
+drawerHideTimer = setTimeout(function(){ drawer.hidden = true; }, 360);
+}
+document.getElementById("listBtn").addEventListener("click", openDrawer);
+document.getElementById("drawerClose").addEventListener("click", closeDrawer);
+drawerBackdrop.addEventListener("click", closeDrawer);
+searchInput.addEventListener("input", renderList);
+Array.prototype.forEach.call(document.querySelectorAll("[data-filter]"), function(btn){
+btn.addEventListener("click", function(){
+listFilter = btn.dataset.filter;
+Array.prototype.forEach.call(document.querySelectorAll("[data-filter]"), function(b){
+b.setAttribute("aria-pressed", b === btn? "true": "false");
+});
+renderList();
+});
+});
+function renderList(){
+if(!shoreList) return;
+var q = (searchInput.value || "").trim().toLowerCase();
+var items = state.memos.filter(function(m){
+if(listFilter === "quote" && m.type!== "quote") return false;
+if(listFilter === "memory" && m.type!== "memory") return false;
+if(listFilter === "pinned" &&!m.pinned) return false;
+if(q){
+var hay = (m.text + " " + (m.source||"") + " " + (m.tag||"") + " " + (m.date||"")).toLowerCase();
+if(hay.indexOf(q) === -1) return false;
+}
+return true;
+});
+drawerCount.textContent = state.memos.length + "件が水面に浮かんでいます";
+shoreList.innerHTML = "";
+if(!items.length){
+var empty = document.createElement("p"); empty.className = "shore-empty";
+empty.textContent = state.memos.length? "条件に合う言葉が見つかりませんでした": "まだ何も浮かんでいません";
+shoreList.appendChild(empty); return;
+}
+items.slice().sort(function(a,b){ return b.createdAt - a.createdAt;}).forEach(function(m){
+var btn = document.createElement("button"); btn.type = "button"; btn.className = "shore-item";
+var t = document.createElement("div"); t.className = "si-text"; t.textContent = m.text;
+var meta = document.createElement("div"); meta.className = "si-meta";
+var badge = document.createElement("span"); badge.className = "memo-type";
+badge.textContent = m.type === "quote"? "名言": "記憶";
+badge.style.background = m.type === "quote"? "rgba(46,139,154,.16)": "rgba(196,132,52,.18)";
+badge.style.color = m.type === "quote"? "#22606e": "#8a5a1d";
+badge.style.fontSize = "10px"; badge.style.fontWeight = "700"; badge.style.padding = "1px 6px"; badge.style.borderRadius = "999px";
+meta.appendChild(badge);
+var mt = m.type === "quote"? (m.source||""): [m.date, m.tag].filter(Boolean).join(" ・ ");
+if(mt){ var s = document.createElement("span"); s.textContent = mt; meta.appendChild(s);}
+if(m.pinned){ var p = document.createElement("span"); p.textContent = "⚓ 固定中"; meta.appendChild(p);}
+if(isSunk(m)){ var sk = document.createElement("span"); sk.textContent = "水底近く"; meta.appendChild(sk);}
+btn.appendChild(t); btn.appendChild(meta);
+btn.addEventListener("click", function(){
+closeDrawer(); focusMemo(m.id); emergeMemo(m.id);
+setTimeout(function(){ openSheet(m.id);}, 350);
+});
+shoreList.appendChild(btn);
+});
+}
+
+/* ---------------- export / import ---------------- */
+function download(name, content, type){
+var blob = new Blob([content], { type: type});
+var url = URL.createObjectURL(blob);
+var a = document.createElement("a"); a.href = url; a.download = name;
+document.body.appendChild(a); a.click(); a.remove();
+setTimeout(function(){ URL.revokeObjectURL(url);}, 2000);
+}
+document.getElementById("exportJsonBtn").addEventListener("click", function(){
+download("migiwamemo.json", JSON.stringify({ app:"migiwamemo", version:1, memos: state.memos}, null, 2), "application/json");
+toast("JSONで書き出しました");
+});
+document.getElementById("exportTxtBtn").addEventListener("click", function(){
+var lines = state.memos.map(function(m){
+var head = m.type === "quote"? "": "";
+var meta = m.type === "quote"? (m.source? " ― " + m.source: ""): (["", m.date, m.tag].filter(Boolean).join(" ・ "));
+return head + " " + m.text.replace(/\n/g, " ") + meta;
+});
+download("migiwamemo.txt", lines.join("\n\n") + "\n", "text/plain");
+toast("テキストで書き出しました");
+});
+document.getElementById("importFile").addEventListener("change", function(e){
+var file = e.target.files && e.target.files[0];
+if(!file) return;
+var reader = new FileReader();
+reader.onload = function(){
+try{
+var data = JSON.parse(String(reader.result));
+var arr = Array.isArray(data)? data: data.memos;
+if(!Array.isArray(arr)) throw new Error("bad format");
+var cleaned = arr.filter(function(m){ return m && typeof m.text === "string" && m.text.trim();}).map(function(m){
+return {
+id: typeof m.id === "string"? m.id: uid(),
+type: m.type === "memory"? "memory": "quote",
+text: String(m.text), source: String(m.source||""), date: String(m.date||""), tag: String(m.tag||""),
+pinned:!!m.pinned,
+fx: typeof m.fx === "number"? Math.min(0.9, Math.max(0.04, m.fx)): 0.15 + Math.random()*0.5,
+fy: typeof m.fy === "number"? Math.min(0.6, Math.max(0.1, m.fy)): 0.15 + Math.random()*0.4,
+createdAt: m.createdAt || Date.now(), surfacedAt: Date.now()
+};
+});
+state.memos = cleaned; save(); renderMemos(true);
+toast(cleaned.length + "件を読み込みました");
+}catch(err){ toast("読み込めませんでした。JSONファイルを確認してください");}
+e.target.value = "";
+};
+reader.readAsText(file);
+});
+
+/* ---------------- theme / rain / wave buttons ---------------- */
+/* automatic theme: the palette follows the real clock —
+   5–9 morning, 9–17 day, 17–20 evening, otherwise night */
+function themeForHour(h){
+if(h >= 5 && h < 9) return "morning";
+if(h >= 9 && h < 17) return "day";
+if(h >= 17 && h < 20) return "evening";
+return "night";
+}
+function syncThemeButtons(){
+Array.prototype.forEach.call(document.querySelectorAll("[data-theme-btn]"), function(b){
+var pressed = b.dataset.themeBtn === "auto"? state.themeMode === "auto"
+: state.themeMode !== "auto" && b.dataset.themeBtn === state.theme;
+b.setAttribute("aria-pressed", pressed? "true": "false");
+});
+}
+function applyTheme(name, instant){
+if(name === "auto"){
+state.themeMode = "auto";
+state.theme = themeForHour(new Date().getHours());
+} else {
+state.themeMode = "manual";
+state.theme = name;
+}
+save();
+document.documentElement.setAttribute("data-theme", state.theme);
+syncThemeButtons();
+setPalette(state.theme, instant);
+}
+function applyAutoThemeIfNeeded(){
+if(state.themeMode !== "auto") return;
+var name = themeForHour(new Date().getHours());
+if(name === state.theme) return;
+state.theme = name; save();
+document.documentElement.setAttribute("data-theme", name);
+syncThemeButtons();
+setPalette(name, false);
+}
+setInterval(applyAutoThemeIfNeeded, 60000);
+Array.prototype.forEach.call(document.querySelectorAll("[data-theme-btn]"), function(b){
+b.addEventListener("click", function(){
+applyTheme(b.dataset.themeBtn, false);
+if(b.dataset.themeBtn === "auto") toast("テーマは時刻に合わせて自動で変わります（いまは" + ({morning:"朝",day:"昼",evening:"夕",night:"夜"})[state.theme] + "）");
+});
+});
+var rainBtn = document.getElementById("rainBtn");
+var rainPanel = document.getElementById("rainPanel");
+var rainFreqRange = document.getElementById("rainFreqRange");
+var rainFreqVal = document.getElementById("rainFreqVal");
+var showcaseSecRange = document.getElementById("showcaseSecRange");
+var showcaseSecVal = document.getElementById("showcaseSecVal");
+function syncRainControls(){
+if(rainFreqRange) rainFreqRange.value = String(state.rainFreq);
+if(showcaseSecRange) showcaseSecRange.value = String(state.showcaseSec);
+if(rainFreqVal) rainFreqVal.textContent = rainFreqLabel(state.rainFreq) + "（" + state.rainFreq + "/10）";
+if(showcaseSecVal) showcaseSecVal.textContent = state.showcaseSec + "秒ごと";
+}
+syncRainControls();
+var rainCollapseBtn = document.getElementById("rainCollapseBtn");
+var rainCollapseLabel = document.getElementById("rainCollapseLabel");
+function syncRainPanelCollapsed(){
+if(!rainPanel) return;
+var c = !!state.rainPanelCollapsed;
+rainPanel.classList.toggle("collapsed", c);
+if(rainCollapseBtn){
+rainCollapseBtn.setAttribute("aria-expanded", c? "false": "true");
+rainCollapseBtn.setAttribute("aria-label", c? "調整パネルを開く": "調整パネルを小さく閉じる");
+}
+if(rainCollapseLabel) rainCollapseLabel.textContent = c? "開く": "小さくする";
+}
+syncRainPanelCollapsed();
+if(rainCollapseBtn){
+rainCollapseBtn.addEventListener("click", function(){
+state.rainPanelCollapsed = !state.rainPanelCollapsed;
+save(); syncRainPanelCollapsed();
+});
+}
+if(rainFreqRange){
+rainFreqRange.addEventListener("input", function(){
+state.rainFreq = Math.min(10, Math.max(1, parseInt(rainFreqRange.value, 10) || 5));
+save(); syncRainControls();
+/* take effect immediately: next raindrop uses the new interval */
+rainTimer = 0;
+updateRainAudio();
+});
+}
+if(showcaseSecRange){
+showcaseSecRange.addEventListener("input", function(){
+state.showcaseSec = Math.min(20, Math.max(3, parseInt(showcaseSecRange.value, 10) || 5));
+save(); syncRainControls();
+if(showcaseActive){
+/* restart the current card's turn with the new duration */
+scheduleShowcaseNext(reduceMotion? Math.min(4200, showcaseShowMs()): showcaseShowMs());
+}
+});
+}
+function setRainPanelVisible(v){
+if(!rainPanel) return;
+rainPanel.hidden = !v;
+}
+rainBtn.addEventListener("click", function(){
+raining =!raining;
+rainBtn.setAttribute("aria-pressed", raining? "true": "false");
+if(raining){
+setRainPanelVisible(true);
+if(state.soundOn){ ensureAudio(); startRainAudio(); }
+startShowcase();
+toast(state.memos.length? "雨の鑑賞をはじめました。言葉がひとつずつ、交代で浮かび上がります": "雨が降り始めました");
+} else {
+setRainPanelVisible(false);
+stopRainAudio();
+stopShowcase();
+toast("雨が止みました。言葉がみんな戻ってきました");
+}
+});
+/* water sound toggle */
+var soundBtn = document.getElementById("soundBtn");
+function syncSoundBtn(){ if(soundBtn) soundBtn.setAttribute("aria-pressed", state.soundOn? "true": "false"); }
+syncSoundBtn();
+if(soundBtn){
+soundBtn.addEventListener("click", function(){
+state.soundOn = !state.soundOn; save(); syncSoundBtn();
+if(state.soundOn){
+ensureAudio();
+if(masterGain && audioCtx) masterGain.gain.setTargetAtTime(0.9, audioCtx.currentTime, 0.2);
+if(raining) startRainAudio();
+playDropSound(false);
+toast("水音をオンにしました。タップの波紋や雨に音が付きます");
+} else {
+if(masterGain && audioCtx) masterGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.15);
+toast("水音をオフにしました");
+}
+});
+}
+/* water sound samples panel */
+var soundSampleBtn = document.getElementById("soundSampleBtn");
+var soundPanel = document.getElementById("soundPanel");
+function setSoundPanelVisible(v){
+if(!soundPanel) return;
+soundPanel.hidden = !v;
+if(soundSampleBtn) soundSampleBtn.setAttribute("aria-expanded", v? "true": "false");
+}
+if(soundSampleBtn){
+soundSampleBtn.addEventListener("click", function(){
+setSoundPanelVisible(soundPanel? soundPanel.hidden: true);
+});
+}
+var soundPanelClose = document.getElementById("soundPanelClose");
+if(soundPanelClose) soundPanelClose.addEventListener("click", function(){ setSoundPanelVisible(false); });
+Array.prototype.forEach.call(document.querySelectorAll("[data-sample]"), function(btn){
+btn.addEventListener("click", function(){
+var ms = playWaterSample(parseInt(btn.dataset.sample, 10) || 1) || 600;
+btn.classList.add("playing");
+setTimeout(function(){ btn.classList.remove("playing"); }, ms);
+});
+});
+/* tag vortex toggle */
+var vortexBtn = document.getElementById("vortexBtn");
+function syncVortexBtn(){ if(vortexBtn) vortexBtn.setAttribute("aria-pressed", state.tagVortex? "true": "false"); }
+syncVortexBtn();
+if(vortexBtn){
+vortexBtn.addEventListener("click", function(){
+state.tagVortex = !state.tagVortex; save(); syncVortexBtn();
+toast(state.tagVortex? "タグの渦をオンにしました。同じタグの言葉が寄り合います": "タグの渦をオフにしました");
+});
+}
+document.getElementById("waveBtn").addEventListener("click", function(){ bigWave(); toast("大波が来ました");});
+
+document.addEventListener("keydown", function(e){
+if(e.key === "Escape"){ closeSheet(); closeDrawer(); closeComposer(); if(typeof hideTodayNotice === "function") hideTodayNotice(); if(typeof setSoundPanelVisible === "function") setSoundPanelVisible(false); }
+});
+
+/* every button press stirs the water under it: a ripple spreads from the
+   button's position and the name itself dips and floats back up (fuyo) */
+document.addEventListener("click", function(e){
+var b = e.target && e.target.closest ? e.target.closest("button") : null;
+if(!b || b.disabled) return;
+var isSample = b.hasAttribute && b.hasAttribute("data-sample");
+var r = b.getBoundingClientRect();
+if(r.width > 0 && r.height > 0){
+dropAt(r.left + r.width / 2, r.top + r.height / 2, 34, 130);
+/* audition buttons play only their sample — no extra drop sound on top */
+if(state.soundOn && !isSample){ ensureAudio(); playDropSound(false); }
+}
+if(reduceMotion) return;
+b.classList.remove("fuwo");
+void b.offsetWidth;
+b.classList.add("fuwo");
+setTimeout(function(){ b.classList.remove("fuwo");}, 650);
+});
+
+/* ---------------- today's pick notice (centre of the pond) ----------------
+The notice is a pale-gold water card in the same material as the
+floating memos. While it is up, fine droplets keep splashing around
+it: each one is tossed off the card's edge, flies out into the
+surrounding water, arcs under gravity and — on landing — strikes a
+real ripple into the height field at the spot where it falls, so
+the surface breaks in rings around the card. The loop runs only
+while the notice shows. */
+var todayNotice = document.getElementById("todayNotice");
+var todayDropsEl = document.getElementById("todayDrops");
+var todayBannerTitle = document.getElementById("todayBannerTitle");
+var todayBannerText = document.getElementById("todayBannerText");
+var todayDrops = [];
+var todayDropsRaf = null;
+var todayDropsLastTs = 0;
+var todayDropsSpawnAcc = 0;
+function spawnTodayDrop(){
+if(!todayDropsEl || todayDrops.length >= 14) return;
+var layerW = todayDropsEl.clientWidth, layerH = todayDropsEl.clientHeight;
+if(!layerW || !layerH) return;
+var pad = 110; /* the drops layer reaches 110px past the card on every side,
+   so a droplet has room to really fly out into the surrounding water */
+var cw = layerW - pad * 2, ch = layerH - pad * 2;
+if(cw <= 0 || ch <= 0) return;
+var side = Math.random();
+var x, y, vx, vy;
+if(side < 0.38){ /* off the top edge, tossed up and out to the sides */
+x = pad + Math.random() * cw; y = pad + 2;
+vx = (Math.random() - 0.5) * 250; vy = -(205 + Math.random() * 185);
+} else if(side < 0.62){ /* off the left edge, flying left and up */
+x = pad + 2; y = pad + Math.random() * ch * 0.65;
+vx = -(105 + Math.random() * 125); vy = -(125 + Math.random() * 165);
+} else if(side < 0.86){ /* off the right edge, flying right and up */
+x = pad + cw - 2; y = pad + Math.random() * ch * 0.65;
+vx = 105 + Math.random() * 125; vy = -(125 + Math.random() * 165);
+} else { /* off a bottom corner, flicked diagonally outward */
+var leftCorner = Math.random() < 0.5;
+x = leftCorner? pad + Math.random() * cw * 0.28: pad + cw - Math.random() * cw * 0.28;
+y = pad + ch - 2;
+vx = leftCorner? -(65 + Math.random() * 105): 65 + Math.random() * 105;
+vy = -(95 + Math.random() * 135);
+}
+var el = document.createElement("span");
+el.className = "today-drop";
+var sz = 2.5 + Math.random() * 3.5;
+el.style.width = sz.toFixed(1) + "px"; el.style.height = sz.toFixed(1) + "px";
+todayDropsEl.appendChild(el);
+/* landY / card bounds are kept so the tick knows when this droplet
+   has fallen back to the surface around the card and should land */
+todayDrops.push({ el: el, x: x, y: y, vx: vx, vy: vy, life: 0, ttl: 1.9, sz: sz, landY: y, pad: pad, cw: cw, ch: ch });
+}
+function todayDropsTick(ts){
+if(!todayNotice || todayNotice.hidden){ todayDropsRaf = null; return; }
+var dt = todayDropsLastTs? Math.min(0.05, (ts - todayDropsLastTs) / 1000): 0.016;
+todayDropsLastTs = ts;
+todayDropsSpawnAcc += dt;
+/* far fewer droplets than before: one every ~0.24s (was every
+   0.05s), and at most 14 in flight at once (was 52) — a sparse,
+   gentle spray around the card instead of a busy fountain */
+while(todayDropsSpawnAcc > 0.24){ todayDropsSpawnAcc -= 0.24; spawnTodayDrop(); }
+for(var i = todayDrops.length - 1; i >= 0; i--){
+var d = todayDrops[i];
+d.life += dt;
+d.vy += 520 * dt; /* gravity, eased down: droplets arc and fall back more slowly, so the ripples they strike also arrive at a calmer pace */
+d.x += d.vx * dt; d.y += d.vy * dt;
+/* landing: the droplet does not just fade in mid-air any more.
+   Once it has flown clear of the card (out to the side, or below
+   the card) and falls back to its launch height — or drops below
+   the card altogether — it lands in the surrounding water and
+   strikes a real ripple into the height field at that spot, so
+   the flown droplets visibly break the surface around the card. */
+var cardL = d.pad, cardR = d.pad + d.cw, cardB = d.pad + d.ch;
+var outsideX = d.x < cardL - 3 || d.x > cardR + 3;
+var belowCard = d.y > cardB + 3;
+var landed = false;
+if(d.vy > 0 && d.life > 0.14){
+if(belowCard) landed = true;
+else if(outsideX && d.y >= d.landY - 2) landed = true;
+}
+if(d.life >= d.ttl) landed = true; /* failsafe: land wherever it is */
+if(landed){
+try{
+var rect = todayDropsEl.getBoundingClientRect();
+var sx = rect.left + d.x, sy = rect.top + d.y;
+if(sx >= -12 && sx <= W + 12 && sy >= -12 && sy <= H + 12){
+dropAt(sx, sy, 11 + d.sz * 2.4, 58 + d.sz * 16);
+}
+}catch(e){}
+d.el.remove(); todayDrops.splice(i, 1); continue;
+}
+d.el.style.transform = "translate(" + d.x.toFixed(1) + "px," + d.y.toFixed(1) + "px)";
+/* stay solid while flying; only a droplet that somehow outlives
+   its flight fades in its last moments */
+d.el.style.opacity = d.life > d.ttl - 0.3? Math.max(0, (d.ttl - d.life) / 0.3).toFixed(2): "1";
+}
+todayDropsRaf = requestAnimationFrame(todayDropsTick);
+}
+function startTodayDrops(){
+if(reduceMotion || todayDropsRaf !== null) return;
+todayDropsLastTs = 0; todayDropsSpawnAcc = 0;
+todayDropsRaf = requestAnimationFrame(todayDropsTick);
+}
+function stopTodayDrops(){
+if(todayDropsRaf !== null){ cancelAnimationFrame(todayDropsRaf); todayDropsRaf = null; }
+todayDrops.forEach(function(d){ d.el.remove(); });
+todayDrops = [];
+}
+function hideTodayNotice(){
+if(todayNotice) todayNotice.hidden = true;
+stopTodayDrops();
+}
+function showTodayBanner(){
+computeTodayPick();
+var m = todayPickId? findMemo(todayPickId): null;
+if(!m || !todayNotice){ hideTodayNotice(); return; }
+todayBannerTitle.textContent = todayIsAnniversary? "記念日の記憶": "今日の一枚";
+todayBannerText.textContent = m.text.replace(/\n/g, " ");
+todayNotice.hidden = false;
+/* the notice breaks the surface at the centre of the pond */
+dropAt(W / 2, H / 2, 66, 190);
+setTimeout(function(){ if(todayNotice && !todayNotice.hidden) dropAt(W / 2, H / 2, 44, 120); }, 260);
+startTodayDrops();
+}
+document.getElementById("todayBannerClose").addEventListener("click", function(){ hideTodayNotice(); });
+document.getElementById("todayBannerOpen").addEventListener("click", function(){
+hideTodayNotice();
+if(!todayPickId) return;
+focusMemo(todayPickId); emergeMemo(todayPickId);
+var pickId = todayPickId;
+setTimeout(function(){ openSheet(pickId); }, 400);
+});
+function featureTodayPick(){
+computeTodayPick();
+var m = todayPickId? findMemo(todayPickId): null;
+if(!m) return;
+/* anniversary memories all surface today, not just the featured one */
+var changed = false;
+state.memos.forEach(function(mm){
+if(anniversaryIds[mm.id]){ mm.surfacedAt = Date.now(); changed = true; }
+});
+m.surfacedAt = Date.now(); changed = true;
+if(changed) save();
+if(!m.pinned){
+var rec0 = memoEls[m.id];
+var maxFx0 = rec0? Math.max(0.05, 1 - (rec0.w || 180) / Math.max(W, 1) - 0.015): 0.6;
+m.fx = Math.min(maxFx0, Math.max(0.04, W < 640? 0.24: 0.33));
+m.fy = 0.19;
+positionMemo(m);
+}
+Object.keys(memoEls).forEach(function(id){
+if(anniversaryIds[id]) memoEls[id].outer.classList.remove("sunk");
+});
+addRipple(m.fx * W + 60, m.fy * H + 18, true);
+emergeMemo(m.id);
+focusMemo(m.id);
+showTodayBanner();
+}
+
+/* ---------------- init ---------------- */
+applyTheme(state.themeMode === "auto"? "auto": (state.theme || "day"), true);
+if(state.memos.length){
+/* on open, saved words surface one after another in a left-to-right flow */
+state.memos.forEach(function(m){ m.surfacedAt = Math.max(m.surfacedAt||0, Date.now() - 1000*60*60*24*4);});
+}
+renderMemos(true);
+setTimeout(function(){ if(!showcaseActive) featureTodayPick(); }, reduceMotion? 150: 1150);
+/* a few opening ripples, so the surface is alive from the first second */
+[350, 1000, 1700].forEach(function(ms, i){
+setTimeout(function(){ dropAt(W * (0.25 + 0.25 * i), H * (0.3 + 0.15 * i), 34, 120);}, ms);
+});
+})();
+</script>
+</body>
+</html>
