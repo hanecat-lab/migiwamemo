@@ -1272,7 +1272,7 @@ try{
 var raw = localStorage.getItem(STORE_KEY);
 if(raw){ var p = JSON.parse(raw); if(p && Array.isArray(p.memos)){ state = p; return;}}
 }catch(e){}
-state = { memos: starterMemos(), theme: "day", initialized: true, rainFreq: 5, showcaseSec: 5, bobAmp: 5, themeMode: "auto", seasonMode: "auto", surfaceMode: "words", soundOn: false, tagVortex: true, anim: null};
+state = { memos: starterMemos(), theme: "day", initialized: true, rainFreq: 5, showcaseSec: 5, bobAmp: 5, themeMode: "auto", seasonMode: "auto", surfaceMode: "words", soundOn: false, tagVortex: true, anim: null, anniversaryNoticeDate: ""};
 save();
 }
 load();
@@ -1289,6 +1289,11 @@ state.showcaseSec = Math.min(20, Math.max(3, Math.round(state.showcaseSec)));
 if(typeof state.bobAmp !== "number" || isNaN(state.bobAmp)) state.bobAmp = 5;
 state.bobAmp = Math.min(10, Math.max(0, Math.round(state.bobAmp)));
 if(typeof state.rainPanelCollapsed !== "boolean") state.rainPanelCollapsed = false;
+/* the date (YYYY-MM-DD) on which the anniversary centre notice was
+   last shown. The anniversary memory is featured in the centre of
+   the pond only on the first open of its day; later opens on the
+   same day leave it floating quietly with the other words. */
+if(typeof state.anniversaryNoticeDate !== "string") state.anniversaryNoticeDate = "";
 /* diary draft (下書き): autosaved while the diary screen is open for a
    NEW entry, restored the next time it opens, cleared on しまう.
    Editing an existing diary never touches it. */
@@ -1784,6 +1789,16 @@ return parts[1] === String(d.getMonth() + 1).padStart(2, "0") && parts[2] === St
 var anniversaryIds = {};
 var todayPickId = null;
 var todayIsAnniversary = false;
+/* anniversary centre display is once a day: true once today's
+   anniversary notice has already been shown on an earlier open */
+function anniversaryNoticeShownToday(){
+return state.anniversaryNoticeDate === todayKeyOf();
+}
+function markAnniversaryNoticeShown(){
+if(state.anniversaryNoticeDate === todayKeyOf()) return;
+state.anniversaryNoticeDate = todayKeyOf();
+save();
+}
 /* ---- what floats on the surface ----
    名言・記憶 are the "words". メモ floats only in the 今日のメモ
    view (and only the ones dated today — undated memos count as
@@ -4398,6 +4413,10 @@ function showTodayBanner(){
 computeTodayPick();
 var m = todayPickId? findMemo(todayPickId): null;
 if(!m || !todayNotice){ hideTodayNotice(); return; }
+/* an anniversary memory takes the centre only on the first open
+   of its day — on later opens the same day, no centre notice */
+if(todayIsAnniversary && anniversaryNoticeShownToday()){ hideTodayNotice(); return; }
+if(todayIsAnniversary) markAnniversaryNoticeShown();
 todayBannerTitle.textContent = todayIsAnniversary? "記念日の記憶": "今日の一枚";
 todayBannerText.textContent = m.text.replace(/\n/g, " ");
 todayNotice.hidden = false;
@@ -4425,6 +4444,16 @@ if(anniversaryIds[mm.id]){ mm.surfacedAt = Date.now(); changed = true; }
 });
 m.surfacedAt = Date.now(); changed = true;
 if(changed) save();
+if(todayIsAnniversary && anniversaryNoticeShownToday()){
+/* the anniversary has already had its centre moment on an
+   earlier open today: let the memories stay afloat (surfaced
+   above, unsunk below) but do not pull the pick to the centre,
+   focus it, or raise the centre notice again today */
+Object.keys(memoEls).forEach(function(id){
+if(anniversaryIds[id]) memoEls[id].outer.classList.remove("sunk");
+});
+return;
+}
 var pickMinFy = Math.max(0.19, topMinFy() + 0.02);
 if(!m.pinned){
 var rec0 = memoEls[m.id];
