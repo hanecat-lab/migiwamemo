@@ -152,20 +152,42 @@
       }
 
       /* ---------- rain showcase controls ---------- */
+      /* the panel is a slab of water, same material as the floating
+         cards: a translucent film catching the light on top, the
+         clinging-water rim (--shadow) around the edge, and a deeper
+         water layer along the bottom — so its words sit on dark ink
+         like the cards do, in every theme */
       .rain-panel{
         position:fixed; top:calc(var(--topbar-h, 64px) + 10px); right:12px; z-index:31;
         width:min(320px, calc(100vw - 24px));
-        background:var(--panel); border:1px solid var(--panel-line);
-        backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
-        border-radius:16px; box-shadow:0 14px 36px rgba(5,30,45,.24);
+        background:linear-gradient(158deg, rgba(255,255,255,.62) 0%, rgba(214,242,248,.34) 38%, rgba(126,196,220,.34) 78%, rgba(84,160,192,.42) 100%);
+        border:1px solid rgba(255,255,255,.72);
+        border-bottom-color:rgba(120,190,210,.55);
+        color:#1e323c;
+        backdrop-filter:blur(7px) saturate(1.35) brightness(1.05);
+        -webkit-backdrop-filter:blur(7px) saturate(1.35) brightness(1.05);
+        border-radius:16px; box-shadow:var(--shadow);
         padding:14px 16px 12px;
+        overflow:hidden;
       }
+      .rain-panel::before{ /* light lying across the top face */
+        content:""; position:absolute; left:0; right:0; top:0; height:52%;
+        background:linear-gradient(168deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,.13) 52%, rgba(255,255,255,0) 100%);
+        pointer-events:none;
+      }
+      .rain-panel::after{ /* the slab's thickness: a deeper water edge along the bottom */
+        content:""; position:absolute; left:0; right:0; bottom:0; height:9px;
+        background:linear-gradient(90deg, rgba(52,138,168,.18), rgba(38,118,152,.55) 30%, rgba(24,96,132,.68) 55%, rgba(52,150,180,.5) 82%, rgba(52,138,168,.18));
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.45), inset 0 -2px 3px rgba(10,55,80,.35);
+        pointer-events:none;
+      }
+      .rain-panel > *{position:relative; z-index:1;}
       .rain-panel[hidden]{display:none !important;}
       .rain-panel-head{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;}
       .rain-panel-head strong{font-size:13.5px; letter-spacing:.04em; white-space:nowrap;}
-      .rain-panel-head span{font-size:11px; color:var(--ink-soft);}
+      .rain-panel-head span{font-size:11px; color:rgba(30,50,60,.66);}
       .rain-collapse-btn{
-        border:0; background:transparent; color:var(--accent);
+        border:0; background:transparent; color:#17707f;
         padding:3px 6px; font-size:11.5px; font-weight:700; min-height:30px;
         display:inline-flex; align-items:center; gap:4px; flex:none; cursor:pointer;
       }
@@ -182,12 +204,61 @@
       .rain-control{margin-top:12px;}
       .rain-control:first-of-type{margin-top:2px;}
       .rain-control label{display:flex; justify-content:space-between; align-items:baseline; gap:8px; font-size:13px; font-weight:600;}
-      .rain-control label output{font-size:12.5px; font-weight:700; color:var(--accent); white-space:nowrap;}
-      .rain-control .rain-hint{display:flex; justify-content:space-between; font-size:10.5px; color:var(--ink-soft); margin-top:2px;}
+      .rain-control label output{font-size:12.5px; font-weight:700; color:#17707f; white-space:nowrap;}
+      .rain-control .rain-hint{display:flex; justify-content:space-between; font-size:10.5px; color:rgba(30,50,60,.62); margin-top:2px;}
+      /* levers: a groove of water with a droplet for a thumb. --fill
+         paints how much of the groove is filled; --stretch (set from JS
+         while dragging, then sprung back on release) elongates the
+         droplet along the track and thins it, like a bead of water
+         being pulled; --swell puffs it up a touch while held. */
       .rain-control input[type="range"]{
-        width:100%; margin:8px 0 2px; accent-color:var(--accent); height:28px; cursor:pointer;
+        -webkit-appearance:none; appearance:none;
+        width:100%; margin:9px 0 3px; height:30px; background:transparent; cursor:pointer;
+        --fill:50%; --stretch:0; --swell:1;
       }
-      .rain-panel-note{margin:10px 0 0; font-size:11px; line-height:1.6; color:var(--ink-soft);}
+      .rain-control input[type="range"].dragging{cursor:grabbing;}
+      .rain-control input[type="range"]:focus-visible{outline:2px solid rgba(23,112,127,.65); outline-offset:3px; border-radius:999px;}
+      .rain-control input[type="range"]::-webkit-slider-runnable-track{
+        height:12px; border-radius:999px;
+        background:
+          linear-gradient(180deg, rgba(255,255,255,.7), rgba(255,255,255,0) 50%),
+          linear-gradient(90deg, rgba(18,102,122,.92), rgba(66,168,198,.85)),
+          linear-gradient(180deg, rgba(150,210,230,.5), rgba(95,170,200,.4));
+        background-size:100% 100%, var(--fill) 100%, 100% 100%;
+        background-repeat:no-repeat;
+        border:1px solid rgba(255,255,255,.55);
+        box-shadow:inset 0 2px 4px rgba(16,70,95,.35), inset 0 -1px 2px rgba(255,255,255,.5), 0 1px 2px rgba(20,80,105,.18);
+      }
+      .rain-control input[type="range"]::-webkit-slider-thumb{
+        -webkit-appearance:none; appearance:none;
+        width:26px; height:26px; margin-top:-7px;
+        border-radius:50% 50% 50% 50% / 58% 58% 42% 42%;
+        background:radial-gradient(circle at 35% 28%, rgba(255,255,255,.96) 0%, rgba(216,246,253,.78) 30%, rgba(122,202,230,.55) 62%, rgba(50,138,174,.68) 100%);
+        border:1px solid rgba(255,255,255,.85);
+        box-shadow:0 2px 6px rgba(10,55,80,.35), inset 0 -4px 6px rgba(30,100,135,.35), inset 0 2px 3px rgba(255,255,255,.75);
+        transform:scale(calc(var(--swell) * (1 + var(--stretch))), calc(var(--swell) * (1 - var(--stretch) * .5)));
+        cursor:grab;
+      }
+      .rain-control input[type="range"]::-moz-range-track{
+        height:12px; border-radius:999px;
+        background:linear-gradient(180deg, rgba(150,210,230,.5), rgba(95,170,200,.4));
+        border:1px solid rgba(255,255,255,.55);
+        box-shadow:inset 0 2px 4px rgba(16,70,95,.35), inset 0 -1px 2px rgba(255,255,255,.5), 0 1px 2px rgba(20,80,105,.18);
+      }
+      .rain-control input[type="range"]::-moz-range-progress{
+        height:12px; border-radius:999px;
+        background:linear-gradient(90deg, rgba(18,102,122,.92), rgba(66,168,198,.85));
+      }
+      .rain-control input[type="range"]::-moz-range-thumb{
+        width:24px; height:24px;
+        border-radius:50% 50% 50% 50% / 58% 58% 42% 42%;
+        background:radial-gradient(circle at 35% 28%, rgba(255,255,255,.96) 0%, rgba(216,246,253,.78) 30%, rgba(122,202,230,.55) 62%, rgba(50,138,174,.68) 100%);
+        border:1px solid rgba(255,255,255,.85);
+        box-shadow:0 2px 6px rgba(10,55,80,.35), inset 0 -4px 6px rgba(30,100,135,.35), inset 0 2px 3px rgba(255,255,255,.75);
+        transform:scale(calc(var(--swell) * (1 + var(--stretch))), calc(var(--swell) * (1 - var(--stretch) * .5)));
+        cursor:grab;
+      }
+      .rain-panel-note{margin:10px 0 0; font-size:11px; line-height:1.6; color:rgba(30,50,60,.68);}
       @media (max-width:560px){
         .rain-panel{top:calc(var(--topbar-h, 120px) + 8px); left:12px; right:12px; width:auto;}
         .rain-panel.collapsed{left:auto; width:auto;}
@@ -667,7 +738,7 @@
         <input type="range" id="bobAmpRange" min="0" max="10" step="1" value="5" aria-label="カードの浮き沈みの強さ" />
         <div class="rain-hint"><span>0（ほぼ平ら）</span><span>5（ふつう）</span><span>10（大きく揺れる）</span></div>
       </div>
-      <p class="rain-panel-note">頻度を上げるほど雨音も強くなります：滴り音の音量が大きくなるだけでなく、7以上では雨の「ざーっ」という音の層と、雨粒が水面を打つ雫音が重なって厚みが出ます。「浮き沈み」は、浮かんでいるカードが波で上下したり傾いたりする大きさです。スライダーはすぐに反映され、設定はこの端末に保存されます。</p>
+      <p class="rain-panel-note">頻度を上げるほど雨音も強くなります：滴り音の音量が大きくなるだけでなく、7以上では雨の「ざーっ」という音の層と、雨粒が水面を打つ雫音が重なって厚みが出ます。「浮き沈み」は、浮かんでいるカードが波で上下したり傾いたりする大きさです。レバーの水滴は、引く速さで水のように伸び、離すとぷるんと丸に戻ります。スライダーはすぐに反映され、設定はこの端末に保存されます。</p>
     </div>
 
     <div class="today-notice" id="todayNotice" hidden role="status" aria-label="今日の一枚の知らせ">
@@ -2434,6 +2505,76 @@ save(); syncRainControls();
    so the card on show starts riding higher or flatter at once */
 });
 }
+/* ---------- water-feel levers ----------
+   Each lever's droplet thumb is painted and animated here:
+   --fill keeps the groove's water level in step with the value;
+   while dragging, --stretch follows how fast the droplet is being
+   pulled (it elongates along the track and thins, like a bead of
+   water dragged across a surface); on release a small damped-spring
+   simulation wobbles it back to round. The fingertip also stirs a
+   small ripple into the water just below the panel. */
+function waterizeRange(input){
+if(!input) return;
+var min = parseFloat(input.min), max = parseFloat(input.max);
+function paint(){
+var v = parseFloat(input.value);
+var p = (max > min)? ((v - min) / (max - min)) * 100: 0;
+input.style.setProperty("--fill", p + "%");
+}
+paint();
+input.addEventListener("input", paint);
+input.addEventListener("change", paint);
+var dragging = false, lastX = 0, lastT = 0, lastVal = parseFloat(input.value);
+var stretch = 0, stretchVel = 0, rafId = null, lastRipple = 0;
+function setStretch(s){
+stretch = s;
+input.style.setProperty("--stretch", s.toFixed(3));
+}
+function springStep(){
+stretchVel += (-stretch * 0.16 - stretchVel * 0.14);
+stretch += stretchVel;
+if(Math.abs(stretch) < 0.002 && Math.abs(stretchVel) < 0.002){ setStretch(0); rafId = null; return; }
+setStretch(stretch);
+rafId = requestAnimationFrame(springStep);
+}
+input.addEventListener("pointerdown", function(e){
+dragging = true; lastX = e.clientX; lastT = performance.now(); lastVal = parseFloat(input.value);
+if(rafId){ cancelAnimationFrame(rafId); rafId = null; }
+input.classList.add("dragging");
+input.style.setProperty("--swell", reduceMotion? "1": "1.14");
+});
+input.addEventListener("pointermove", function(e){
+if(!dragging) return;
+var now = performance.now();
+var dt = Math.max(1, now - lastT);
+var v = parseFloat(input.value);
+if(!reduceMotion){
+var target = Math.max(-0.42, Math.min(0.42, (v - lastVal) * 0.16 + (e.clientX - lastX) / dt * 0.05));
+setStretch(stretch + (target - stretch) * 0.45);
+}
+lastX = e.clientX; lastT = now; lastVal = v;
+if(now - lastRipple > 130){
+lastRipple = now;
+var r = input.getBoundingClientRect();
+var fp = parseFloat(input.style.getPropertyValue("--fill")) || 0;
+dropAt(r.left + (fp / 100) * r.width, r.bottom + 16, 15, 44);
+}
+});
+function endDrag(){
+if(!dragging) return;
+dragging = false;
+input.classList.remove("dragging");
+input.style.setProperty("--swell", "1");
+if(reduceMotion){ setStretch(0); return; }
+stretchVel += stretch * 0.35; /* flick it back so it wobbles past round */
+if(!rafId) rafId = requestAnimationFrame(springStep);
+}
+input.addEventListener("pointerup", endDrag);
+input.addEventListener("pointercancel", endDrag);
+}
+waterizeRange(rainFreqRange);
+waterizeRange(showcaseSecRange);
+waterizeRange(bobAmpRange);
 function setRainPanelVisible(v){
 if(!rainPanel) return;
 rainPanel.hidden = !v;
