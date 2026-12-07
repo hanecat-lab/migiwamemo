@@ -764,6 +764,32 @@
         box-shadow:0 4px 14px rgba(20,80,95,.28), inset 0 1px 1px rgba(255,255,255,.4);
         display:inline-flex; align-items:center; gap:7px;
       }
+      /* diary background toggle: a quiet pill in the corner of the
+         writing sheet — 水面 (as before) or 焚き火 (the night bonfire
+         scene behind the sheet). Shown only for 日記. */
+      .write-bg-bar{display:flex; align-items:center; justify-content:flex-end; gap:8px; margin-top:10px;}
+      .write-bg-bar[hidden]{display:none !important;}
+      .write-bg-label{font-size:11px; font-weight:700; letter-spacing:.08em; color:rgba(34,52,60,.55);}
+      .write-bg-toggle{display:inline-flex; gap:2px; padding:2px; border:1px solid rgba(30,50,60,.14); border-radius:999px; background:rgba(255,255,255,.55);}
+      .write-bg-toggle button{
+        border:0; background:transparent; color:rgba(34,52,60,.62);
+        padding:4px 12px; min-height:30px; font-size:12px; font-weight:600; letter-spacing:.05em;
+        border-radius:999px; cursor:pointer;
+      }
+      .write-bg-toggle button[aria-pressed="true"]{background:rgba(255,255,255,.9); color:#17707f; font-weight:700; box-shadow:0 1px 4px rgba(20,60,75,.14);}
+      .write-bg-toggle button[data-bg="fire"][aria-pressed="true"]{color:#8a4a12; background:rgba(255,238,205,.95);}
+      /* bonfire behind the diary sheet: the frost turns to night and
+         the sheet becomes warm frosted glass — its rim and top sheen
+         catch the firelight — while the inner wash stays whitish and
+         the ink stays dark, so a long entry reads exactly as before */
+      .write-screen.fire-bg .write-frost{background:linear-gradient(165deg, rgba(18,14,26,.30) 0%, rgba(14,20,36,.24) 55%, rgba(10,16,30,.30) 100%);}
+      .write-screen.fire-bg .write-sheet{
+        border-color:rgba(255,205,140,.78); border-bottom-color:rgba(190,110,50,.55);
+        background:linear-gradient(158deg, rgba(255,242,214,.44) 0%, rgba(250,214,150,.26) 38%, rgba(150,95,50,.26) 78%, rgba(90,52,28,.34) 100%);
+      }
+      .write-screen.fire-bg .write-sheet::before{background:linear-gradient(168deg, rgba(255,196,110,.30) 0%, rgba(255,180,90,.08) 52%, rgba(255,180,90,0) 100%);}
+      .write-screen.fire-bg .write-inner{background:rgba(255,248,235,.54); border-color:rgba(90,50,20,.13);}
+      .write-screen.fire-bg #writeText{background:rgba(255,252,244,.58);}
       @media (max-width:560px){
         .write-screen{padding:calc(8px + env(safe-area-inset-top)) 8px calc(8px + env(safe-area-inset-bottom));}
         .write-inner{margin:9px; padding:13px 13px 11px;}
@@ -940,6 +966,25 @@
       .sheet .s-meta{font-size:13px; color:var(--ink-soft); line-height:1.9;}
       .sheet-actions{display:flex; gap:8px; flex-wrap:wrap; margin-top:16px;}
       .sheet-actions button{padding:7px 10px; font-size:14px; min-height:40px;}
+      /* 日記へ移動: a rescue for a 記憶 written by mistake. Rarely
+         used, so it sits quietly under the main actions as one small
+         muted text button; its confirmation unfolds in place, in the
+         same quiet size, instead of a dialog. Shown only for 記憶
+         (toggled in openSheet). */
+      .sheet-move{margin-top:12px; padding-top:8px; border-top:1px dashed var(--panel-line);}
+      .sheet-move[hidden]{display:none !important;}
+      .sheet-move-btn{
+        border:0; background:transparent; color:var(--ink-soft);
+        font-size:12px; padding:4px 6px; min-height:32px; cursor:pointer; letter-spacing:.04em;
+        text-decoration:underline dotted rgba(120,140,150,.6) 1px; text-underline-offset:4px;
+      }
+      .sheet-move-confirm{display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:12px; color:var(--ink-soft); line-height:1.6;}
+      .sheet-move-confirm[hidden]{display:none !important;}
+      .sheet-move-confirm button{
+        border:1px solid var(--panel-line); border-radius:999px; background:transparent;
+        color:var(--ink-soft); font-size:12px; padding:3px 10px; min-height:30px; cursor:pointer;
+      }
+      .sheet-move-confirm button.sheet-move-yes{color:var(--accent); font-weight:700; border-color:var(--accent);}
       .btn-primary{border:0; background:transparent; color:var(--accent); font-weight:700;}
       .btn-plain{border:0; background:transparent; color:var(--ink);}
       .btn-danger{border:0; background:transparent; color:#c0392b;}
@@ -1146,6 +1191,7 @@
           </button>
           <div class="selector-menu" id="surfaceMenu" hidden role="group" aria-label="水面に浮かべる項目の選択">
             <button type="button" data-surface-btn="words" aria-pressed="true">言葉（名言・記憶）</button>
+            <button type="button" data-surface-btn="quotes" aria-pressed="false">名言のみ</button>
             <button type="button" data-surface-btn="todayMemo" aria-pressed="false">今日のメモ</button>
             <button type="button" data-surface-btn="all" aria-pressed="false">言葉＋メモ</button>
           </div>
@@ -1246,6 +1292,13 @@
             </div>
             <button type="button" class="write-close" id="writeCloseBtn" aria-label="書く画面を閉じる">✕</button>
           </div>
+          <div class="write-bg-bar" id="writeBgBar" hidden>
+            <span class="write-bg-label">背景</span>
+            <span class="write-bg-toggle" role="group" aria-label="日記の背景の切り替え">
+              <button type="button" id="wBgWater" data-bg="water" aria-pressed="true">水面</button>
+              <button type="button" id="wBgFire" data-bg="fire" aria-pressed="false">焚き火</button>
+            </span>
+          </div>
           <div class="write-meta">
             <label class="write-date-wrap" id="writeDateWrap" hidden>日付<input id="writeDate" type="date" aria-label="日付" /></label>
             <label class="write-source-wrap" id="writeSourceWrap">出典<input id="writeSource" type="text" placeholder="出典・誰の言葉か" aria-label="出典" /></label>
@@ -1336,11 +1389,14 @@
           <p>大波はダブルクリック（ダブルタップ）のときだけ来ます（自動では来ません）</p>
           <p>同じタグの言葉は「タグの渦」で近くに寄り合い、時間は左上の「時間」ボタンから選べます（「自動」では時刻に合わせて変わります）</p>
           <p>季節は日付で自動で変わります：春は桜の花びらが舞い、夏は花火が水面に映り、秋は紅葉が漂います。左上の「季節」ボタンから手動でも切り替えられます</p>
-          <p>左上の「水面」ボタンで、浮かべる項目を「言葉（名言・記憶）」「今日のメモ」「言葉＋メモ」に切り替えられます。メモは日付（その日）の分だけが「今日のメモ」に浮かびます</p>
+          <p>左上の「水面」ボタンで、浮かべる項目を「言葉（名言・記憶）」「名言のみ」「今日のメモ」「言葉＋メモ」に切り替えられます。「名言のみ」では出典のある名言だけが浮かび、記憶は浮かびません。メモは日付（その日）の分だけが「今日のメモ」に浮かびます</p>
+          <p>日記のつもりで記憶に書いてしまったときは、その記憶の詳細（カードや汀リストから開く画面）の下にある小さな「日記へ移動」で日記に移せます。本文・日付・タグはそのまま残ります</p>
           <p>水面に一度に出る言葉は数に限りがあります：ブイで固定したものと今日の一枚・記念日の記憶は常に浮かび、残りは新しい順に上限までです。待っている言葉は汀リストに残り、一覧から選ぶと水面に浮かび上がります。水面の下のボタンで古い言葉へ入れ替えることもできます。上限は「設定」の「水面に出す数」で変えられます</p>
           <p>「記入」を開くと、水面だけを背景にした大画面で書けます。名言・記憶・メモ・日記はすべて同じ画面で、書いている間はボタンも浮かぶ言葉も隠れて、水面だけが見えます。日記は水面には浮かばず、汀リストの「日記」に残ります。書きかけの日記は下書きとして自動で残ります</p>
           <p>「読み込む」では、person-memo形式のJSON（records／peopleを持つファイル）も取り込めます。名言（kotono）は本文末尾の発言者名と作品タグから出典を作り、日付もそのまま記録します（日付はカード表面には出ず、詳細と汀リストで見られます）。hobby／workは記憶、quickは日記として取り込み、peopleIdsの人物名はタグに入るので名前でも探せます</p>
           <p>「鑑賞」ボタンは押すたびに 雨の鑑賞 → 焚き火の鑑賞 → なし と切り替わります。どちらも言葉がひとつずつ交代で浮かび上がる鑑賞モードで、焚き火では画面の下の水面に炎の映り込みが伸び、大燃えのたびに次のカードへ替わります。調整（雨の頻度／炎の勢い／入れ替わり／大燃えの間隔）は鑑賞中に出るパネルで行え、設定はこの端末に保存されます</p>
+          <p>焚き火の鑑賞は左上の「時間」に連動します：夜は星空の場面、夕は夕焼けに炎が映える色調、朝は明け方の淡い光の中で炎の明かりが弱く柔らかく、昼は明るい砂浜で炎の光だまりがほぼ消え、煙がゆらぎます。鑑賞中でも時間を切り替えると、その場で場面が変わります</p>
+          <p>日記を書く画面では、隅の「背景」で水面と焚き火を切り替えられます。焚き火では星空と焚き火のある夜の場面がシートの後ろに流れ、シートが炎の色にほんのり染まります。水音がオンならパチパチ音も重なります。選んだ背景はこの端末に保存されます</p>
         </div>
       </div>
       <div class="drawer-foot">
@@ -1360,6 +1416,14 @@
           <button type="button" class="btn-plain" id="sheetEditBtn">編集する</button>
           <button type="button" class="btn-danger" id="sheetDeleteBtn">水底に沈める（削除）</button>
           <button type="button" class="btn-plain" id="sheetCloseBtn">閉じる</button>
+        </div>
+        <div class="sheet-move" id="sheetMoveRow" hidden>
+          <button type="button" class="sheet-move-btn" id="sheetMoveBtn">日記へ移動</button>
+          <span class="sheet-move-confirm" id="sheetMoveConfirm" hidden>
+            <span>日記へ移しますか？ 移すと水面には浮かばなくなります</span>
+            <button type="button" class="sheet-move-yes" id="sheetMoveYes">移動する</button>
+            <button type="button" id="sheetMoveNo">やめる</button>
+          </span>
         </div>
       </div>
     </div>
@@ -1401,7 +1465,7 @@ load();
 if(!state.theme) state.theme = "day";
 if(typeof state.themeMode !== "string" || (state.themeMode !== "auto" && state.themeMode !== "manual")) state.themeMode = "auto";
 if(["auto","spring","summer","autumn","winter"].indexOf(state.seasonMode) === -1) state.seasonMode = "auto";
-if(["words","todayMemo","all"].indexOf(state.surfaceMode) === -1) state.surfaceMode = "words";
+if(["words","quotes","todayMemo","all"].indexOf(state.surfaceMode) === -1) state.surfaceMode = "words";
 if(typeof state.soundOn !== "boolean") state.soundOn = false;
 if(typeof state.tagVortex !== "boolean") state.tagVortex = true;
 if(typeof state.rainFreq !== "number" || isNaN(state.rainFreq)) state.rainFreq = 5;
@@ -1421,6 +1485,10 @@ if(typeof state.firePower !== "number" || isNaN(state.firePower)) state.firePowe
 state.firePower = Math.min(10, Math.max(1, Math.round(state.firePower)));
 if(typeof state.surgeSec !== "number" || isNaN(state.surgeSec)) state.surgeSec = 15;
 state.surgeSec = Math.min(30, Math.max(8, Math.round(state.surgeSec)));
+/* diary writing background: "water" (従来の水面) | "fire" (焚き火の
+   夜の場面 behind the diary sheet). Saved on the device like the
+   viewing mode; default is the water it has always been. */
+if(["water","fire"].indexOf(state.writeBg) === -1) state.writeBg = "water";
 /* how many words may ride the surface at once (the 水面に出す数
    setting under 汀リスト): 4 / 6 / 8 / 12, or 0 for すべて (no
    limit). Buoy-pinned words and today's pick are not counted —
@@ -1592,7 +1660,7 @@ ambSrc.start();
 ambientSourceNode = ambSrc; ambientFilterNode = ambFilter;
 loadSoundBuffers();
 if(typeof raining !== "undefined" && raining) startRainAudio();
-if(typeof bonfireActive !== "undefined" && bonfireActive) startFireAudio();
+if(typeof isFireSceneActive === "function" && isFireSceneActive()) startFireAudio();
 return audioCtx;
 }catch(e){ return null; }
 }
@@ -1938,16 +2006,18 @@ state.anniversaryNoticeDate = todayKeyOf();
 save();
 }
 /* ---- what floats on the surface ----
-   名言・記憶 are the "words". メモ floats only in the 今日のメモ
-   view (and only the ones dated today — undated memos count as
-   today's), or alongside the words in the 言葉＋メモ view.
-   日記 NEVER floats, in any view: it lives only in the 汀リスト,
-   kept by date and tag. */
+   名言・記憶 are the "words". The 名言のみ view floats 出典付きの
+   名言 alone — 記憶 stays below, in the 汀リスト. メモ floats only
+   in the 今日のメモ view (and only the ones dated today — undated
+   memos count as today's), or alongside the words in the 言葉＋メモ
+   view. 日記 NEVER floats, in any view: it lives only in the
+   汀リスト, kept by date and tag. */
 function isTodayMemo(m){
 return m.type === "memo" && (!m.date || m.date === todayKeyOf());
 }
 function shouldFloat(m){
 if(!m || m.type === "diary") return false;
+if(state.surfaceMode === "quotes") return m.type === "quote";
 if(state.surfaceMode === "todayMemo") return isTodayMemo(m);
 if(state.surfaceMode === "all") return m.type === "quote" || m.type === "memory" || m.type === "memo";
 return m.type === "quote" || m.type === "memory";
@@ -2021,8 +2091,11 @@ return type === "quote"? "名言": type === "memory"? "記憶": type === "memo"?
 function computeTodayPick(){
 anniversaryIds = {};
 var ann = [];
-state.memos.forEach(function(m){ if(isAnniversaryMemo(m)){ anniversaryIds[m.id] = true; ann.push(m); } });
-var words = state.memos.filter(function(m){ return m.type === "quote" || m.type === "memory"; });
+/* in the 名言のみ view the pick is a 名言 too, and anniversary
+   記憶 (a kind of 記憶) neither surfaces nor takes the centre */
+var quotesOnly = state.surfaceMode === "quotes";
+if(!quotesOnly) state.memos.forEach(function(m){ if(isAnniversaryMemo(m)){ anniversaryIds[m.id] = true; ann.push(m); } });
+var words = state.memos.filter(function(m){ return quotesOnly? m.type === "quote": (m.type === "quote" || m.type === "memory"); });
 if(ann.length){
 ann.sort(function(a, b){ return (b.createdAt || 0) - (a.createdAt || 0); });
 todayPickId = ann[0].id; todayIsAnniversary = true;
@@ -2627,6 +2700,48 @@ var bonfireActive = false;
 var fireAmt = 0, flameAmt = 0, fireDelay = 0;
 var smokeUntilMs = 0, lastBonfireMs = 0;
 var NIGHT_PAL_COLORS = palColors(PALETTES.night);
+/* ---- bonfire × time of day (焚き火と時間帯) ----
+   The bonfire scene follows the 時間 selector (state.theme:
+   morning / day / evening / night) instead of staying locked to
+   night. NIGHT is the established scene, byte for byte: the same
+   sky, the same single light pool at full strength, the same
+   reflection. The other hours change the surroundings —
+   sky colours, star/moon/sun presence, the sand's base tone and
+   how strongly the fire's light pool and reflection can push
+   against the ambient light — and ONE thing in the flame: how
+   its inner tongues are made (tongueMode). Night keeps the
+   established vector tongues; evening / morning / day build
+   the tongues from the flame's own particles instead, because
+   the flat vector shapes read as bands against a bright sky
+   (thinning them left their outlines standing). The flame's
+   particle palette, white guard and surge, the 40/15/45 split,
+   the fire's place, and the shared shore/patch sand material
+   are never touched. In bright hours the pool and the
+   reflection fade back and the smoke reads stronger, so the
+   fire stands as a daytime bonfire instead of a glowing disc.
+   The diary's bonfire background is always the NIGHT scene (see
+   activeFireProfile), whatever the clock says. */
+var FIRE_PROFILES = {
+night:   { palMix:0.80, skyTop:"#060f1e", skyMid:"#12283d", skyBot:"#1d3648", starAlpha:1,    moonAlpha:1,    sunAlpha:0,    sunCol:"255,220,160", ground0:"rgba(24,19,13,0)",     ground1:"rgba(28,21,13,0.88)",  ground2:"rgba(36,26,15,0.98)",  ground3:"rgba(43,30,16,1)",     sandRgb:"43,30,16",    featherRgb:"80,56,26",  lightScale:1,    reflScale:1,    smokeScale:1,    tongueMode:"vector",   tongueAlpha:1,    tongueFade:0.55, tongueDesat:0,    particleAlpha:1 },
+evening: { palMix:0.18, skyTop:"#35315c", skyMid:"#8c5a6b", skyBot:"#e08a52", starAlpha:0.35, moonAlpha:0.25, sunAlpha:0.50, sunCol:"255,170,90",  ground0:"rgba(52,32,20,0)",     ground1:"rgba(62,38,22,0.88)",  ground2:"rgba(74,46,26,0.98)",  ground3:"rgba(84,52,30,1)",     sandRgb:"84,52,30",    featherRgb:"112,72,38", lightScale:0.88, reflScale:0.92, smokeScale:1.05, tongueMode:"particle", tongueAlpha:0.72, tongueFade:0.47, tongueDesat:0.12, particleAlpha:1 },
+morning: { palMix:0.06, skyTop:"#7fa8bc", skyMid:"#b8cfc8", skyBot:"#f0d9ae", starAlpha:0,    moonAlpha:0,    sunAlpha:0.45, sunCol:"255,226,170", ground0:"rgba(110,92,62,0)",    ground1:"rgba(122,102,68,0.88)", ground2:"rgba(134,112,74,0.96)", ground3:"rgba(146,122,82,1)",    sandRgb:"146,122,82",  featherRgb:"162,138,94", lightScale:0.42, reflScale:0.48, smokeScale:1.35, tongueMode:"particle", tongueAlpha:0.35, tongueFade:0.34, tongueDesat:0.28, particleAlpha:1.08 },
+day:     { palMix:0.03, skyTop:"#5ea9cf", skyMid:"#8ec9e4", skyBot:"#cfe6d8", starAlpha:0,    moonAlpha:0,    sunAlpha:0.55, sunCol:"255,244,200", ground0:"rgba(168,140,92,0)",   ground1:"rgba(178,150,100,0.90)", ground2:"rgba(188,160,108,0.97)", ground3:"rgba(198,170,118,1)",   sandRgb:"198,170,118", featherRgb:"208,180,130", lightScale:0.16, reflScale:0.30, smokeScale:1.7,  tongueMode:"particle", tongueAlpha:0.20, tongueFade:0.27, tongueDesat:0.38, particleAlpha:1.14 }
+};
+var writeFireActive = false; /* the diary sheet's bonfire background is up */
+var fireSmokeScale = 1;      /* set per frame from the active profile */
+var fireTongueMode = "vector"; /* "vector" (night only) | "particle" (evening/morning/day): how the inner tongues are made */
+var fireTongueAlpha = 1;     /* inner-tongue opacity scale (night = the established 1; unused in particle mode) */
+var fireTongueFade = 0.55;   /* inner-tongue gradient mid-stop (night = the established 0.55) */
+var fireTongueDesat = 0;     /* inner-tongue desaturation (night = none) */
+var fireParticleAlpha = 1;   /* particle-body opacity compensation in bright hours */
+function isFireSceneActive(){ return bonfireActive || writeFireActive; }
+function activeFireProfile(){
+/* the diary background is the night scene by design (星空・砂・
+   焚き火・反射), even at noon; the main viewing scene follows
+   the 時間 selector instead */
+if(writeFireActive) return FIRE_PROFILES.night;
+return FIRE_PROFILES[state.theme] || FIRE_PROFILES.night;
+}
 var fireGlints = [];
 for(var fgi = 0; fgi < 72; fgi++){
 fireGlints.push({ v: Math.pow(Math.random(), 0.8), u: Math.random() * 2 - 1, rx: 6 + Math.random() * 14, ratio: 0.15 + Math.random() * 0.13, ph: Math.random() * Math.PI * 2, sp: 0.5 + Math.random() * 1.1, ox: 0, oy: 0 });
@@ -2793,16 +2908,16 @@ var pal = palT < 1? mixPal(fromPal, curPal, palT): curPal;
 /* bonfire viewing only: the water is pulled night-ward while the
    fire burns — an overlay on the rendering, never on the saved
    theme setting itself */
-fireAmt += ((bonfireActive? 1: 0) - fireAmt) * (reduceMotion? 1: 0.028);
-if(!bonfireActive && fireAmt < 0.01) fireAmt = 0;
-if(bonfireActive){
+fireAmt += ((isFireSceneActive()? 1: 0) - fireAmt) * (reduceMotion? 1: 0.028);
+if(!isFireSceneActive() && fireAmt < 0.01) fireAmt = 0;
+if(isFireSceneActive()){
 if(fireDelay > 0) fireDelay--;
 else flameAmt += (1 - flameAmt) * (reduceMotion? 1: 0.030);
 } else {
 flameAmt += (0 - flameAmt) * 0.09;
 if(flameAmt < 0.01) flameAmt = 0;
 }
-if(fireAmt > 0.01 && NIGHT_PAL_COLORS) pal = mixPal(pal, NIGHT_PAL_COLORS, fireAmt * 0.8);
+if(fireAmt > 0.01 && NIGHT_PAL_COLORS) pal = mixPal(pal, NIGHT_PAL_COLORS, fireAmt * activeFireProfile().palMix);
 /* the moon rises / sets with the theme instead of snapping */
 var moonTarget = state.theme === "night"? 1: 0;
 moonAmt += (moonTarget - moonAmt) * (reduceMotion? 1: 0.045);
@@ -3136,6 +3251,7 @@ function fireMakePool(n){
   return arr;
 }
 var fireFlames = fireMakePool(340);
+var fireTongueP = fireMakePool(300); /* tongue particles: evening/morning/day only — same sprites, palette and whiteGuard as fireFlames, spawned along the tongue trajectories */
 var fireEmbersP = fireMakePool(160);
 var fireSmokesP = fireMakePool(70);
 var fireSparksP = fireMakePool(120);
@@ -3211,7 +3327,33 @@ function onFireSurgeStart(){
     }
   }, 950);
 }
-var fireSpawnAcc = { flame:0, ember:0, smoke:0 };
+var fireSpawnAcc = { flame:0, tongue:0, ember:0, smoke:0 };
+/* ---- tongue geometry, shared by BOTH tongue mechanisms ----
+   The three layers (outer deep red → mid red-orange → inner
+   orange, 13 tongues in all) and every sway phase below are the
+   established vector tongues' own numbers. The vector path
+   (night) and the particle path (evening / morning / day) both
+   take their positions from fireTongueTraj(), so a tongue
+   particle stands exactly where the vector tongue would have
+   stood — only its substance differs: a soft radial-gradient
+   particle sprite instead of a filled bezier shape, so it has
+   no outline and can never read as a flat band. */
+var FIRE_TONGUE_LAYERS = [
+  { n:5, h:110, w:20, c0:[206,42,2,0.30],  cM:[186,28,1,0.20],  c1:[148,13,0,0], sp:2.6, ph:0.0 },
+  { n:4, h:86,  w:15, c0:[230,70,5,0.28],  cM:[214,46,2,0.19],  c1:[172,20,0,0], sp:3.4, ph:1.9 },
+  { n:4, h:58,  w:10, c0:[238,90,10,0.26], cM:[224,56,3,0.18],  c1:[188,26,0,0], sp:4.3, ph:3.7 }
+];
+function fireTongueTraj(L, i, t, fl, I){
+  var lay = FIRE_TONGUE_LAYERS[L];
+  var hh = lay.h * (0.72 + I*0.38) * fl * (1 + fireEng.surge * 0.28);
+  var frac = lay.n === 1 ? 0 : (i/(lay.n-1) - 0.5); /* -0.5..0.5 */
+  var baseX = frac * 62 * (0.7 + I*0.3); /* engine-local: b.x = 0 */
+  var baseW = lay.w * (1 - Math.abs(frac)*0.55) * (0.8 + I*0.25);
+  var h = hh * (1 - Math.abs(frac)*0.42) * (0.80 + 0.30*Math.sin(t*1.45 + i*2.1 + lay.ph) + 0.12*Math.sin(t*3.9 + i*0.7));
+  var tipSway = Math.sin(t*lay.sp + i*1.73 + lay.ph + frac*3.0)*24 + Math.sin(t*lay.sp*2.17 + i*0.9)*13 + Math.sin(t*lay.sp*0.53 + i*3.1)*8;
+  var midSway = Math.sin(t*lay.sp*0.82 + i*2.4 + lay.ph + 0.8)*13 + Math.sin(t*1.9 + i*1.3)*5;
+  return { lay:lay, frac:frac, baseX:baseX, baseW:baseW, h:h, midSway:midSway, tipX:baseX + tipSway + fireEng.wind*26, tipY:-6 - h };
+}
 function fireEmit(dt, t){
   var b = { x: 0, y: 0 }; /* engine-local fire base */
   var I = fireEffIntensity();
@@ -3232,6 +3374,58 @@ function fireEmit(dt, t){
       p.size = fireRand(17, 36) * (0.7 + Ibase*0.35) * fireEffFlameScale();
       p.seed = Math.random()*1000;
     });
+  }
+  /* tongue particles — evening / morning / day ONLY (night keeps
+     the vector tongues and never spawns these). Each particle is
+     placed along a tongue trajectory from fireTongueTraj() — the
+     vector tongues' own layer positions, heights and tip-sway
+     phases — distributed along the tongue's centreline with a
+     centre-weighted (triangular) lateral scatter inside the
+     tongue's width at that height, so the cloud of sprites
+     gathers into the tongue's shape with NO outline: the same
+     trick the sand uses, applied to the flame. Their life, rise
+     and sway then ride the flame particles' own step/draw path
+     (fireStepDrawFlamePool), and their rate answers flicker
+     (through the trajectory height, which carries fl) and surge
+     (more and larger particles, never brighter — the shared
+     whiteGuard still thins them). About one in eight is a DEEP
+     particle (p.deep): smaller, hugging the centreline, drawn
+     in the streaks' deep red through the same sprite path —
+     the wavy vector streaks' replacement, a sparse dotted chain
+     that can never read as a line. */
+  if (fireTongueMode === "particle"){
+    var flT = fireFlick(t) * (1 + fireEng.surge * 0.06);
+    fireSpawnAcc.tongue += dt * 205 * Ibase * (1 + fireEng.surge * 0.45);
+    while (fireSpawnAcc.tongue >= 1){
+      fireSpawnAcc.tongue -= 1;
+      (function(){
+        var L = Math.floor(Math.random() * FIRE_TONGUE_LAYERS.length);
+        var lay = FIRE_TONGUE_LAYERS[L];
+        var i = Math.floor(Math.random() * lay.n);
+        var tr = fireTongueTraj(L, i, t, flT, I);
+        if (tr.h < 10) return;
+        var deep = Math.random() < 0.13;
+        fireSpawn(fireTongueP, function(p){
+          var u = Math.random(); /* 0 = base, 1 = tip, along the tongue */
+          var iu = 1 - u;
+          var cxp = iu*iu*tr.baseX + 2*iu*u*(tr.baseX + tr.midSway) + u*u*tr.tipX;
+          var cyp = iu*iu*0 + 2*iu*u*(-tr.h*0.55) + u*u*tr.tipY;
+          var lat = (Math.random() + Math.random() + Math.random()) / 3 * 2 - 1; /* -1..1, centre-weighted */
+          var wu = tr.baseW * (1 - u*0.6) * (deep ? 0.32 : 0.95);
+          p.x = cxp + lat * wu;
+          p.y = cyp + fireRand(-3, 3);
+          p.vx = fireRand(-7, 7) + fireEng.wind * 14 * u;
+          p.vy = -fireRand(34, 82) * (0.65 + I*0.45) * breathE;
+          p.max = fireRand(0.55, 1.05) * (1 + fireEng.surge * 0.20);
+          p.size = deep ? fireRand(9, 17) * (0.7 + Ibase*0.30) * fireEffFlameScale()
+                        : fireRand(13, 27) * (0.7 + Ibase*0.35) * fireEffFlameScale();
+          p.seed = Math.random()*1000;
+          p.deep = deep ? 1 : 0;
+        });
+      })();
+    }
+  } else if (fireSpawnAcc.tongue !== 0){
+    fireSpawnAcc.tongue = 0;
   }
   /* embers rising from the coals */
   fireSpawnAcc.ember += dt * (10 + I*16 + fireEng.burst*90);
@@ -3306,31 +3500,46 @@ function spawnSmoke(x, y, n, spread){
    ずれるサイン波で左右にうねらせながら描く。通常ブレンドで不透明寄りに描くので、
    中央部でも白に埋もれず赤とオレンジの色の流れで熱さを見せる (単体版 drawInnerFlames) */
 function drawInnerFlames(b, t, fl, I){
-  /* DEMOTED to a faint base under the particle body: low alpha and
+  /* NIGHT ONLY. This vector path — filled bezier tongues plus the
+     six wavy streak strokes below — is called only when the
+     active profile's tongueMode is "vector" (the night profile;
+     the diary's bonfire background is the night scene too).
+     Evening / morning / day never reach this function: their
+     tongues and streaks are particle-made instead (see the
+     tongue-particle emission in fireEmit and the shared draw
+     path fireStepDrawFlamePool), because against a bright sky
+     these flat vertical shapes read as bands however far their
+     opacity is scaled down — thinning them (the previous fix)
+     left their outlines standing.
+     DEMOTED to a faint base under the particle body: low alpha and
      ~35% less area than before, so the flat tongues can never be
      the picture again — the additive particle volume drawn over
      them is the flame. What the tongues still give is large-scale
-     lean: tips thrown side to side by three phase-shifted sines. */
-  var layers = [
-    { n:5, h:110, w:20, col0:'rgba(206,42,2,0.30)',  colM:'rgba(186,28,1,0.20)',  col1:'rgba(148,13,0,0)', sp:2.6, ph:0.0 },
-    { n:4, h:86,  w:15, col0:'rgba(230,70,5,0.28)', colM:'rgba(214,46,2,0.19)',  col1:'rgba(172,20,0,0)', sp:3.4, ph:1.9 },
-    { n:4, h:58,  w:10, col0:'rgba(238,90,10,0.26)', colM:'rgba(224,56,3,0.18)',  col1:'rgba(188,26,0,0)', sp:4.3, ph:3.7 }
-  ];
+     lean: tips thrown side to side by three phase-shifted sines.
+     At night fireTongueAlpha / fireTongueFade / fireTongueDesat
+     are the established values (1 / 0.55 / 0), so the night flame
+     is parameter-for-parameter unchanged. */
+  function tongueRGBA(col, alphaMul){
+    var gray = Math.round(col[0] * 0.299 + col[1] * 0.587 + col[2] * 0.114);
+    var r = Math.round(col[0] + (gray - col[0]) * fireTongueDesat);
+    var g2 = Math.round(col[1] + (gray - col[1]) * fireTongueDesat);
+    var b2 = Math.round(col[2] + (gray - col[2]) * fireTongueDesat);
+    return 'rgba(' + r + ',' + g2 + ',' + b2 + ',' + (col[3] * alphaMul).toFixed(3) + ')';
+  }
+  var layers = FIRE_TONGUE_LAYERS; /* shared with the particle tongues */
   for (var L = 0; L < layers.length; L++){
     var lay = layers[L];
-    var hh = lay.h * (0.72 + I*0.38) * fl * (1 + fireEng.surge * 0.28);
     for (var i = 0; i < lay.n; i++){
-      var frac = lay.n === 1 ? 0 : (i/(lay.n-1) - 0.5); /* -0.5..0.5 */
-      var baseX = b.x + frac * 62 * (0.7 + I*0.3);
-      var baseW = lay.w * (1 - Math.abs(frac)*0.55) * (0.8 + I*0.25);
-      var h = hh * (1 - Math.abs(frac)*0.42) * (0.80 + 0.30*Math.sin(t*1.45 + i*2.1 + lay.ph) + 0.12*Math.sin(t*3.9 + i*0.7));
+      var tr = fireTongueTraj(L, i, t, fl, I);
+      var baseX = b.x + tr.baseX;
+      var baseW = tr.baseW;
+      var h = tr.h;
       if (h < 10) continue;
-      var tipSway = Math.sin(t*lay.sp + i*1.73 + lay.ph + frac*3.0)*24 + Math.sin(t*lay.sp*2.17 + i*0.9)*13 + Math.sin(t*lay.sp*0.53 + i*3.1)*8;
-      var midSway = Math.sin(t*lay.sp*0.82 + i*2.4 + lay.ph + 0.8)*13 + Math.sin(t*1.9 + i*1.3)*5;
-      var tipX = baseX + tipSway + fireEng.wind*26;
-      var tipY = b.y - 6 - h;
+      var midSway = tr.midSway;
+      var tipX = b.x + tr.tipX;
+      var tipY = b.y + tr.tipY;
       var g = ctx.createLinearGradient(0, b.y, 0, tipY);
-      g.addColorStop(0, lay.col0); g.addColorStop(0.55, lay.colM); g.addColorStop(1, lay.col1);
+      g.addColorStop(0, tongueRGBA(lay.c0, fireTongueAlpha)); g.addColorStop(fireTongueFade, tongueRGBA(lay.cM, fireTongueAlpha)); g.addColorStop(1, tongueRGBA(lay.c1, fireTongueAlpha));
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.moveTo(baseX - baseW, b.y + 4);
@@ -3346,7 +3555,7 @@ function drawInnerFlames(b, t, fl, I){
   for (var s = 0; s < 6; s++){
     var sx = b.x + Math.sin(t*1.1 + s*1.9)*14 + (s - 2.5)*11;
     var swayTop = Math.sin(t*2.9 + s*2.3)*10 + fireEng.wind*18;
-    ctx.strokeStyle = 'rgba(148,20,0,' + (0.13 + 0.05*Math.sin(t*2.2 + s)).toFixed(3) + ')';
+    ctx.strokeStyle = tongueRGBA([148,20,0,0.13 + 0.05*Math.sin(t*2.2 + s)], fireTongueAlpha);
     ctx.lineWidth = 3 + (s%2)*2;
     ctx.lineCap = 'round';
     ctx.beginPath();
@@ -3653,6 +3862,56 @@ function fireDrawFrontLog(b, fl){
   var f = (typeof fl === "number") ? fl : 1;
   fireDrawOneLog(b, { dx:-3, dy:22, rot:-0.03, len:141, th:13.5, bend:3, seed:97, cut:-1, chip:1, char:0.62, c0:"#6b472a", c1:"#4a2c14", c2:"#241304", peel:"#86633c", face:"#b08a56" }, f);
 }
+/* ---- THE shared flame-particle path ----
+   The flame body (fireFlames) and the tongue particles
+   (fireTongueP) are stepped and drawn HERE and nowhere else:
+   the same upward acceleration and four-sine sway in the step,
+   the same radial-gradient sprite (stops 0 / 0.38 / 0.72 / 1),
+   the same deep orange-to-red palette by life fraction, the
+   same whiteGuard thinning as power / surge rises, and the
+   same alpha formula (flicker fl and fireParticleAlpha folded
+   in). A tongue particle therefore has exactly the flame's
+   substance — it differs only in where fireEmit placed it
+   (along a tongue trajectory) and, for the sparse deep chain
+   that replaces the wavy streaks, in p.deep, which swaps its
+   palette entry for the streaks' deep red (148,20,0) while
+   keeping every other term of the formula. */
+function fireStepDrawFlamePool(pool, fl){
+  fireStepPool(pool, fireLastDt, function(p, k){
+    p.vy -= 34 * fireLastDt; /* accelerate upward */
+    var sway = Math.sin(p.seed + p.life*7.2)*22 + Math.sin(p.seed*1.7 + p.life*13.5)*13 + Math.sin(p.life*3.1 + p.seed*0.5)*10 + Math.sin(p.life*1.7 + p.seed*2.3)*7;
+    p.x += (p.vx + sway*(0.35 + k*1.35) + fireEng.wind*36*k) * fireLastDt;
+    p.y += p.vy * fireLastDt;
+  });
+  for (var f = 0; f < pool.length; f++){
+    var fp = pool[f]; if (!fp.alive) continue;
+    var fk = fp.life / fp.max;
+    var fs = fp.size * (1 - fk*0.58) * (0.86 + 0.14*Math.sin(fp.seed + fp.life*11) + 0.08*Math.sin(fp.life*23 + fp.seed*1.3));
+    if (fs <= 0.4) continue;
+    var col;
+    /* palette unchanged (deep orange-to-red only, no white / cream /
+       pale yellow even for the youngest particle) — the body is made
+       dominant by COUNT, SIZE and STRETCH, and the guard below still
+       thins every particle as power / surge rises, so the additive
+       stack saturates to deep orange, never to white */
+    if (fp.deep) col = '148,20,0';
+    else if (fk < 0.22) col = '228,78,6';
+    else if (fk < 0.5) col = '214,54,3';
+    else if (fk < 0.78) col = '182,30,2';
+    else col = '138,16,1';
+    var whiteGuard = 1 / (0.72 + fireEng.intensity * 0.34 + fireEng.surge * 0.26);
+    var fa = 0.19 * (1 - fk*0.82) * (0.74 + 0.26*fl) * whiteGuard * (0.52 + 0.48*Math.min(1, fk/0.30)) * (typeof fireParticleAlpha !== "undefined" ? fireParticleAlpha : 1);
+    var fg = ctx.createRadialGradient(fp.x, fp.y, 0, fp.x, fp.y, fs);
+    fg.addColorStop(0, 'rgba(' + col + ',' + fa.toFixed(3) + ')');
+    fg.addColorStop(0.38, 'rgba(' + col + ',' + (fa*0.72).toFixed(3) + ')');
+    fg.addColorStop(0.72, 'rgba(' + col + ',' + (fa*0.30).toFixed(3) + ')');
+    fg.addColorStop(1, 'rgba(' + col + ',0)');
+    ctx.fillStyle = fg;
+    ctx.beginPath();
+    ctx.ellipse(fp.x, fp.y, fs*0.52, fs*(1.55 + fk*0.45), Math.sin(fp.seed + fp.life*5)*0.14, 0, 6.2832);
+    ctx.fill();
+  }
+}
 /* the standalone engine's fire, drawn in local coordinates:
    smoke → logs+coals+front log → flame particles (additive)
    → inner tongues (source-over) + core heat → embers+sparks
@@ -3678,7 +3937,7 @@ function drawFireEngine(t, fl, I){
     var sk = sm.life / sm.max;
     var sr = sm.size * (1 + sk*2.6);
     var sg = ctx.createRadialGradient(sm.x, sm.y, 0, sm.x, sm.y, sr);
-    var sa = 0.10 * Math.sin(Math.PI * Math.min(1, sk*1.15));
+    var sa = 0.10 * Math.sin(Math.PI * Math.min(1, sk*1.15)) * (typeof fireSmokeScale !== "undefined" ? fireSmokeScale : 1);
     sg.addColorStop(0, 'rgba(112,102,96,' + sa.toFixed(3) + ')');
     sg.addColorStop(1, 'rgba(112,102,96,0)');
     ctx.fillStyle = sg;
@@ -3691,46 +3950,31 @@ function drawFireEngine(t, fl, I){
   /* the front log, drawn last of the wood through the same
      fireDrawOneLog path as the pile (see fireDrawFrontLog) */
   fireDrawFrontLog(b, fl);
-  /* inner tongues FIRST, as a faint breathing underlay (source-over,
-     low alpha — see drawInnerFlames): they give the fire its lean,
-     the particle body over them gives it volume and life */
-  ctx.globalCompositeOperation = 'source-over';
-  drawInnerFlames(b, t, fl, I);
-  /* flames — additive particle body: THE flame the eye reads */
-  ctx.globalCompositeOperation = 'lighter';
-  fireStepPool(fireFlames, fireLastDt, function(p, k){
-    p.vy -= 34 * fireLastDt; /* accelerate upward */
-    var sway = Math.sin(p.seed + p.life*7.2)*22 + Math.sin(p.seed*1.7 + p.life*13.5)*13 + Math.sin(p.life*3.1 + p.seed*0.5)*10 + Math.sin(p.life*1.7 + p.seed*2.3)*7;
-    p.x += (p.vx + sway*(0.35 + k*1.35) + fireEng.wind*36*k) * fireLastDt;
-    p.y += p.vy * fireLastDt;
-  });
-  for (var f = 0; f < fireFlames.length; f++){
-    var fp = fireFlames[f]; if (!fp.alive) continue;
-    var fk = fp.life / fp.max;
-    var fs = fp.size * (1 - fk*0.58) * (0.86 + 0.14*Math.sin(fp.seed + fp.life*11) + 0.08*Math.sin(fp.life*23 + fp.seed*1.3));
-    if (fs <= 0.4) continue;
-    var col;
-    /* palette unchanged (deep orange-to-red only, no white / cream /
-       pale yellow even for the youngest particle) — the body is made
-       dominant by COUNT, SIZE and STRETCH, and the guard below still
-       thins every particle as power / surge rises, so the additive
-       stack saturates to deep orange, never to white */
-    if (fk < 0.22) col = '228,78,6';
-    else if (fk < 0.5) col = '214,54,3';
-    else if (fk < 0.78) col = '182,30,2';
-    else col = '138,16,1';
-    var whiteGuard = 1 / (0.72 + fireEng.intensity * 0.34 + fireEng.surge * 0.26);
-    var fa = 0.19 * (1 - fk*0.82) * (0.74 + 0.26*fl) * whiteGuard * (0.52 + 0.48*Math.min(1, fk/0.30));
-    var fg = ctx.createRadialGradient(fp.x, fp.y, 0, fp.x, fp.y, fs);
-    fg.addColorStop(0, 'rgba(' + col + ',' + fa.toFixed(3) + ')');
-    fg.addColorStop(0.38, 'rgba(' + col + ',' + (fa*0.72).toFixed(3) + ')');
-    fg.addColorStop(0.72, 'rgba(' + col + ',' + (fa*0.30).toFixed(3) + ')');
-    fg.addColorStop(1, 'rgba(' + col + ',0)');
-    ctx.fillStyle = fg;
-    ctx.beginPath();
-    ctx.ellipse(fp.x, fp.y, fs*0.52, fs*(1.55 + fk*0.45), Math.sin(fp.seed + fp.life*5)*0.14, 0, 6.2832);
-    ctx.fill();
+  /* tongues, by the active profile's mechanism:
+     - night ("vector"): the established vector tongues FIRST, as
+       a faint breathing underlay (source-over, low alpha — see
+       drawInnerFlames): they give the fire its lean, the particle
+       body over them gives it volume and life. Any tongue
+       particles left over from a brighter hour are cleared, so
+       nothing of the particle mechanism leaks into the night.
+     - evening / morning / day ("particle"): drawInnerFlames is
+       NOT called at all — no filled tongue shapes, no streak
+       strokes. The tongue particles fireEmit placed along the
+       same trajectories are stepped and drawn through the shared
+       particle path, UNDER the flame body, so the tongues rise
+       as soft particle volume with no outline to read as a band. */
+  if (fireTongueMode === "particle"){
+    ctx.globalCompositeOperation = 'lighter';
+    fireStepDrawFlamePool(fireTongueP, fl);
+  } else {
+    for (var tp = 0; tp < fireTongueP.length; tp++) fireTongueP[tp].alive = false;
+    ctx.globalCompositeOperation = 'source-over';
+    drawInnerFlames(b, t, fl, I);
   }
+  /* flames — additive particle body: THE flame the eye reads,
+     drawn through the same shared path as the tongue particles */
+  ctx.globalCompositeOperation = 'lighter';
+  fireStepDrawFlamePool(fireFlames, fl);
   /* core heat stays a small deep-orange pool at the base only —
      no pale core glow (that was the old white-out source) */
   ctx.globalCompositeOperation = 'source-over';
@@ -3969,6 +4213,14 @@ fireGeo.x = fireX; fireGeo.y = baseY; fireGeo.s = fs; fireGeo.horizonY = horizon
      strength taken from the same groundLightAt() falloff,
      so the material never changes or stops at the patch's
      outline — only the light on it does. */
+var fProf = activeFireProfile();
+var lightScale = fProf.lightScale, reflScale = fProf.reflScale;
+fireSmokeScale = fProf.smokeScale;
+fireTongueMode = fProf.tongueMode || "vector";
+fireTongueAlpha = fProf.tongueAlpha;
+fireTongueFade = fProf.tongueFade;
+fireTongueDesat = fProf.tongueDesat;
+fireParticleAlpha = fProf.particleAlpha;
 var groundBaseTop = groundTop - 12;
 /* the light pool's radius is tied to the sand patch, NOT to
    the screen width: at the old max(W * 0.52, sandRX * 2.35)
@@ -3983,10 +4235,10 @@ var groundLightR = sandRX * 1.75;
 var groundSquash = sandRY / sandRX;
 function groundBaseGrad(){
   var g = ctx.createLinearGradient(0, groundBaseTop, 0, horizonY + bandHNow * 0.32);
-  g.addColorStop(0, "rgba(24,19,13,0)");
-  g.addColorStop(0.16, "rgba(28,21,13,0.88)");
-  g.addColorStop(0.45, "rgba(36,26,15,0.98)");
-  g.addColorStop(1, "rgba(43,30,16,1)");
+  g.addColorStop(0, fProf.ground0);
+  g.addColorStop(0.16, fProf.ground1);
+  g.addColorStop(0.45, fProf.ground2);
+  g.addColorStop(1, fProf.ground3);
   return g;
 }
 /* the one falloff every ground light / lit grain obeys:
@@ -4005,13 +4257,16 @@ function groundLightAt(px, py){
   var dy = (py - lightY) / (groundLightR * groundSquash);
   var d = Math.sqrt(dx * dx + dy * dy);
   var l = Math.max(0, 1 - d);
-  return Math.pow(l, 1.3);
+  /* the falloff's SHAPE never changes (night: lightScale 1, so
+     this is the established value); in bright hours the whole
+     pool simply cannot push as hard against the ambient light */
+  return Math.pow(l, 1.3) * lightScale;
 }
 /* the one light itself: a single elliptical radial pool over
    the whole ground, called once — after both bases are laid —
    so shore and patch are lit as a single piece of ground */
 function drawGroundLight(){
-  var la = Math.max(0, Math.min(1, flameAmt)) * (0.94 + 0.10 * (fl - 1));
+  var la = Math.max(0, Math.min(1, flameAmt)) * (0.94 + 0.10 * (fl - 1)) * lightScale;
   if(la <= 0.01) return;
   ctx.save();
   ctx.translate(cx, lightY); ctx.scale(1, groundSquash); ctx.translate(-cx, -lightY);
@@ -4030,23 +4285,35 @@ if(groundTop > 1 && fireAmt > 0.01){
 ctx.save();
 ctx.globalAlpha = fireAmt;
 var sky = ctx.createLinearGradient(0, 0, 0, Math.max(horizonY, 1));
-sky.addColorStop(0, "#060f1e"); sky.addColorStop(0.62, "#12283d"); sky.addColorStop(1, "#1d3648");
+sky.addColorStop(0, fProf.skyTop); sky.addColorStop(0.62, fProf.skyMid); sky.addColorStop(1, fProf.skyBot);
 ctx.fillStyle = sky; ctx.fillRect(0, 0, W, horizonY + 1);
+if(fProf.starAlpha > 0.01){
 for(var si2 = 0; si2 < starField.length; si2++){
 var st2 = starField[si2];
 var sy2 = st2.y * H * 0.40;
 if(sy2 > groundTop - 4) continue;
 var tw = reduceMotion? 0.75: 0.55 + 0.45 * Math.sin(t * st2.sp * 1.6 + st2.ph);
-var sa2 = 0.5 * tw * (1 - st2.y * 0.4);
+var sa2 = 0.5 * tw * (1 - st2.y * 0.4) * fProf.starAlpha;
 if(sa2 <= 0.02) continue;
 ctx.beginPath(); ctx.arc(st2.x * W, sy2, st2.r, 0, Math.PI * 2);
 ctx.fillStyle = "rgba(219,238,252," + sa2.toFixed(3) + ")"; ctx.fill();
 }
+}
+if(fProf.sunAlpha > 0.01){
+/* low sun (夕) / high sun glow (朝・昼): a soft warm presence,
+   never a disc — the same hazy language as the moon */
+var sgx2 = W * 0.80, sgy2 = Math.max(26, H * 0.10);
+var sun2 = ctx.createRadialGradient(sgx2, sgy2, 0, sgx2, sgy2, 190);
+sun2.addColorStop(0, "rgba(" + fProf.sunCol + "," + (0.34 * fProf.sunAlpha).toFixed(3) + ")"); sun2.addColorStop(0.5, "rgba(" + fProf.sunCol + "," + (0.13 * fProf.sunAlpha).toFixed(3) + ")"); sun2.addColorStop(1, "rgba(" + fProf.sunCol + ",0)");
+ctx.fillStyle = sun2; ctx.fillRect(sgx2 - 190, sgy2 - 190, 380, 380);
+}
+if(fProf.moonAlpha > 0.01){
 /* the moon as a haze at the right edge, as on the night pond */
 var mgx2 = W + 26, mgy2 = Math.max(30, H * 0.11);
 var halo2 = ctx.createRadialGradient(mgx2, mgy2, 0, mgx2, mgy2, 150);
-halo2.addColorStop(0, "rgba(216,238,251,0.30)"); halo2.addColorStop(0.5, "rgba(190,224,246,0.12)"); halo2.addColorStop(1, "rgba(190,224,246,0)");
+halo2.addColorStop(0, "rgba(216,238,251," + (0.30 * fProf.moonAlpha).toFixed(3) + ")"); halo2.addColorStop(0.5, "rgba(190,224,246," + (0.12 * fProf.moonAlpha).toFixed(3) + ")"); halo2.addColorStop(1, "rgba(190,224,246,0)");
 ctx.fillStyle = halo2; ctx.fillRect(mgx2 - 150, mgy2 - 150, 300, 300);
+}
 /* the sky stays a sky: stars, moon haze and the gradient only
    — every tree that used to stand on the ground line is gone */
 ctx.restore();
@@ -4176,8 +4443,8 @@ var seasonF = forestSeason();
    radius law: deep orange, never white-leaning */
 var glowR = (190 + I * 130) * fl * fs;
 var glow = ctx.createRadialGradient(cx, horizonY, 10 * fs, cx, horizonY, glowR);
-glow.addColorStop(0, "rgba(232,92,18," + (0.26 * flameAmt).toFixed(3) + ")");
-glow.addColorStop(0.45, "rgba(214,72,10," + (0.11 * flameAmt).toFixed(3) + ")");
+glow.addColorStop(0, "rgba(232,92,18," + (0.26 * flameAmt * lightScale).toFixed(3) + ")");
+glow.addColorStop(0.45, "rgba(214,72,10," + (0.11 * flameAmt * lightScale).toFixed(3) + ")");
 glow.addColorStop(1, "rgba(200,60,6,0)");
 ctx.fillStyle = glow;
 ctx.fillRect(cx - glowR, horizonY - glowR * 0.62, glowR * 2, glowR * 1.24);
@@ -4229,9 +4496,9 @@ function sandPath(){ sandPathScaled(1); }
 /* feather haze outside the shore: three widening, fainter
    copies of the same irregular curve — sand bleeding into
    the dark, so the hard edge is gone before the fill starts */
-ctx.fillStyle = "rgba(74,52,24,0.05)"; sandPathScaled(1.16); ctx.fill();
-ctx.fillStyle = "rgba(80,56,26,0.07)"; sandPathScaled(1.09); ctx.fill();
-ctx.fillStyle = "rgba(86,60,28,0.09)"; sandPathScaled(1.045); ctx.fill();
+ctx.fillStyle = "rgba(" + fProf.featherRgb + ",0.05)"; sandPathScaled(1.16); ctx.fill();
+ctx.fillStyle = "rgba(" + fProf.featherRgb + ",0.07)"; sandPathScaled(1.09); ctx.fill();
+ctx.fillStyle = "rgba(" + fProf.featherRgb + ",0.09)"; sandPathScaled(1.045); ctx.fill();
 /* the patch itself: a radial light-pool gradient in ellipse
    space, centred between the patch centre and the fire — the
    warm sand is solid near the fire, darkens with distance in
@@ -4248,11 +4515,11 @@ ctx.fillStyle = "rgba(86,60,28,0.09)"; sandPathScaled(1.045); ctx.fill();
 ctx.save();
 ctx.translate(cx, sandCY); ctx.scale(1, sandRY / sandRX); ctx.translate(-cx, -sandCY);
 var planeG = ctx.createRadialGradient(cx, lightY, sandRX * 0.06, cx, lightY, sandRX * 1.04);
-planeG.addColorStop(0, "rgba(43,30,16,0.99)");
-planeG.addColorStop(0.62, "rgba(43,30,16,0.98)");
-planeG.addColorStop(0.82, "rgba(40,28,15,0.88)");
-planeG.addColorStop(0.94, "rgba(36,25,13,0.38)");
-planeG.addColorStop(1, "rgba(36,25,13,0)");
+planeG.addColorStop(0, "rgba(" + fProf.sandRgb + ",0.99)");
+planeG.addColorStop(0.62, "rgba(" + fProf.sandRgb + ",0.98)");
+planeG.addColorStop(0.82, "rgba(" + fProf.sandRgb + ",0.88)");
+planeG.addColorStop(0.94, "rgba(" + fProf.sandRgb + ",0.38)");
+planeG.addColorStop(1, "rgba(" + fProf.sandRgb + ",0)");
 ctx.fillStyle = planeG;
 sandPath(); ctx.fill();
 ctx.restore();
@@ -4415,7 +4682,7 @@ shG.addColorStop(1, "rgba(10,5,2,0)");
 ctx.fillStyle = shG;
 ctx.beginPath(); ctx.ellipse(cx, baseY + u * 0.10, u * 1.02, u * 0.20, 0, 0, Math.PI * 2); ctx.fill();
 var poolG = ctx.createRadialGradient(cx, baseY + u * 0.06, u * 0.05, cx, baseY + u * 0.06, u * 0.85);
-poolG.addColorStop(0, "rgba(255,132,40," + (0.20 * flameAmt).toFixed(3) + ")");
+poolG.addColorStop(0, "rgba(255,132,40," + (0.20 * flameAmt * lightScale).toFixed(3) + ")");
 poolG.addColorStop(1, "rgba(255,132,40,0)");
 ctx.fillStyle = poolG;
 ctx.beginPath(); ctx.ellipse(cx, baseY + u * 0.06, u * 0.85, u * 0.155, 0, 0, Math.PI * 2); ctx.fill();
@@ -4460,7 +4727,7 @@ var colW = u * (1.05 + (power / 10) * 0.35) * (1 + 0.3 * surge);
 function reflStop(v, rD, gD, bD, rB, gB, bB, aBase, aCap){
   var f = reflFlickAt(v, t);
   var k = Math.max(0, Math.min(1, (f - 0.82) / 0.55));
-  var a = Math.min(aCap, aBase * flameAmt * reflSurge * f);
+  var a = Math.min(aCap, aBase * flameAmt * reflSurge * f) * reflScale;
   return "rgba(" + Math.round(rD + (rB - rD) * k) + "," + Math.round(gD + (gB - gD) * k) + "," + Math.round(bD + (bB - bD) * k) + "," + a.toFixed(3) + ")";
 }
 var swayB = sampleHSmooth(cx, sandBottomY + 50) * 0.06;
@@ -4551,7 +4818,7 @@ for(var rst = 0; rst < 18; rst++){
      flicker sample is delayed and smoothed by rv, so a
      bright moment reaches the near streaks first and the
      far ones later and softer */
-  var rA = flameAmt * reflSurge * reflFlickAt(rv, t) * (0.05 + 0.16 * rTw + Math.min(0.30, Math.abs(rRip) * 0.010)) * (1 - rv * 0.35);
+  var rA = flameAmt * reflSurge * reflScale * reflFlickAt(rv, t) * (0.05 + 0.16 * rTw + Math.min(0.30, Math.abs(rRip) * 0.010)) * (1 - rv * 0.35);
   if(rA <= 0.015) continue;
   ctx.beginPath();
   ctx.ellipse(cx + rEdge.off + rJit, rY, rLen, 1.1 + rv * 2.2, 0, 0, Math.PI * 2);
@@ -4575,7 +4842,7 @@ var fty = Math.max(-8, Math.min(8, -fG[1] * 0.14)) + Math.max(-5, Math.min(5, fH
 if(reduceMotion){ fg2.ox = ftx; fg2.oy = fty; }
 else { fg2.ox += (ftx - fg2.ox) * 0.085; fg2.oy += (fty - fg2.oy) * 0.085; }
 var fTw = reduceMotion? 0.7: 0.5 + 0.5 * Math.sin(t * fg2.sp * 2.3 + fg2.ph);
-var fA = flameAmt * reflSurge * reflFlickAt(fg2.v, t) * (0.05 + 0.13 * fTw + 0.55 * fWave) * (1 - fg2.v * 0.35);
+var fA = flameAmt * reflSurge * reflScale * reflFlickAt(fg2.v, t) * (0.05 + 0.13 * fTw + 0.55 * fWave) * (1 - fg2.v * 0.35);
 if(fA <= 0.015) continue;
 var fRx = fg2.rx * (0.72 + fg2.v * 0.6) * (1 + fWave * 0.6) * (0.9 + 0.2 * fTw);
 var fRy = Math.max(1, fRx * fg2.ratio * (1 - fWave * 0.2));
@@ -4712,7 +4979,7 @@ function buildFireAudio(){
   }
   function schedulePops(){
     if (stopped) return;
-    if (fireAudioOn && bonfireActive){
+    if (fireAudioOn && isFireSceneActive()){
       var roll = Math.random();
       if (roll < 0.14){
         var cnt = 2 + Math.floor(Math.random()*5);
@@ -4731,7 +4998,7 @@ function buildFireAudio(){
   /* たまにフワッと空気が動く音 (風/炎のうねり): ノイズの膨らみ */
   function scheduleWhoosh(){
     if (stopped) return;
-    if (fireAudioOn && bonfireActive && Math.random() < 0.8){
+    if (fireAudioOn && isFireSceneActive() && Math.random() < 0.8){
       var dur = fireRand(0.7, 1.8);
       var n2 = Math.floor(ac.sampleRate * dur);
       var wb = ac.createBuffer(1, n2, ac.sampleRate);
@@ -5372,6 +5639,9 @@ var wTypeMemory = document.getElementById("wTypeMemory");
 var wTypeMemo = document.getElementById("wTypeMemo");
 var wTypeDiary = document.getElementById("wTypeDiary");
 var composeBtn = document.getElementById("composeBtn");
+var writeBgBar = document.getElementById("writeBgBar");
+var wBgWaterBtn = document.getElementById("wBgWater");
+var wBgFireBtn = document.getElementById("wBgFire");
 var WRITE_ICON_DROP = "<svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M12 3c3.5 4.2 6 7.6 6 10.5a6 6 0 1 1-12 0C6 10.6 8.5 7.2 12 3z\"/></svg>";
 var WRITE_ICON_STORE = "<svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z\"/><path d=\"M17 21v-8H7v8M7 3v5h8\"/></svg>";
 var writeType = "quote", lastWriteType = "quote", writeEditingId = null;
@@ -5379,6 +5649,47 @@ var writeDraftTimer = null;
 var writeLastRippleMs = 0;
 var writeSwayY = 0, writeSwayR = 0;
 function writeIsOpen(){ return writeScreen && !writeScreen.hidden; }
+/* ---- diary background: 水面 / 焚き火 ----
+   Only 日記 offers the choice (the toggle bar lives in the diary
+   form and hides for every other kind). 焚き火 puts the NIGHT
+   bonfire scene — starry sky, shared sand, the fire and its
+   reflection road — behind the sheet: the same scene the main
+   screen draws (drawBonfireScene reads writeFireActive through
+   isFireSceneActive / activeFireProfile), with the sheet warmed
+   by the .fire-bg CSS. The crackle crossfades in over the water
+   bed exactly as in the viewing mode, under the shared 水音
+   switch; the water bed itself never stops. The choice is saved
+   (state.writeBg) and restored next time; the default is 水面.
+   Typing ripples are untouched: they are struck into the same
+   height field, so they show in the reflection's water. */
+function syncWriteBg(){
+var isDiary = writeType === "diary";
+if(writeBgBar) writeBgBar.hidden = !isDiary;
+if(wBgWaterBtn) wBgWaterBtn.setAttribute("aria-pressed", state.writeBg === "fire"? "false": "true");
+if(wBgFireBtn) wBgFireBtn.setAttribute("aria-pressed", state.writeBg === "fire"? "true": "false");
+var shouldFire = !!(writeIsOpen() && isDiary && state.writeBg === "fire");
+var wasFire = writeFireActive;
+writeFireActive = shouldFire;
+if(writeScreen) writeScreen.classList.toggle("fire-bg", shouldFire);
+document.body.classList.toggle("write-fire", shouldFire);
+if(shouldFire === wasFire) return;
+if(shouldFire){
+/* the crackle fades in over the water bed, which keeps running
+   underneath — the same layering as the viewing mode */
+if(state.soundOn){ ensureAudio(); startFireAudio(); }
+} else if(!bonfireActive){
+stopFireAudio();
+}
+}
+function applyWriteBg(bg){
+if(["water","fire"].indexOf(bg) === -1) bg = "water";
+if(state.writeBg === bg){ syncWriteBg(); return; }
+state.writeBg = bg; save();
+syncWriteBg();
+toast(bg === "fire"? "日記の背景を焚き火にしました": "日記の背景を水面にしました");
+}
+if(wBgWaterBtn) wBgWaterBtn.addEventListener("click", function(){ applyWriteBg("water"); });
+if(wBgFireBtn) wBgFireBtn.addEventListener("click", function(){ applyWriteBg("fire"); });
 function writeNoteText(){
 if(writeEditingId) return "編集中です";
 if(writeType === "diary") return "";
@@ -5407,6 +5718,7 @@ writeSaveLabel.textContent = writeEditingId? (type === "diary"? "しまう": "�
 writeSaveIcon.innerHTML = type === "diary"? WRITE_ICON_STORE: WRITE_ICON_DROP;
 writeScreen.setAttribute("aria-label", typeLabel(type) + "を書く");
 writeStatusEl.textContent = writeNoteText();
+syncWriteBg();
 }
 wTypeQuote.addEventListener("click", function(){ setWriteType("quote"); });
 wTypeMemory.addEventListener("click", function(){ setWriteType("memory"); });
@@ -5466,6 +5778,7 @@ if(writeSheet) writeSheet.style.transform = "";
 writeScreen.hidden = false;
 document.body.classList.add("writing");
 composeBtn.setAttribute("aria-expanded", "true");
+syncWriteBg();
 /* a soft ripple where the sheet settles onto the surface */
 addRipple(W * 0.5, H * 0.55, false);
 setTimeout(function(){ if(writeTextEl) writeTextEl.focus(); }, 60);
@@ -5473,6 +5786,7 @@ setTimeout(function(){ if(writeTextEl) writeTextEl.focus(); }, 60);
 function finishWriteScreen(){
 clearTimeout(writeDraftTimer);
 writeScreen.hidden = true;
+syncWriteBg(); /* the diary fire goes out with the sheet (unless the main viewing fire is lit) */
 document.body.classList.remove("writing");
 composeBtn.setAttribute("aria-expanded", "false");
 writeEditingId = null;
@@ -5504,7 +5818,7 @@ if(em.type === "diary"){
 renderMemos(false);
 toast("日記を書き直しました（汀リストに残っています）");
 } else {
-if(em.type === "memo" && isTodayMemo(em) && state.surfaceMode === "words") applySurfaceMode("todayMemo");
+if(em.type === "memo" && isTodayMemo(em) && (state.surfaceMode === "words" || state.surfaceMode === "quotes")) applySurfaceMode("todayMemo");
 /* the word just rewritten comes back up, even if it is old:
    it takes a requested slot ahead of the newest window */
 surfaceOffset = 0;
@@ -5555,7 +5869,7 @@ createdAt: Date.now(), surfacedAt: Date.now()
 };
 state.memos.push(m); save();
 finishWriteScreen();
-if(m.type === "memo" && isTodayMemo(m) && state.surfaceMode === "words"){
+if(m.type === "memo" && isTodayMemo(m) && (state.surfaceMode === "words" || state.surfaceMode === "quotes")){
 /* a memo for today: switch the surface so it can be seen at once */
 applySurfaceMode("todayMemo");
 }
@@ -5652,6 +5966,13 @@ var sheetType = document.getElementById("sheetType");
 var sheetText = document.getElementById("sheetText");
 var sheetMeta = document.getElementById("sheetMeta");
 var sheetPinBtn = document.getElementById("sheetPinBtn");
+var sheetMoveRow = document.getElementById("sheetMoveRow");
+var sheetMoveBtn = document.getElementById("sheetMoveBtn");
+var sheetMoveConfirm = document.getElementById("sheetMoveConfirm");
+function resetSheetMove(){
+if(sheetMoveBtn) sheetMoveBtn.hidden = false;
+if(sheetMoveConfirm) sheetMoveConfirm.hidden = true;
+}
 function openSheet(id){
 var m = findMemo(id); if(!m) return;
 selectedId = id;
@@ -5670,6 +5991,10 @@ sheetMeta.textContent = lines.join("\n");
 sheetMeta.style.whiteSpace = "pre-line";
 sheetPinBtn.style.display = m.type === "diary"? "none": "";
 sheetPinBtn.textContent = m.pinned? "固定を外す": "ブイで固定する";
+/* 日記へ移動 lives only on 記憶 — the one kind that can be written
+   by mistake in place of a diary entry */
+if(sheetMoveRow) sheetMoveRow.hidden = m.type !== "memory";
+resetSheetMove();
 sheetBackdrop.classList.add("open");
 if(shouldFloat(m)) addRipple(m.fx * W + 50, m.fy * H + 14, false);
 }
@@ -5691,6 +6016,36 @@ toast("水底に沈めました");
 document.getElementById("sheetEditBtn").addEventListener("click", function(){
 var m = findMemo(selectedId); if(!m) return;
 closeSheet(); openWriteScreen(m.type, m);
+});
+/* 日記へ移動 (記憶のみ): one quiet tap opens an in-place
+   confirmation, the second tap converts. The entry keeps its text,
+   date and tag exactly as written; only the kind changes, so it
+   stops floating (日記 never floats) and is read back from the
+   汀リスト's 日記 filter, in date order like every diary entry. */
+if(sheetMoveBtn) sheetMoveBtn.addEventListener("click", function(){
+sheetMoveBtn.hidden = true;
+if(sheetMoveConfirm) sheetMoveConfirm.hidden = false;
+});
+var sheetMoveNoBtn = document.getElementById("sheetMoveNo");
+if(sheetMoveNoBtn) sheetMoveNoBtn.addEventListener("click", resetSheetMove);
+var sheetMoveYesBtn = document.getElementById("sheetMoveYes");
+if(sheetMoveYesBtn) sheetMoveYesBtn.addEventListener("click", function(){
+var m = findMemo(selectedId); if(!m || m.type !== "memory") return;
+var movedId = m.id;
+m.type = "diary";
+m.pinned = false; /* 日記 is never buoy-pinned */
+m.source = "";
+m.surfacedAt = Date.now();
+extraSurfaceIds = extraSurfaceIds.filter(function(id){ return id !== movedId; });
+if(typeof showcaseOrder !== "undefined"){
+showcaseOrder = showcaseOrder.filter(function(id){ return id !== movedId; });
+if(typeof showcaseCurrentId !== "undefined" && showcaseCurrentId === movedId){
+showcaseCurrentId = null;
+if(typeof scheduleShowcaseNext === "function") scheduleShowcaseNext(350);
+}
+}
+save(); closeSheet(); renderMemos(false);
+toast("日記へ移動しました（汀リストの「日記」にあります）");
 });
 
 /* ---------------- shore list ---------------- */
@@ -6096,10 +6451,11 @@ toast(b.dataset.seasonBtn === "auto"
 var seasonBtn = document.getElementById("seasonBtn");
 if(seasonBtn) seasonBtn.addEventListener("click", function(){ openDrawer(); });
 /* ---------------- surface control (水面に浮かべる項目) ----------------
-   言葉 shows 名言・記憶 as before; 今日のメモ shows only today's
-   メモ (the things to do that day); 言葉＋メモ shows both. 日記
-   never floats in any mode. The choice is saved on the device. */
-var SURFACE_LABELS = { words: "言葉", todayMemo: "今日のメモ", all: "言葉＋メモ" };
+   言葉 shows 名言・記憶 as before; 名言のみ shows only 名言;
+   今日のメモ shows only today's メモ (the things to do that day);
+   言葉＋メモ shows both. 日記 never floats in any mode. The choice
+   is saved on the device. */
+var SURFACE_LABELS = { words: "言葉", quotes: "名言のみ", todayMemo: "今日のメモ", all: "言葉＋メモ" };
 function syncSurfaceUI(){
 Array.prototype.forEach.call(document.querySelectorAll("[data-surface-btn]"), function(b){
 b.setAttribute("aria-pressed", b.dataset.surfaceBtn === state.surfaceMode ? "true" : "false");
@@ -6108,7 +6464,7 @@ var sv2 = document.getElementById("surfaceMenuValue");
 if(sv2) sv2.textContent = SURFACE_LABELS[state.surfaceMode] || "言葉";
 }
 function applySurfaceMode(mode){
-if(["words","todayMemo","all"].indexOf(mode) === -1) mode = "words";
+if(["words","quotes","todayMemo","all"].indexOf(mode) === -1) mode = "words";
 var changed = state.surfaceMode !== mode;
 state.surfaceMode = mode;
 save();
@@ -6588,7 +6944,7 @@ if(state.soundOn){
 ensureAudio();
 if(masterGain && audioCtx) masterGain.gain.setTargetAtTime(0.9, audioCtx.currentTime, 0.2);
 if(raining) startRainAudio();
-if(bonfireActive) startFireAudio();
+if(isFireSceneActive()) startFireAudio();
 playDropSound(false);
 toast("水音をオンにしました。タップの波紋や雨に音が付きます");
 } else {
