@@ -1680,10 +1680,11 @@ moonGlints.push({ v: Math.pow(moonRand(), 0.75), u: moonRand() * 2 - 1, rx: 7 + 
    pinned by hand from the 季節 control under 汀リスト, so spring,
    summer and autumn can be checked on a winter's day too.
    spring: cherry petals dance down, land, and drift a while.
-   summer: fireworks burst on the water — dotted rays spread
-           from the centre in every direction and their heads
-           come to lie on an expanding circle; a tap ripple
-           passing through sways the dots as it passes.
+   summer: fireworks surface on the water — dotted rays spread
+           slowly outward from the centre, floating up as they
+           open, their heads coming to lie on an expanding
+           circle; a tap ripple passing through sways the dots
+           as it passes.
    autumn: maple leaves ride the surface, bobbing and tilting
            with the actual waves under them.
    winter: the pond as it has always been (moon, rain, ripples). */
@@ -1726,14 +1727,14 @@ var season = effectiveSeason();
 if(season === "spring"){ var np = reduceMotion ? 12 : 26; for(var i = 0; i < np; i++) petals.push(spawnPetal(false)); }
 if(season === "autumn"){ var nm = reduceMotion ? 9 : 18; for(var j = 0; j < nm; j++){ var lf = spawnMaple(false); if(j % 3 !== 0){ lf.mode = "float"; lf.floatT = Math.random() * 14; } maples.push(lf); } }
 }
-/* a firework bursts from its centre: dotted rays shoot out in
-   every direction and, as they lengthen, their heads come to
-   lie on one expanding circle — the classic burst, lying on the
-   water. Each ray is a trail of dots (not a solid line); the head
-   dot is brightest, the trail behind it thins and fades. The
-   burst makes no ripple of its own, and once fully opened the
-   circle lingers a moment, swaying only where a real tap ripple
-   passes through it, then fades. */
+/* a firework surfaces on the water: from its centre, dotted
+   rays spread slowly outward in every direction and float up
+   as they open, their heads coming to lie on one expanding
+   circle. Each ray is a trail of dots (not a solid line); the
+   head dot is brightest, the trail behind it thins and fades.
+   The burst makes no ripple of its own, and once fully opened
+   the circle lingers, still rising gently, swaying only where
+   a real tap ripple passes through it, then fades. */
 function launchFirework(){
 if(fwBursts.length >= 3) return;
 var cx = W * (0.18 + Math.random() * 0.64), cy = H * (0.18 + Math.random() * 0.38);
@@ -1749,9 +1750,45 @@ dots: 7,
 ox: 0, oy: 0
 });
 }
-fwBursts.push({ x: cx, y: cy, col: col, R: 58 + Math.random() * 36, life: 0, ttl: 3.4 + Math.random() * 0.8, rays: rays });
+fwBursts.push({ x: cx, y: cy, col: col, R: 58 + Math.random() * 36, life: 0, ttl: 5.4 + Math.random() * 1.2, rays: rays });
 }
-var MAPLE_PTS = [[0,-11],[2,-5],[7,-8],[5.5,-3],[11,-3],[7,1],[10,5],[4.5,4],[6,9],[1.5,6],[0.8,11],[-0.8,11],[-1.5,6],[-6,9],[-4.5,4],[-10,5],[-7,1],[-11,-3],[-5.5,-3],[-7,-8],[-2,-5]];
+/* the maple outline is an iroha-momiji (Acer palmatum): seven
+   slender lobes radiating palmately from the petiole base, cut
+   by deep sinuses that reach more than halfway to the base, each
+   lobe lanceolate with a pointed tip and a saw-toothed edge —
+   the seven lobes you count i-ro-ha-ni-ho-he-to. The outline is
+   generated lobe by lobe: up one serrated side, over the tip,
+   down the other side, then a deep notch before the next lobe. */
+function momijiOutline(){
+var B = [0, 9]; /* where the lobes radiate from */
+var lobes = [[-97, 10.2], [-63, 13.2], [-33, 16.9], [0, 19.4], [33, 16.9], [63, 13.2], [97, 10.2]];
+function dirOf(a){ var r = a * Math.PI / 180; return [Math.sin(r), -Math.cos(r)]; }
+var pts = [[-1.3, 10.9]];
+for(var i = 0; i < lobes.length; i++){
+var a = lobes[i][0], L = lobes[i][1], d = dirOf(a);
+var px = -d[1], py = d[0]; /* perpendicular to the lobe */
+var e = Math.min(5.6, L * 0.55); /* where the lobe emerges past the sinus */
+var wMax = Math.max(1.3, Math.min(2.4, L * 0.15));
+var fr = [0, 0.22, 0.45, 0.68, 0.86], prof = [0.34, 0.85, 1.0, 0.72, 0.38], tooth = [1, 0.8, 1, 0.78, 0.95];
+var s, dist, w;
+for(s = 0; s < fr.length; s++){
+dist = e + (L - e) * fr[s]; w = wMax * prof[s] * tooth[s];
+pts.push([B[0] + d[0] * dist - px * w, B[1] + d[1] * dist - py * w]);
+}
+pts.push([B[0] + d[0] * L, B[1] + d[1] * L]); /* the pointed tip */
+for(s = fr.length - 1; s >= 0; s--){
+dist = e + (L - e) * fr[s]; w = wMax * prof[s] * tooth[s];
+pts.push([B[0] + d[0] * dist + px * w, B[1] + d[1] * dist + py * w]);
+}
+if(i < lobes.length - 1){
+var nd = dirOf((a + lobes[i + 1][0]) / 2);
+pts.push([B[0] + nd[0] * 5.2, B[1] + nd[1] * 5.2]); /* the deep sinus */
+}
+}
+pts.push([1.3, 10.9]);
+return pts;
+}
+var MAPLE_PTS = momijiOutline();
 /* ---- petal & leaf textures, painted once into sprites ----
    The petals and leaves used to be flat vector shapes — one flat
    fill and a stroked vein — which read as cartoon drawings. They
@@ -1829,7 +1866,7 @@ g.closePath();
 }
 /* the stem, painted first so the blade overlaps its root */
 g.beginPath(); g.moveTo(cx, cy + 10 * k); g.lineTo(cx, cy + 14.4 * k);
-g.strokeStyle = pal.stem; g.lineWidth = 3.4; g.lineCap = "round"; g.stroke();
+g.strokeStyle = pal.stem; g.lineWidth = 2.8; g.lineCap = "round"; g.stroke();
 path();
 var rg = g.createRadialGradient(cx, cy - 4, 4, cx, cy, 76);
 rg.addColorStop(0, pal.core); rg.addColorStop(0.55, pal.mid); rg.addColorStop(1, pal.edge);
@@ -1850,7 +1887,7 @@ g.fillStyle = bg2; g.fillRect(cx + b[0] - b[2], cy + b[1] - b[2], b[2] * 2, b[2]
 }
 /* veins radiating from the petiole to every lobe tip: a dark
    vein with a hair of light along one side */
-var tips = [[0,-11],[7,-8],[11,-3],[10,5],[6,9],[-6,9],[-10,5],[-11,-3],[-7,-8]];
+var tips = [[0,-10.4],[9.2,-5.2],[11.8,3.0],[10.1,10.2],[-10.1,10.2],[-11.8,3.0],[-9.2,-5.2]];
 var bx = cx, by = cy + 9.5 * k;
 g.lineCap = "round";
 for(var ti = 0; ti < tips.length; ti++){
@@ -1933,32 +1970,35 @@ var t = (now - startTime) / 1000;
 if(season === "spring"){ if(!petals.length) resetSeasonParticles(); updateDrifters(petals, t, dt, true); return; }
 if(season === "autumn"){ if(!maples.length) resetSeasonParticles(); updateDrifters(maples, t, dt, false); return; }
 if(season === "summer"){
-/* fireworks: dotted rays bursting from the centre in every
-   direction. Each burst starts as a bright point, then 16 rays
-   — each a trail of 7 dots, never a solid line — shoot outward
-   fast at first and ease as they go (ease-out over ~0.9s). The
-   heads of the rays land on one expanding radius, so as the
-   dotted lines lengthen they trace out a growing circle, which
-   is clearest at full expansion. After opening, the circle
-   hangs a moment and fades. A real tap ripple passing through
-   still sways the dots (sampled height offsets each dot,
-   scaled by its distance along the ray), so the burst sits IN
-   the water rather than printed on top of it. */
+/* fireworks: dotted rays surfacing from the centre and
+   spreading slowly in every direction. Each burst fades in as
+   a soft point of light, then 16 rays — each a trail of 7 dots,
+   never a solid line — unfold outward over ~2.6s with a gentle
+   ease, and the whole burst floats slowly upward as it opens,
+   like a reflection rising to the surface. The heads of the
+   rays land on one expanding radius, so as the dotted lines
+   lengthen they trace out a growing circle, which is clearest
+   at full expansion. After opening, the circle hangs a while,
+   still drifting up, and fades. A real tap ripple passing
+   through still sways the dots (sampled height offsets each
+   dot, scaled by its distance along the ray), so the burst
+   sits IN the water rather than printed on top of it. */
 var nightBoost = (state.theme === "night" || state.theme === "evening") ? 1 : 0.68;
 fwTimer -= dt;
-if(fwTimer <= 0){ launchFirework(); fwTimer = (reduceMotion ? 6.5 : 3.6) + Math.random() * 2.6; }
+if(fwTimer <= 0){ launchFirework(); fwTimer = (reduceMotion ? 7.5 : 4.6) + Math.random() * 3.0; }
 ctx.save();
 ctx.globalCompositeOperation = "lighter";
 for(var bi2 = fwBursts.length - 1; bi2 >= 0; bi2--){
 var fb = fwBursts[bi2]; fb.life += dt;
 if(fb.life >= fb.ttl){ fwBursts.splice(bi2, 1); continue; }
+if(!reduceMotion) fb.y -= dt * 4.2; /* the slow float upward as it opens */
 var lt2 = fb.life / fb.ttl;
-var fadeIn = Math.min(1, fb.life / 0.12);
-var fadeOut = lt2 > 0.62 ? Math.max(0, 1 - (lt2 - 0.62) / 0.38) : 1;
+var fadeIn = Math.min(1, fb.life / 0.9);
+var fadeOut = lt2 > 0.58 ? Math.max(0, 1 - (lt2 - 0.58) / 0.42) : 1;
 var env = fadeIn * fadeOut * nightBoost;
 if(env <= 0.01) continue;
-var expandT = reduceMotion ? 1 : Math.min(1, fb.life / 0.92);
-var easeOut = 1 - Math.pow(1 - expandT, 3);
+var expandT = reduceMotion ? 1 : Math.min(1, fb.life / 2.6);
+var easeOut = 1 - Math.pow(1 - expandT, 2);
 var fR = Math.max(2, fb.R * easeOut);
 var fcol = fb.col[0] + "," + fb.col[1] + "," + fb.col[2];
 /* soft heart of light at the centre, strongest while bursting */
