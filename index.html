@@ -47,6 +47,19 @@
         --card-ink:#1e323c; --shadow:0 0 0 3px rgba(80,140,175,.55), 0 0 0 4px rgba(190,230,245,.24), 0 0 9px 3px rgba(5,25,45,.3), inset 0 1px 1px rgba(255,255,255,.8), inset 0 -9px 14px rgba(10,40,70,.3), inset 7px 0 14px rgba(255,255,255,.18), inset -7px 0 14px rgba(10,40,70,.18);
         --btn-halo:0 1px 6px rgba(0,10,25,.75), 0 0 16px rgba(0,10,25,.5);
       }
+      /* night: the floating sheets are lit by the moon, not the sun —
+         their top sheen turns cool silver-blue and the rim that faces
+         the moon (top / right) catches a pale lunar edge */
+      html[data-theme="night"] .memo-card{
+        border-color:rgba(208,234,250,.82);
+        border-top-color:rgba(235,248,255,.95);
+      }
+      html[data-theme="night"] .memo-card::before{
+        background:linear-gradient(168deg, rgba(206,233,252,.55) 0%, rgba(206,233,252,.13) 52%, rgba(206,233,252,0) 100%);
+      }
+      html[data-theme="night"] .rain-panel, html[data-theme="night"] .drawer{
+        border-top-color:rgba(235,248,255,.9);
+      }
       *{box-sizing:border-box;}
       html,body{height:100%;}
       body{
@@ -1497,6 +1510,39 @@ var DAMP = 0.975;
    lockstep was what smeared the whole surface white a few seconds
    after a drop. */
 var hGlow = null;
+/* ---- moonlight (night theme) ----
+   At night the pond is lit by a moon, not just recoloured. A moon
+   disc hangs over the upper right of the surface (drawn on this
+   same canvas, so the floating words pass in front of it), a
+   widening path of light — the 月の道 — runs down the water from
+   beneath it, and the ripples inside that path catch silver
+   glints: the field shading adds a lunar glint from the delayed
+   glow field, and a set of seeded sparkle dashes laid along the
+   path flares whenever a real wave passes under them (sampled
+   from the height field itself). So stirring the water at night
+   visibly stirs the moonlight. moonAmt eases in/out with the
+   theme so the moon rises and sets instead of snapping on.
+   The moon is deliberately a bright, near-full disc every night:
+   tied to the real lunar phase it would vanish around the new
+   moon, and the mechanism with it. */
+var moonAmt = 0;
+var moonSeed = 987654321;
+function moonRand(){ moonSeed = (moonSeed * 1103515245 + 12345) & 0x7fffffff; return moonSeed / 0x7fffffff; }
+var starField = [];
+for(var sti = 0; sti < 110; sti++){
+starField.push({ x: moonRand(), y: moonRand() * 0.60, r: 0.5 + moonRand() * 1.25, ph: moonRand() * Math.PI * 2, sp: 0.35 + moonRand() * 0.85 });
+}
+var moonSparkles = [];
+for(var msi = 0; msi < 130; msi++){
+moonSparkles.push({ v: Math.pow(moonRand(), 0.75), u: moonRand() * 2 - 1, len: 5 + moonRand() * 17, ph: moonRand() * Math.PI * 2, sp: 0.5 + moonRand() * 1.1, w: 1 + moonRand() * 1.6 });
+}
+var moonCraters = [ [-0.28,-0.12,0.16], [0.18,0.08,0.11], [0.02,-0.34,0.09], [-0.08,0.30,0.13], [0.34,-0.26,0.07] ];
+function moonGeom(){
+var r = Math.max(25, Math.min(46, Math.min(W, H) * 0.062));
+var x = W - r - Math.max(16, W * 0.055);
+var y = Math.max((topbarH || 0) + r + 16, H * 0.17);
+return { x: x, y: y, r: r };
+}
 function initField(){
 CELL = Math.max(3, Math.ceil(Math.max(W, H) / 620));
 GW = Math.ceil(W / CELL) + 2; GH = Math.ceil(H / CELL) + 2;
@@ -1706,6 +1752,12 @@ function drawWater(now){
 var t = (now - startTime) / 1000;
 if(palT < 1){ palT = Math.min(1, palT + 0.02);}
 var pal = palT < 1? mixPal(fromPal, curPal, palT): curPal;
+/* the moon rises / sets with the theme instead of snapping */
+var moonTarget = state.theme === "night"? 1: 0;
+moonAmt += (moonTarget - moonAmt) * (reduceMotion? 1: 0.045);
+if(moonTarget === 0 && moonAmt < 0.01) moonAmt = 0;
+var moonGeoNow = moonGeom();
+var moonColGX = moonGeoNow.x / CELL;
 var g = ctx.createLinearGradient(0, 0, 0, H);
 g.addColorStop(0, "rgb("+pal.top[0]+","+pal.top[1]+","+pal.top[2]+")");
 g.addColorStop(0.55, "rgb("+pal.mid[0]+","+pal.mid[1]+","+pal.mid[2]+")");
@@ -1808,6 +1860,32 @@ data[o]   = br  + (shadeR - br)  * kt;
 data[o+1] = bg2 + (shadeG - bg2) * kt;
 data[o+2] = bb  + (shadeB - bb)  * kt;
 }
+/* moonlight: inside the widening path under the moon, wave faces
+   catch a silver-blue glint (from the delayed glow field, so it
+   shimmers a beat after a ripple passes, like the daylight
+   glitter) over a faint steady lunar wash — calm water in the
+   path is a dim road, rippled water lights up along it */
+if(moonAmt > 0.02 && fy * CELL > moonGeoNow.y){
+var mvv = (fy * CELL - moonGeoNow.y) / Math.max(H - moonGeoNow.y, 1);
+var mHalf = Math.max(1.5, moonGeoNow.r * (0.55 + mvv * 2.1) / CELL);
+var mdx = Math.abs(fx - moonColGX) / mHalf;
+if(mdx < 1){
+var mfall = (1 - mdx) * (1 - mdx);
+var mC2 = hGlow? hGlow[i2]: hC;
+var mL2 = hGlow? (fx > 0 ? hGlow[i2-1] : mC2): hL;
+var mR2 = hGlow? (fx < GW - 1 ? hGlow[i2+1] : mC2): hR;
+var mU2 = hGlow? (fy > 0 ? hGlow[i2-GW] : mC2): hU;
+var mD2 = hGlow? (fy < GH - 1 ? hGlow[i2+GW] : mC2): hD;
+var mRaw = (mL2 - mR2) * 0.030 + (mU2 - mD2) * 0.017 + mC2 * 0.0050;
+var mS = mRaw / (1 + Math.abs(mRaw));
+var mGlint = Math.max(0, mS - 0.10) + Math.max(0, -mS - 0.24) * 0.55;
+var mWash = 0.030 * (0.72 + 0.28 * Math.sin(t * 0.6 + fy * 0.33));
+var mAdd = (mGlint * 1.2 + mWash) * mfall * moonAmt;
+data[o]   += mAdd * 165;
+data[o+1] += mAdd * 182;
+data[o+2] += mAdd * 198;
+}
+}
 }
 }
 fieldCtx.putImageData(fieldImg, 0, 0);
@@ -1819,6 +1897,88 @@ var gx = W*0.72 + Math.sin(t*0.11)*W*0.08, gy = H*0.2 + Math.cos(t*0.09)*H*0.05;
 var rg = ctx.createRadialGradient(gx, gy, 10, gx, gy, Math.max(W,H)*0.55);
 rg.addColorStop(0, "rgba("+pal.glow+",0.16)"); rg.addColorStop(1, "rgba("+pal.glow+",0)");
 ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+
+/* ---- the moon, its stars and its road of light (night only) ---- */
+if(moonAmt > 0.01){
+var mg2 = moonGeoNow;
+/* stars: small, slow-twinking, fading toward the horizon */
+for(var sxi = 0; sxi < starField.length; sxi++){
+var st = starField[sxi];
+var stw = reduceMotion? 0.78: 0.55 + 0.45 * Math.sin(t * st.sp * 1.6 + st.ph);
+var sa = moonAmt * 0.52 * stw * (1 - st.y * 0.55);
+if(sa <= 0.015) continue;
+ctx.beginPath();
+ctx.arc(st.x * W, st.y * H, st.r, 0, Math.PI * 2);
+ctx.fillStyle = "rgba(219,238,252," + sa.toFixed(3) + ")";
+ctx.fill();
+}
+/* the moon's road: seeded glint dashes down the widening path.
+   Each dash twinkles on its own clock, and flares brighter and
+   longer when a real wave is passing under it — the height and
+   slope are sampled from the live field, so a tap ripple that
+   crosses the road lights it up as it travels. */
+ctx.lineCap = "round";
+for(var spi = 0; spi < moonSparkles.length; spi++){
+var spk = moonSparkles[spi];
+var spy = mg2.y + mg2.r * 0.9 + spk.v * (H - mg2.y - mg2.r * 0.9);
+var spHalf = mg2.r * (0.55 + spk.v * 2.1);
+var spx = mg2.x + spk.u * spHalf;
+var spTw = reduceMotion? 0.7: 0.5 + 0.5 * Math.sin(t * spk.sp * 2.1 + spk.ph);
+var spH = Math.abs(sampleHSmooth(spx, spy));
+var spG = sampleGrad(spx, spy);
+var spSlope = Math.abs(spG[0]) + Math.abs(spG[1]);
+var spWave = Math.min(1, spH * 0.012 + spSlope * 0.010);
+var spA = moonAmt * (0.05 + 0.20 * spTw + 0.55 * spWave) * (1 - spk.v * 0.35);
+if(spA <= 0.02) continue;
+var spLen = spk.len * (0.75 + spWave * 0.9);
+ctx.beginPath();
+ctx.moveTo(spx - spLen / 2, spy);
+ctx.lineTo(spx + spLen / 2, spy);
+ctx.strokeStyle = "rgba(216,238,252," + Math.min(0.85, spA).toFixed(3) + ")";
+ctx.lineWidth = spk.w;
+ctx.stroke();
+}
+/* the moon itself: a broad cool halo, then the disc — pale at the
+   lit upper left, shading toward the lower edge, with a few quiet
+   craters so it reads as a moon and not a lamp */
+var halo = ctx.createRadialGradient(mg2.x, mg2.y, mg2.r * 0.4, mg2.x, mg2.y, mg2.r * 4.4);
+halo.addColorStop(0, "rgba(198,228,248," + (0.20 * moonAmt).toFixed(3) + ")");
+halo.addColorStop(0.45, "rgba(170,214,240," + (0.08 * moonAmt).toFixed(3) + ")");
+halo.addColorStop(1, "rgba(170,214,240,0)");
+ctx.fillStyle = halo;
+ctx.fillRect(mg2.x - mg2.r * 4.4, mg2.y - mg2.r * 4.4, mg2.r * 8.8, mg2.r * 8.8);
+ctx.save();
+ctx.globalAlpha = moonAmt;
+var disc = ctx.createRadialGradient(mg2.x - mg2.r * 0.38, mg2.y - mg2.r * 0.38, mg2.r * 0.15, mg2.x, mg2.y, mg2.r * 1.05);
+disc.addColorStop(0, "#fffdf0");
+disc.addColorStop(0.45, "#f3f6ea");
+disc.addColorStop(0.78, "#d9e6ee");
+disc.addColorStop(1, "#aec7d7");
+ctx.beginPath();
+ctx.arc(mg2.x, mg2.y, mg2.r, 0, Math.PI * 2);
+ctx.fillStyle = disc;
+ctx.fill();
+ctx.clip();
+for(var cri = 0; cri < moonCraters.length; cri++){
+var cr = moonCraters[cri];
+ctx.beginPath();
+ctx.arc(mg2.x + cr[0] * mg2.r, mg2.y + cr[1] * mg2.r, cr[2] * mg2.r, 0, Math.PI * 2);
+ctx.fillStyle = "rgba(140,168,188,0.10)";
+ctx.fill();
+}
+var shade = ctx.createRadialGradient(mg2.x + mg2.r * 0.55, mg2.y + mg2.r * 0.75, mg2.r * 0.2, mg2.x, mg2.y, mg2.r * 1.25);
+shade.addColorStop(0, "rgba(84,116,146,0.20)");
+shade.addColorStop(0.55, "rgba(84,116,146,0)");
+shade.addColorStop(1, "rgba(84,116,146,0)");
+ctx.fillStyle = shade;
+ctx.fillRect(mg2.x - mg2.r, mg2.y - mg2.r, mg2.r * 2, mg2.r * 2);
+ctx.restore();
+ctx.beginPath();
+ctx.arc(mg2.x, mg2.y, mg2.r, 0, Math.PI * 2);
+ctx.strokeStyle = "rgba(240,250,255," + (0.45 * moonAmt).toFixed(3) + ")";
+ctx.lineWidth = 1;
+ctx.stroke();
+}
 
 /* rain: drops striking the surface, each one a real round ripple */
 if(raining){
