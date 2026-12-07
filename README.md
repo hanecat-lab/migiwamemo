@@ -16,4 +16,5 @@
 |---|---|---|
 | `assets/freesound_community-water-drop-85731.mp3` | 水滴・タップ音 | freesound_community「water drop」 |
 | `assets/universfield-water-splash-02-352021.mp3` | 水しぶき・大波 | universfield「water splash」 |
-| `assets/soul_serenity_sounds-water-noises-241049.mp3` | 水の環境音・雨の鑑賞 | soul_serenity_sounds「water noises」 |
+| `assets/soul_serenity_sounds-water-noises-241049.mp3` | 水の環境音（通常時のベッド） | soul_serenity_sounds「water noises」 |
+| `assets/dragon-studio-water-dripping-364450.mp3` | 水の滴り・雨の鑑賞 | dragon-studio「water dripping」 |

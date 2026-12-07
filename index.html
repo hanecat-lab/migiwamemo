@@ -608,7 +608,7 @@
       <div class="sound-sample-list">
         <button type="button" class="sound-sample" data-sample="1"><span class="ss-num">1</span><span class="ss-body"><span class="ss-name">水滴（タップ音）</span><span class="ss-desc">実録音 — freesound_community「water drop」。タップや波紋のたびに鳴ります</span></span><span class="ss-play">▶ 再生</span></button>
         <button type="button" class="sound-sample" data-sample="2"><span class="ss-num">2</span><span class="ss-body"><span class="ss-name">水しぶき（大波）</span><span class="ss-desc">実録音 — universfield「water splash」。大波のときに鳴ります</span></span><span class="ss-play">▶ 再生</span></button>
-        <button type="button" class="sound-sample" data-sample="3"><span class="ss-num">3</span><span class="ss-body"><span class="ss-name">水の環境音（雨の鑑賞）</span><span class="ss-desc">実録音 — soul_serenity_sounds「water noises」。雨の鑑賞で流れます（試聴は冒頭だけ）</span></span><span class="ss-play">▶ 再生</span></button>
+        <button type="button" class="sound-sample" data-sample="3"><span class="ss-num">3</span><span class="ss-body"><span class="ss-name">水の滴り（雨の鑑賞）</span><span class="ss-desc">実録音 — dragon-studio「water dripping」。雨の鑑賞で流れます（試聴は冒頭だけ）</span></span><span class="ss-play">▶ 再生</span></button>
       </div>
     </div>
 
@@ -767,12 +767,16 @@ clearTimeout(toastTimer); toastTimer = setTimeout(function(){ toastEl.classList.
 }
 
 /* ---------------- water sound (real recordings, separate MP3 files) ----------------
-The three water sounds are real recordings kept as separate MP3 files
+The water sounds are real recordings kept as separate MP3 files
 in assets/ — never embedded in this HTML — and pushed to the GitHub
 repo alongside it:
   drop    freesound_community-water-drop-85731.mp3        (tap / ripple)
   splash  universfield-water-splash-02-352021.mp3         (big wave)
-  ambience soul_serenity_sounds-water-noises-241049.mp3   (rain viewing)
+  ambience soul_serenity_sounds-water-noises-241049.mp3   (ambient bed)
+  rain    dragon-studio-water-dripping-364450.mp3         (rain viewing)
+Rain viewing loops the dripping recording; the water-noises file now
+only feeds the quiet ambient bed underneath (and remains the rain
+fallback if the dripping file cannot be loaded).
 They are fetched and decoded once the audio context exists (a user
 gesture). Until a file arrives — or if it cannot be loaded at all —
 the synthesized sounds below remain as a quiet fallback. Everything
@@ -780,10 +784,11 @@ stays silent until 水音 is switched on. */
 var SOUND_FILES = {
 drop: "assets/freesound_community-water-drop-85731.mp3",
 splash: "assets/universfield-water-splash-02-352021.mp3",
-amb: "assets/soul_serenity_sounds-water-noises-241049.mp3"
+amb: "assets/soul_serenity_sounds-water-noises-241049.mp3",
+rain: "assets/dragon-studio-water-dripping-364450.mp3"
 };
 var audioCtx = null, masterGain = null, rainGainNode = null, rainSourceNode = null, ambientGainNode = null, sampleGainNode = null;
-var dropBuf = null, splashBuf = null, ambBuf = null, soundLoadStarted = false;
+var dropBuf = null, splashBuf = null, ambBuf = null, rainBuf = null, soundLoadStarted = false;
 var ambientSourceNode = null, ambientFilterNode = null, ambientUsesRec = false, rainUsesRec = false;
 function loadSoundBuffers(){
 if(soundLoadStarted || !audioCtx) return; soundLoadStarted = true;
@@ -797,6 +802,20 @@ fetch(url).then(function(r){ if(!r.ok) throw new Error("http"); return r.arrayBu
 load(SOUND_FILES.drop, function(b){ dropBuf = b; });
 load(SOUND_FILES.splash, function(b){ splashBuf = b; });
 load(SOUND_FILES.amb, function(b){ ambBuf = b; swapAmbientToRecording(); });
+load(SOUND_FILES.rain, function(b){ rainBuf = b; swapRainToDripping(); });
+}
+/* if rain viewing started on the water-noises fallback before the
+   dripping recording arrived, cross over to the dripping loop */
+function swapRainToDripping(){
+if(!audioCtx || !rainBuf || !rainSourceNode || !rainGainNode || !rainUsesRec) return;
+if(rainSourceNode.buffer === rainBuf) return;
+try{
+var old = rainSourceNode;
+var src = audioCtx.createBufferSource(); src.buffer = rainBuf; src.loop = true;
+src.connect(rainGainNode); src.start();
+rainSourceNode = src;
+setTimeout(function(){ try{ old.stop(); }catch(e){} }, 300);
+}catch(e){}
 }
 /* once the ambience recording is decoded, retire the synthesized
    noise bed and loop the real water ambience underneath instead */
@@ -865,10 +884,10 @@ return 0.2 + f * 0.05;
 function startRainAudio(){
 if(!audioCtx || !state.soundOn) return;
 if(rainSourceNode){ rainGainNode.gain.setTargetAtTime(rainUsesRec? rainRecGainForFreq(): rainGainForFreq(), audioCtx.currentTime, 0.4); return; }
-if(ambBuf){
+if(rainBuf || ambBuf){
 try{
 rainSourceNode = audioCtx.createBufferSource();
-rainSourceNode.buffer = ambBuf; rainSourceNode.loop = true;
+rainSourceNode.buffer = rainBuf || ambBuf; rainSourceNode.loop = true;
 rainGainNode = audioCtx.createGain(); rainGainNode.gain.value = 0;
 rainSourceNode.connect(rainGainNode); rainGainNode.connect(masterGain);
 rainSourceNode.start();
@@ -1064,10 +1083,10 @@ if(!ensureAudio() || !sampleGainNode) return 600;
 try{
 if(n === 1 && dropBuf){ playBuffer(dropBuf, sampleGainNode, 0.85, 1); return 3400; }
 if(n === 2 && splashBuf){ playBuffer(splashBuf, sampleGainNode, 0.9, 1); return 4700; }
-if(n === 3 && ambBuf){
-/* ambience preview: the first seconds of the recording, faded out */
+if(n === 3 && (rainBuf || ambBuf)){
+/* rain-viewing preview: the first seconds of the dripping recording, faded out */
 var t0 = audioCtx.currentTime;
-var src = audioCtx.createBufferSource(); src.buffer = ambBuf;
+var src = audioCtx.createBufferSource(); src.buffer = rainBuf || ambBuf;
 var g = audioCtx.createGain();
 g.gain.setValueAtTime(0.85, t0);
 g.gain.setValueAtTime(0.85, t0 + 5.6);
