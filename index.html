@@ -618,6 +618,119 @@
       #editBanner{display:none; align-items:center; gap:8px; margin-top:8px; font-size:12.5px; color:var(--accent); font-weight:700;}
       #editBanner.show{display:flex;}
 
+      /* ---------- diary writing screen (大画面) ----------
+         A full-screen layer over the living pond: the water canvas
+         keeps running underneath, seen through a thin frosted-glass
+         veil. The sheet itself is the memo cards' water-slab material
+         at large size; the words sit on a whitish inner wash so a
+         long entry stays readable in every theme. Touches that land
+         outside the sheet fall on the frost layer and stir the water
+         (handled in JS, since the layer covers the canvas). */
+      .diary-screen{
+        position:fixed; inset:0; z-index:44;
+        display:flex; align-items:center; justify-content:center;
+        padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));
+      }
+      .diary-screen[hidden]{display:none !important;}
+      .diary-frost{
+        position:absolute; inset:0;
+        background:linear-gradient(165deg, rgba(235,248,250,.20) 0%, rgba(180,220,235,.14) 55%, rgba(120,180,205,.18) 100%);
+        backdrop-filter:blur(5px) saturate(1.25) brightness(1.03);
+        -webkit-backdrop-filter:blur(5px) saturate(1.25) brightness(1.03);
+        touch-action:none;
+      }
+      html[data-theme="evening"] .diary-frost{background:linear-gradient(165deg, rgba(60,50,80,.22) 0%, rgba(40,45,70,.18) 55%, rgba(25,40,65,.22) 100%);}
+      html[data-theme="night"] .diary-frost{background:linear-gradient(165deg, rgba(16,34,54,.24) 0%, rgba(12,30,50,.18) 55%, rgba(8,24,42,.24) 100%);}
+      .diary-sheet{
+        position:relative; z-index:1;
+        width:min(860px, 100%); height:min(880px, 100%);
+        display:flex; flex-direction:column;
+        border-radius:22px; overflow:hidden;
+        border:1px solid rgba(255,255,255,.72);
+        border-bottom-color:rgba(120,190,210,.55);
+        color:var(--card-ink);
+        background:linear-gradient(158deg, rgba(255,255,255,.62) 0%, rgba(214,242,248,.34) 38%, rgba(126,196,220,.34) 78%, rgba(84,160,192,.42) 100%);
+        backdrop-filter:blur(7px) saturate(1.35) brightness(1.05);
+        -webkit-backdrop-filter:blur(7px) saturate(1.35) brightness(1.05);
+        box-shadow:var(--shadow);
+        will-change:transform;
+      }
+      .diary-sheet::before{ /* light lying across the top face, as on the cards */
+        content:""; position:absolute; left:0; right:0; top:0; height:52%;
+        background:linear-gradient(168deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,.13) 52%, rgba(255,255,255,0) 100%);
+        pointer-events:none;
+      }
+      .diary-sheet::after{ /* the slab's thickness along the bottom */
+        content:""; position:absolute; left:0; right:0; bottom:0; height:9px;
+        background:linear-gradient(90deg, rgba(52,138,168,.18), rgba(38,118,152,.55) 30%, rgba(24,96,132,.68) 55%, rgba(52,150,180,.5) 82%, rgba(52,138,168,.18));
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.45), inset 0 -2px 3px rgba(10,55,80,.35);
+        pointer-events:none;
+      }
+      .diary-inner{
+        position:relative; z-index:1; flex:1; min-height:0;
+        display:flex; flex-direction:column;
+        margin:14px; border:1px solid rgba(30,50,60,.12); border-radius:16px;
+        background:rgba(255,255,255,.86);
+        padding:16px 18px 14px;
+      }
+      html[data-theme="evening"] .diary-inner, html[data-theme="night"] .diary-inner{background:rgba(255,255,255,.92);}
+      .diary-head{display:flex; align-items:flex-start; justify-content:space-between; gap:10px;}
+      .diary-kicker{font-size:11px; font-weight:700; letter-spacing:.16em; color:#17707f;}
+      .diary-head h2{font-family:"Shippori Mincho",serif; font-size:21px; font-weight:600; margin:2px 0 0; color:#1e323c;}
+      .diary-close{
+        border:1px solid rgba(30,50,60,.14); border-radius:999px; background:rgba(255,255,255,.7);
+        width:38px; height:38px; min-height:38px; font-size:15px; color:#40545e; flex:none; cursor:pointer;
+      }
+      .diary-meta{display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;}
+      .diary-meta label{display:flex; flex-direction:column; gap:3px; font-size:11px; font-weight:700; letter-spacing:.06em; color:rgba(34,52,60,.62);}
+      .diary-meta input{
+        border:1px solid rgba(30,50,60,.16); border-radius:10px; min-height:40px;
+        padding:6px 10px; font-size:14px; background:rgba(255,255,255,.92); color:#22343c; outline:none;
+      }
+      .diary-meta input:focus{border-color:#17707f; box-shadow:0 0 0 3px rgba(46,139,154,.20);}
+      .diary-meta .diary-date-wrap{flex:0 1 180px;}
+      .diary-meta .diary-tag-wrap{flex:1 1 180px;}
+      .diary-meta input{width:100%;}
+      #diaryText{
+        flex:1; min-height:180px; width:100%; margin-top:12px;
+        border:1px solid rgba(30,50,60,.14); border-radius:12px;
+        background:rgba(255,255,255,.94); color:#22343c;
+        font-family:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+        font-size:17px; line-height:1.9; padding:14px 16px; resize:none; outline:none;
+      }
+      #diaryText:focus{border-color:#17707f; box-shadow:0 0 0 3px rgba(46,139,154,.20);}
+      #diaryText::placeholder{color:rgba(34,52,60,.42);}
+      .diary-foot{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:12px; flex-wrap:wrap;}
+      .diary-draft{font-size:11.5px; color:rgba(34,52,60,.62); min-height:1.4em;}
+      .diary-actions{display:flex; gap:8px; align-items:center; margin-left:auto;}
+      .diary-cancel{
+        border:1px solid rgba(30,50,60,.16); border-radius:999px; background:rgba(255,255,255,.75);
+        color:#40545e; font-weight:600; padding:7px 16px; font-size:13.5px; min-height:42px; cursor:pointer;
+      }
+      .diary-save{
+        border:0; border-radius:999px; cursor:pointer;
+        background:linear-gradient(158deg, rgba(64,165,150,.92), rgba(31,122,140,.95));
+        color:#fff; font-weight:700; font-size:15.5px; letter-spacing:.06em;
+        padding:9px 26px; min-height:44px;
+        box-shadow:0 4px 14px rgba(20,80,95,.28), inset 0 1px 1px rgba(255,255,255,.4);
+        display:inline-flex; align-items:center; gap:7px;
+      }
+      @media (max-width:560px){
+        .diary-screen{padding:calc(8px + env(safe-area-inset-top)) 8px calc(8px + env(safe-area-inset-bottom));}
+        .diary-inner{margin:9px; padding:13px 13px 11px;}
+        .diary-head h2{font-size:19px;}
+        #diaryText{font-size:16.5px; line-height:1.85; padding:12px 13px;}
+      }
+      /* 「＋日記を書く」bar shown in the drawer only under the 日記 filter */
+      .diary-write-bar{margin-top:10px;}
+      .diary-write-bar[hidden]{display:none !important;}
+      .diary-write-btn{
+        width:100%; border:1px dashed rgba(23,112,127,.45); border-radius:12px;
+        background:rgba(255,255,255,.82); color:#17707f; font-weight:700; font-size:14px;
+        padding:10px 12px; min-height:46px; cursor:pointer; letter-spacing:.04em;
+      }
+      html[data-theme="evening"] .diary-write-btn, html[data-theme="night"] .diary-write-btn{background:rgba(255,255,255,.88);}
+
       /* ---------- shore list drawer ---------- */
       .drawer-backdrop{
         position:fixed; inset:0; z-index:40; background:rgba(6,25,38,.35);
@@ -1052,6 +1165,36 @@
       </div>
     </section>
 
+    <div class="diary-screen" id="diaryScreen" hidden role="dialog" aria-modal="true" aria-label="日記を書く">
+      <div class="diary-frost" id="diaryFrost"></div>
+      <div class="diary-sheet" id="diarySheet">
+        <div class="diary-inner">
+          <div class="diary-head">
+            <div>
+              <span class="diary-kicker">日記</span>
+              <h2 id="diaryTitle">今日をしまう</h2>
+            </div>
+            <button type="button" class="diary-close" id="diaryCloseBtn" aria-label="日記の画面を閉じる">✕</button>
+          </div>
+          <div class="diary-meta">
+            <label class="diary-date-wrap">日付<input id="diaryDate" type="date" aria-label="日記の日付" /></label>
+            <label class="diary-tag-wrap">タグ<input id="diaryTag" type="text" placeholder="タグ（例：旅）" aria-label="日記のタグ" /></label>
+          </div>
+          <textarea id="diaryText" placeholder="今日あったこと、感じたことを…" aria-label="日記の本文"></textarea>
+          <div class="diary-foot">
+            <span class="diary-draft" id="diaryDraftStatus" role="status"></span>
+            <div class="diary-actions">
+              <button type="button" class="diary-cancel" id="diaryCancelBtn">閉じる</button>
+              <button type="button" class="diary-save" id="diarySaveBtn">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>
+                <span>しまう</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <div class="drawer-backdrop" id="drawerBackdrop"></div>
     <aside class="drawer" id="drawer" aria-label="汀リスト" hidden>
       <div class="drawer-head">
@@ -1069,6 +1212,9 @@
         <button type="button" data-filter="memo" aria-pressed="false">メモ</button>
         <button type="button" data-filter="diary" aria-pressed="false">日記</button>
         <button type="button" data-filter="pinned" aria-pressed="false">固定のみ</button>
+      </div>
+      <div class="diary-write-bar" id="diaryWriteBar" hidden>
+        <button type="button" class="diary-write-btn" id="diaryWriteBtn">＋ 日記を書く</button>
       </div>
       <div class="shore-list" id="shoreList"></div>
       <div class="drawer-config">
@@ -1113,7 +1259,7 @@
           <p>同じタグの言葉は「タグの渦」で近くに寄り合い、時間は左上の「時間」ボタンから選べます（「自動」では時刻に合わせて変わります）</p>
           <p>季節は日付で自動で変わります：春は桜の花びらが舞い、夏は花火が水面に映り、秋は紅葉が漂います。左上の「季節」ボタンから手動でも切り替えられます</p>
           <p>左上の「水面」ボタンで、浮かべる項目を「言葉（名言・記憶）」「今日のメモ」「言葉＋メモ」に切り替えられます。メモは日付（その日）の分だけが「今日のメモ」に浮かびます</p>
-          <p>日記は水面には浮かびません。日付とタグを付けて、汀リストの「日記」からいつでも読み返せます</p>
+          <p>日記は水面には浮かびません。「記入」で日記を選ぶか、汀リストの「日記」から「＋日記を書く」を押すと、水面を背景にした大画面で書けます。書きかけは下書きとして自動で残ります</p>
         </div>
       </div>
       <div class="drawer-foot">
@@ -1184,6 +1330,10 @@ state.showcaseSec = Math.min(20, Math.max(3, Math.round(state.showcaseSec)));
 if(typeof state.bobAmp !== "number" || isNaN(state.bobAmp)) state.bobAmp = 5;
 state.bobAmp = Math.min(10, Math.max(0, Math.round(state.bobAmp)));
 if(typeof state.rainPanelCollapsed !== "boolean") state.rainPanelCollapsed = false;
+/* diary draft (下書き): autosaved while the diary screen is open for a
+   NEW entry, restored the next time it opens, cleared on しまう.
+   Editing an existing diary never touches it. */
+if(!state.diaryDraft || typeof state.diaryDraft !== "object" || typeof state.diaryDraft.text !== "string") state.diaryDraft = null;
 if(state.anim !== "on" && state.anim !== "off") state.anim = null;
 /* animation setting: state.anim is "on" | "off" | null (null = follow the
    device). The toggle under 汀リスト sets it explicitly, and from then on
@@ -2689,6 +2839,7 @@ stirEnergy *= 0.992;
 frameCount++;
 if(frameCount % 120 === 0 && typeof resolveOverlaps === "function") resolveOverlaps();
 updateMemos(t, now);
+if(typeof updateDiarySway === "function") updateDiarySway(t);
 requestAnimationFrame(drawWater);
 }
 requestAnimationFrame(drawWater);
@@ -3207,7 +3358,12 @@ if(lblEl && !editingId) lblEl.textContent = type === "diary"? "日記に残す":
 typeQuoteBtn.addEventListener("click", function(){ setComposerType("quote");});
 typeMemoryBtn.addEventListener("click", function(){ setComposerType("memory");});
 if(typeMemoBtn) typeMemoBtn.addEventListener("click", function(){ setComposerType("memo");});
-if(typeDiaryBtn) typeDiaryBtn.addEventListener("click", function(){ setComposerType("diary");});
+if(typeDiaryBtn) typeDiaryBtn.addEventListener("click", function(){
+/* 日記 is not written in the small composer: choosing it switches to
+   the full diary screen (the water keeps flowing behind it) */
+var em = editingId? findMemo(editingId): null;
+openDiaryScreen(em && em.type === "diary"? em: null);
+});
 
 var composer = document.getElementById("composer");
 var collapseBtn = document.getElementById("collapseBtn");
@@ -3240,6 +3396,7 @@ setComposerType(composerType);
 document.getElementById("cancelEditBtn").addEventListener("click", clearComposer);
 
 dropBtn.addEventListener("click", function(){
+if(composerType === "diary"){ openDiaryScreen(null); return; }
 var text = inputText.value.trim();
 if(!text){ toast("まず言葉を書いてください"); inputText.focus(); return;}
 if(editingId){
@@ -3310,6 +3467,187 @@ setTimeout(function(){ emergeMemo(m.id); focusMemo(m.id);}, 200);
 toast(composerType === "quote"? "名言を水に落としました": composerType === "memo"? "今日のメモを水に落としました": "記憶を水に落としました");
 });
 
+/* ---------------- diary writing screen ----------------
+The diary gets its own large screen instead of the small composer.
+The water canvas is never paused: it keeps flowing behind a thin
+frosted-glass layer, and the sheet is the cards' water-slab material
+at large size with a whitish inner wash for readability. Typing (and
+especially a newline) sends a small ripple out from the sheet's
+edge, and the sheet itself sways very slightly with the waves under
+it — both stop when animation is off. Touches outside the sheet land
+on the frost layer and stir the water there. A new entry's draft is
+autosaved to the device and restored next time; しまう clears it. */
+var diaryScreen = document.getElementById("diaryScreen");
+var diarySheet = document.getElementById("diarySheet");
+var diaryFrost = document.getElementById("diaryFrost");
+var diaryTitle = document.getElementById("diaryTitle");
+var diaryDateEl = document.getElementById("diaryDate");
+var diaryTagEl = document.getElementById("diaryTag");
+var diaryTextEl = document.getElementById("diaryText");
+var diaryDraftStatus = document.getElementById("diaryDraftStatus");
+var diaryEditingId = null;
+var diaryDraftTimer = null;
+var diaryLastRippleMs = 0;
+var diarySwayY = 0, diarySwayR = 0;
+function diaryIsOpen(){ return diaryScreen && !diaryScreen.hidden; }
+function diaryDraftNote(){
+if(!diaryDraftStatus) return "";
+var d = new Date();
+return "下書きを保存しました（" + d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0") + "）";
+}
+function persistDiaryDraft(){
+if(diaryEditingId) return; /* drafts belong to new entries only */
+var text = diaryTextEl.value;
+var tag = diaryTagEl.value.trim();
+if(!text.trim() && !tag){
+if(state.diaryDraft){ state.diaryDraft = null; save(); }
+if(diaryDraftStatus) diaryDraftStatus.textContent = "";
+return;
+}
+state.diaryDraft = { text: text, date: diaryDateEl.value || todayKeyOf(), tag: tag, updatedAt: Date.now() };
+save();
+if(diaryDraftStatus) diaryDraftStatus.textContent = diaryDraftNote();
+}
+function scheduleDiaryDraft(){
+clearTimeout(diaryDraftTimer);
+diaryDraftTimer = setTimeout(persistDiaryDraft, 400);
+}
+function openDiaryScreen(editMemo){
+if(!diaryScreen) return;
+diaryEditingId = editMemo? editMemo.id: null;
+if(typeof closeComposer === "function" && composerOpen) closeComposer();
+if(typeof closeSheet === "function") closeSheet();
+if(typeof closeDrawer === "function") closeDrawer();
+clearTimeout(diaryDraftTimer);
+if(editMemo){
+diaryTitle.textContent = "日記を書き直す";
+diaryDateEl.value = editMemo.date || todayKeyOf();
+diaryTagEl.value = editMemo.tag || "";
+diaryTextEl.value = editMemo.text || "";
+if(diaryDraftStatus) diaryDraftStatus.textContent = "";
+} else if(state.diaryDraft && (state.diaryDraft.text || state.diaryDraft.tag)){
+diaryTitle.textContent = "今日をしまう";
+diaryDateEl.value = state.diaryDraft.date || todayKeyOf();
+diaryTagEl.value = state.diaryDraft.tag || "";
+diaryTextEl.value = state.diaryDraft.text || "";
+if(diaryDraftStatus) diaryDraftStatus.textContent = "下書きを復元しました";
+} else {
+diaryTitle.textContent = "今日をしまう";
+diaryDateEl.value = todayKeyOf();
+diaryTagEl.value = "";
+diaryTextEl.value = "";
+if(diaryDraftStatus) diaryDraftStatus.textContent = "";
+}
+diarySwayY = 0; diarySwayR = 0;
+if(diarySheet) diarySheet.style.transform = "";
+diaryScreen.hidden = false;
+/* a soft ripple where the sheet settles onto the surface */
+addRipple(W * 0.5, H * 0.55, false);
+setTimeout(function(){ if(diaryTextEl) diaryTextEl.focus(); }, 60);
+}
+function closeDiaryScreen(){
+if(!diaryIsOpen()) return;
+/* closing keeps whatever was written as a draft (new entries) */
+persistDiaryDraft();
+diaryScreen.hidden = true;
+if(diaryDraftStatus && state.diaryDraft && !diaryEditingId) toast("下書きを保存しました");
+diaryEditingId = null;
+}
+function saveDiaryFromScreen(){
+var text = diaryTextEl.value.trim();
+if(!text){ toast("まず日記を書いてください"); diaryTextEl.focus(); return; }
+var date = diaryDateEl.value || todayKeyOf();
+var tag = diaryTagEl.value.trim();
+if(diaryEditingId){
+var em = findMemo(diaryEditingId);
+if(em){
+em.text = text; em.date = date; em.tag = tag; em.surfacedAt = Date.now();
+save(); renderMemos(false);
+toast("日記を書き直しました（汀リストに残っています）");
+}
+} else {
+var nm = {
+id: uid(), type: "diary", text: text, source: "", date: date, tag: tag,
+pinned: false, fx: 0.3, fy: 0.3, createdAt: Date.now(), surfacedAt: Date.now()
+};
+state.memos.push(nm);
+state.diaryDraft = null; save();
+renderMemos(false);
+toast("日記をしまいました（水面には浮かばず、汀リストの日記にあります）");
+}
+diaryEditingId = null;
+diaryScreen.hidden = true;
+}
+/* a small ripple out from the sheet's edge while writing: the point
+   is picked along the bottom or a side edge of the sheet, so the
+   rings appear to leak off the slab into the surrounding water */
+function diaryEdgeRipple(strong){
+if(reduceMotion || !diarySheet) return;
+var nowMs = performance.now();
+if(!strong && nowMs - diaryLastRippleMs < 240) return;
+diaryLastRippleMs = nowMs;
+var r = diarySheet.getBoundingClientRect();
+if(!r.width) return;
+var side = Math.random();
+var x, y;
+if(side < 0.5){ x = r.left + 20 + Math.random() * Math.max(10, r.width - 40); y = r.bottom - 2; }
+else if(side < 0.75){ x = r.left + 2; y = r.top + 30 + Math.random() * Math.max(10, r.height - 60); }
+else { x = r.right - 2; y = r.top + 30 + Math.random() * Math.max(10, r.height - 60); }
+dropAt(x, y, 13 + Math.random() * 7, strong? 66: 40);
+}
+/* the sheet rides the water, very slightly: driven from drawWater
+   by the live height / tilt sampled at the sheet's centre, low-passed
+   so it rocks rather than jitters. Off with the animation setting. */
+function updateDiarySway(t){
+if(!diarySheet) return;
+if(!diaryIsOpen() || reduceMotion){ if(diarySheet.style.transform) diarySheet.style.transform = ""; return; }
+var targetY = Math.max(-3, Math.min(3, sampleHSmooth(W / 2, H / 2) * 0.016));
+var targetR = Math.max(-0.35, Math.min(0.35, sampleTilt(W / 2, H / 2) * 0.004));
+diarySwayY += (targetY - diarySwayY) * 0.06;
+diarySwayR += (targetR - diarySwayR) * 0.06;
+diarySheet.style.transform = "translateY(" + diarySwayY.toFixed(2) + "px) rotate(" + diarySwayR.toFixed(3) + "deg)";
+}
+if(diaryTextEl){
+diaryTextEl.addEventListener("input", function(){ scheduleDiaryDraft(); diaryEdgeRipple(false); });
+diaryTextEl.addEventListener("keydown", function(e){ if(e.key === "Enter") diaryEdgeRipple(true); });
+}
+if(diaryDateEl) diaryDateEl.addEventListener("input", scheduleDiaryDraft);
+if(diaryTagEl) diaryTagEl.addEventListener("input", scheduleDiaryDraft);
+var diarySaveBtn = document.getElementById("diarySaveBtn");
+if(diarySaveBtn) diarySaveBtn.addEventListener("click", saveDiaryFromScreen);
+var diaryCloseBtn = document.getElementById("diaryCloseBtn");
+if(diaryCloseBtn) diaryCloseBtn.addEventListener("click", closeDiaryScreen);
+var diaryCancelBtn = document.getElementById("diaryCancelBtn");
+if(diaryCancelBtn) diaryCancelBtn.addEventListener("click", closeDiaryScreen);
+var diaryWriteBtn = document.getElementById("diaryWriteBtn");
+if(diaryWriteBtn) diaryWriteBtn.addEventListener("click", function(){ openDiaryScreen(null); });
+/* touches outside the sheet stir the water: the frost layer covers
+   the canvas while the diary is open, so it replays the pond's own
+   tap / drag gestures into the height field */
+if(diaryFrost){
+var dDrag = false, dLastX = 0, dLastY = 0, dLastTap = 0;
+diaryFrost.addEventListener("pointerdown", function(e){
+dDrag = true; dLastX = e.clientX; dLastY = e.clientY;
+if(state.soundOn){ ensureAudio(); playDropSound(false); }
+addRipple(e.clientX, e.clientY, false);
+stirEnergy = Math.min(1.6, stirEnergy + 0.12);
+var nowT = Date.now();
+if(dLastTap && nowT - dLastTap <= 600){ dLastTap = 0; bigWave(); toast("大波が来ました"); }
+else dLastTap = nowT;
+});
+diaryFrost.addEventListener("pointermove", function(e){
+if(!dDrag) return;
+var dx = e.clientX - dLastX, dy = e.clientY - dLastY;
+if(Math.sqrt(dx * dx + dy * dy) > 14){
+addRipple(e.clientX, e.clientY, false, true);
+stirEnergy = Math.min(1.6, stirEnergy + 0.05);
+dLastX = e.clientX; dLastY = e.clientY; dLastTap = 0;
+}
+});
+diaryFrost.addEventListener("pointerup", function(){ dDrag = false; });
+diaryFrost.addEventListener("pointercancel", function(){ dDrag = false; });
+}
+
 /* ---------------- detail sheet ---------------- */
 var sheetBackdrop = document.getElementById("sheetBackdrop");
 var sheetType = document.getElementById("sheetType");
@@ -3354,6 +3692,7 @@ toast("水底に沈めました");
 });
 document.getElementById("sheetEditBtn").addEventListener("click", function(){
 var m = findMemo(selectedId); if(!m) return;
+if(m.type === "diary"){ closeSheet(); openDiaryScreen(m); return; }
 editingId = m.id;
 setComposerType(m.type);
 inputText.value = m.text; inputSource.value = m.source || "";
@@ -3429,6 +3768,8 @@ renderList();
 });
 function renderList(){
 if(!shoreList) return;
+var dwb = document.getElementById("diaryWriteBar");
+if(dwb) dwb.hidden = listFilter !== "diary";
 var q = (searchInput.value || "").trim().toLowerCase();
 var items = state.memos.filter(function(m){
 if(listFilter === "quote" && m.type!== "quote") return false;
@@ -3993,7 +4334,7 @@ toast(state.tagVortex? "タグの渦をオンにしました。同じタグの�
 });
 }
 document.addEventListener("keydown", function(e){
-if(e.key === "Escape"){ closeSheet(); closeDrawer(); closeComposer(); if(typeof hideTodayNotice === "function") hideTodayNotice(); }
+if(e.key === "Escape"){ if(typeof closeDiaryScreen === "function" && diaryIsOpen()){ closeDiaryScreen(); return; } closeSheet(); closeDrawer(); closeComposer(); if(typeof hideTodayNotice === "function") hideTodayNotice(); }
 });
 
 /* every button press stirs the water under it: a ripple spreads from the
