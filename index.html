@@ -421,12 +421,6 @@
       }
       .empty-hint small{font-family:"Zen Kaku Gothic New",sans-serif; font-size:12.5px; opacity:.85;}
 
-      .stir-hint{
-        position:fixed; left:12px; bottom:calc(12px + env(safe-area-inset-bottom)); z-index:6;
-        font-size:11.5px; color:#fff; text-shadow:0 1px 8px rgba(0,30,50,.5);
-        opacity:.85; pointer-events:none; line-height:1.7; max-width:46vw;
-      }
-
       /* ---------- composer ---------- */
       .composer{
         position:fixed; left:50%; transform:translateX(-50%); z-index:30;
@@ -567,6 +561,26 @@
       }
       html[data-theme="evening"] .anim-toggle, html[data-theme="night"] .anim-toggle{background:rgba(255,255,255,.88); color:#22343c;}
       .anim-toggle[aria-pressed="true"]{color:var(--accent); border-color:var(--accent); background:rgba(255,255,255,.8);}
+      /* 操作説明: the operation hints that used to sit at the bottom
+         left of the water now live here, folded behind a button at the
+         bottom of the drawer; the opened text sits on the same whitish
+         wash as the list rows so it stays readable in every theme */
+      .drawer-help{border-top:1px solid var(--panel-line); margin-top:12px; padding-top:10px;}
+      .help-toggle{
+        border:0; background:transparent; color:var(--accent); font-weight:700;
+        padding:6px 8px; font-size:13.5px; min-height:36px; width:100%;
+        display:flex; align-items:center; justify-content:space-between; gap:8px; cursor:pointer;
+      }
+      .help-toggle svg{width:13px; height:13px; flex:none; transition:transform .25s ease;}
+      .help-toggle[aria-expanded="true"] svg{transform:rotate(180deg);}
+      .help-body{
+        margin-top:8px; border:1px solid var(--panel-line); border-radius:12px;
+        background:rgba(255,255,255,.82); padding:10px 12px;
+        font-size:12.5px; line-height:1.8; color:#22343c;
+      }
+      html[data-theme="evening"] .help-body, html[data-theme="night"] .help-body{background:rgba(255,255,255,.88);}
+      .help-body p{margin:0;}
+      .help-body p + p{margin-top:6px;}
 
       /* ---------- detail sheet ---------- */
       .sheet-backdrop{
@@ -697,7 +711,6 @@
       }
 
       @media (max-width:560px){
-        .stir-hint{display:none;}
         .memo{max-width:46vw;}
         .memo-text{font-size:13.5px; line-height:1.6; -webkit-line-clamp:3;}
         .memo[data-type="quote"] .memo-text{font-size:14px;}
@@ -825,8 +838,6 @@
     </div>
 
     <p class="empty-hint" id="emptyHint" hidden>まだ言葉が浮かんでいません<br /><small>右上の「記入」から書いて水に落とすと、ここに浮かびます</small></p>
-    <p class="stir-hint">水面をなでると波紋が広がって近くの言葉を押し流し、沈んでいた記憶も浮かび上がります<br />大波は「大波」ボタンかダブルクリックのときだけ来ます（自動では来ません）<br />同じタグの言葉は「タグの渦」で近くに寄り合い、テーマは「自動」で時刻に合わせて変わります</p>
-
     <section class="composer closed" id="composer" aria-label="メモを書く">
       <div class="composer-head">
         <div class="type-toggle" role="group" aria-label="メモの種類">
@@ -876,6 +887,17 @@
           <div class="ds-note">ボタンの揺れや言葉の浮き上がりなど。端末の「視差効果を減らす」設定より優先されます</div>
         </div>
         <button type="button" class="anim-toggle" id="animToggle" aria-pressed="true">オン</button>
+      </div>
+      <div class="drawer-help">
+        <button type="button" class="help-toggle" id="helpToggle" aria-expanded="false" aria-controls="helpBody">
+          <span>操作説明</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="help-body" id="helpBody" hidden>
+          <p>水面をなでると波紋が広がって近くの言葉を押し流し、沈んでいた記憶も浮かび上がります</p>
+          <p>大波は「大波」ボタンかダブルクリックのときだけ来ます（自動では来ません）</p>
+          <p>同じタグの言葉は「タグの渦」で近くに寄り合い、テーマは「自動」で時刻に合わせて変わります</p>
+        </div>
       </div>
       <div class="drawer-foot">
         <button type="button" id="exportJsonBtn">JSONで書き出す</button>
@@ -2698,6 +2720,17 @@ animToggle.addEventListener("click", function(){
 state.anim = reduceMotion? "on": "off";
 save(); applyAnimSetting();
 toast(reduceMotion? "アニメーションをオフにしました": "アニメーションをオンにしました");
+});
+}
+/* 操作説明 at the bottom of the drawer: folded by default, the button
+   opens and closes the hints that used to float at the bottom left */
+var helpToggle = document.getElementById("helpToggle");
+var helpBody = document.getElementById("helpBody");
+if(helpToggle && helpBody){
+helpToggle.addEventListener("click", function(){
+var open = helpBody.hidden;
+helpBody.hidden = !open;
+helpToggle.setAttribute("aria-expanded", open? "true": "false");
 });
 }
 searchInput.addEventListener("input", renderList);
