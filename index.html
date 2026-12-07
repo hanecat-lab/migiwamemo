@@ -691,11 +691,17 @@
       .shore-item .si-meta{margin-top:4px; font-size:11px; color:rgba(34,52,60,.6); display:flex; gap:6px; align-items:center; flex-wrap:wrap;}
       .shore-empty{font-size:13px; color:var(--ink-soft); text-align:center; padding:24px 0; line-height:1.8;}
       .drawer-foot{border-top:1px solid var(--panel-line); padding-top:12px; display:flex; gap:8px; flex-wrap:wrap;}
+      /* the export / import actions sit on the same whitish wash as
+         the list rows: accent-blue text straight on the translucent
+         drawer was unreadable */
       .drawer-foot button, .drawer-foot label{
-        border:0; background:transparent; color:var(--accent); font-weight:600;
-        padding:6px 8px; font-size:13px; min-height:36px;
+        border:1px solid var(--panel-line); border-radius:999px;
+        background:rgba(255,255,255,.82); color:#22343c; font-weight:600;
+        padding:6px 14px; font-size:13px; min-height:36px;
         display:inline-flex; align-items:center; cursor:pointer;
       }
+      html[data-theme="evening"] .drawer-foot button, html[data-theme="evening"] .drawer-foot label,
+      html[data-theme="night"] .drawer-foot button, html[data-theme="night"] .drawer-foot label{background:rgba(255,255,255,.88);}
       /* settings row under the shore list: the animation on/off switch.
          The app setting wins over the device's reduce-motion setting. */
       .drawer-settings{
@@ -715,6 +721,13 @@
          下部の「設定」ボタンに折りたたんで収納する。開閉の見た目は
          操作説明のトグルと共通 */
       .drawer-config{border-top:1px solid var(--panel-line); margin-top:12px; padding-top:10px;}
+      /* the opened settings sit on the same whitish wash as the list
+         rows and the help text, so their labels and notes stay readable */
+      .settings-body{
+        margin-top:8px; border:1px solid var(--panel-line); border-radius:12px;
+        background:rgba(255,255,255,.82); padding:2px 12px 12px;
+      }
+      html[data-theme="evening"] .settings-body, html[data-theme="night"] .settings-body{background:rgba(255,255,255,.88);}
       .settings-body .drawer-settings:first-child{border-top:0; margin-top:2px; padding-top:6px;}
       /* 操作説明: the operation hints that used to sit at the bottom
          left of the water now live here, folded behind a button at the
@@ -722,11 +735,13 @@
          wash as the list rows so it stays readable in every theme */
       .drawer-help{border-top:1px solid var(--panel-line); margin-top:12px; padding-top:10px;}
       .help-toggle{
-        border:0; background:transparent; color:var(--accent); font-weight:700;
-        padding:6px 8px; font-size:13.5px; min-height:36px; width:100%;
+        border:1px solid var(--panel-line); border-radius:10px;
+        background:rgba(255,255,255,.82); color:#22343c; font-weight:700;
+        padding:6px 12px; font-size:13.5px; min-height:36px; width:100%;
         display:flex; align-items:center; justify-content:space-between; gap:8px; cursor:pointer;
       }
-      .help-toggle svg{width:13px; height:13px; flex:none; transition:transform .25s ease;}
+      html[data-theme="evening"] .help-toggle, html[data-theme="night"] .help-toggle{background:rgba(255,255,255,.88);}
+      .help-toggle svg{width:13px; height:13px; flex:none; color:var(--accent); transition:transform .25s ease;}
       .help-toggle[aria-expanded="true"] svg{transform:rotate(180deg);}
       .help-body{
         margin-top:8px; border:1px solid var(--panel-line); border-radius:12px;
