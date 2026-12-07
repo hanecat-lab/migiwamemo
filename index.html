@@ -1602,10 +1602,10 @@ moonGlints.push({ v: Math.pow(moonRand(), 0.75), u: moonRand() * 2 - 1, rx: 7 + 
    pinned by hand from the 季節 control under 汀リスト, so spring,
    summer and autumn can be checked on a winter's day too.
    spring: cherry petals dance down, land, and drift a while.
-   summer: fireworks burst and shimmer as reflections ON the
-           water — every spark is offset by the live wave field,
-           stretched vertically and lit additively, and each burst
-           strikes a soft ripple so the reflection breaks up.
+   summer: fireworks lie on the water as still rings of light —
+           glints seated on concentric circles that do not move
+           until a real wave (a tap ripple, a stir) travels
+           through them and sways them, as the moon's road sways.
    autumn: maple leaves ride the surface, bobbing and tilting
            with the actual waves under them.
    winter: the pond as it has always been (moon, rain, ripples). */
@@ -1620,9 +1620,7 @@ return "winter";
 function effectiveSeason(){
 return state.seasonMode === "auto" ? seasonForDate(new Date()) : state.seasonMode;
 }
-var petals = [], maples = [], fwSparks = [], fwGlows = [], fwTimer = 1.2, seasonLastMs = 0;
-var PETAL_COLORS = ["#f9c9d6", "#f6aec2", "#fbdce6", "#f29eb8"];
-var MAPLE_COLORS = ["#d96c33", "#c1442e", "#e09a3a", "#b8502a", "#e2793f"];
+var petals = [], maples = [], fwBursts = [], fwTimer = 1.2, seasonLastMs = 0;
 var FW_COLORS = [[255,190,90], [255,110,120], [120,220,200], [150,190,255], [255,230,160], [255,150,80]];
 function spawnPetal(atTop){
 return {
@@ -1630,7 +1628,7 @@ x: Math.random() * W, y: atTop ? -16 - Math.random() * 30 : Math.random() * H,
 s: 6.5 + Math.random() * 5.5, rot: Math.random() * Math.PI * 2,
 vr: (Math.random() - 0.5) * 1.6, ph: Math.random() * Math.PI * 2,
 fall: 13 + Math.random() * 13, sway: 14 + Math.random() * 20,
-col: PETAL_COLORS[Math.floor(Math.random() * PETAL_COLORS.length)],
+vi: Math.floor(Math.random() * PETAL_SPRITES.length),
 mode: "air", floatT: 0, drift: 5 + Math.random() * 7, alpha: 0.65 + Math.random() * 0.3
 };
 }
@@ -1640,53 +1638,171 @@ x: Math.random() * W, y: atTop ? -20 - Math.random() * 30 : Math.random() * H,
 s: 9 + Math.random() * 7, rot: Math.random() * Math.PI * 2,
 vr: (Math.random() - 0.5) * 0.5, ph: Math.random() * Math.PI * 2,
 fall: 10 + Math.random() * 9, sway: 10 + Math.random() * 14,
-col: MAPLE_COLORS[Math.floor(Math.random() * MAPLE_COLORS.length)],
+vi: Math.floor(Math.random() * MAPLE_SPRITES.length),
 mode: "air", floatT: 0, drift: 4 + Math.random() * 6, alpha: 0.8 + Math.random() * 0.2
 };
 }
 function resetSeasonParticles(){
-petals = []; maples = []; fwSparks = []; fwGlows = []; fwTimer = 0.9;
+petals = []; maples = []; fwBursts = []; fwTimer = 0.9;
 var season = effectiveSeason();
 if(season === "spring"){ var np = reduceMotion ? 12 : 26; for(var i = 0; i < np; i++) petals.push(spawnPetal(false)); }
 if(season === "autumn"){ var nm = reduceMotion ? 9 : 18; for(var j = 0; j < nm; j++){ var lf = spawnMaple(false); if(j % 3 !== 0){ lf.mode = "float"; lf.floatT = Math.random() * 14; } maples.push(lf); } }
 }
+/* a firework is a ring of light lying on the water: glints seated
+   on three concentric circles around a soft heart of glow. The
+   burst itself makes NO ripple and nothing in it drifts or
+   twinkles — it hangs perfectly still until a real wave travels
+   through it (see the summer branch of drawSeasonal). */
 function launchFirework(){
-var cx = W * (0.2 + Math.random() * 0.6), cy = H * (0.16 + Math.random() * 0.3);
+if(fwBursts.length >= 2) return;
+var cx = W * (0.18 + Math.random() * 0.64), cy = H * (0.18 + Math.random() * 0.36);
 var col = FW_COLORS[Math.floor(Math.random() * FW_COLORS.length)];
-var n = reduceMotion ? 26 : 48;
+var glints = [];
+var rings = [[0.45, 9], [0.72, 14], [1.0, 20]];
+for(var ri = 0; ri < rings.length; ri++){
+var rf = rings[ri][0], n = rings[ri][1];
 for(var i = 0; i < n; i++){
-var ang = Math.random() * Math.PI * 2;
-var sp = 34 + Math.pow(Math.random(), 0.6) * 175;
-fwSparks.push({ x: cx, y: cy, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp * 0.82, life: 0, ttl: 1.3 + Math.random() * 1.2, col: col, sz: 1.4 + Math.random() * 1.8 });
+glints.push({
+a: (i / n) * Math.PI * 2 + ri * 0.35 + (Math.random() - 0.5) * 0.14,
+rf: rf + (Math.random() - 0.5) * 0.05,
+sz: 1.5 + Math.random() * 1.9 + rf * 0.8,
+ox: 0, oy: 0
+});
 }
-fwGlows.push({ x: cx, y: cy, life: 0, ttl: 1.5, col: col, r: 60 + Math.random() * 50 });
-/* the burst strikes the surface: its reflection shimmers on real ripples */
-dropAt(cx, cy, 52, 95);
-if(Math.random() < 0.3) dropAt(cx + (Math.random() - 0.5) * 60, cy + (Math.random() - 0.5) * 40, 30, 55);
 }
-function drawPetalShape(s, col, alpha){
-ctx.beginPath();
-ctx.moveTo(0, -s);
-ctx.bezierCurveTo(s * 0.85, -s * 0.55, s * 0.8, s * 0.45, 0, s);
-ctx.bezierCurveTo(-s * 0.8, s * 0.45, -s * 0.85, -s * 0.55, 0, -s);
-ctx.fillStyle = col; ctx.globalAlpha = alpha; ctx.fill();
-/* the little notch at a sakura petal's tip, suggested with a
-   fine V line rather than a cut-out (a cut-out would erase the
-   water painted underneath on this same canvas) */
-ctx.beginPath();
-ctx.moveTo(-s * 0.17, -s * 0.94); ctx.lineTo(0, -s * 0.60); ctx.lineTo(s * 0.17, -s * 0.94);
-ctx.strokeStyle = "rgba(190,90,120,.55)"; ctx.lineWidth = Math.max(0.7, s * 0.09); ctx.stroke();
-ctx.globalAlpha = 1;
+fwBursts.push({ x: cx, y: cy, col: col, R: 52 + Math.random() * 34, life: 0, ttl: 3.6 + Math.random() * 0.9, glints: glints });
 }
 var MAPLE_PTS = [[0,-11],[2,-5],[7,-8],[5.5,-3],[11,-3],[7,1],[10,5],[4.5,4],[6,9],[1.5,6],[0.8,11],[-0.8,11],[-1.5,6],[-6,9],[-4.5,4],[-10,5],[-7,1],[-11,-3],[-5.5,-3],[-7,-8],[-2,-5]];
-function drawMapleShape(s, col, alpha){
-var k = s / 11;
-ctx.beginPath();
-for(var i = 0; i < MAPLE_PTS.length; i++){ var p = MAPLE_PTS[i]; if(i === 0) ctx.moveTo(p[0] * k, p[1] * k); else ctx.lineTo(p[0] * k, p[1] * k); }
-ctx.closePath();
-ctx.fillStyle = col; ctx.globalAlpha = alpha; ctx.fill();
-ctx.globalAlpha = alpha * 0.5;
-ctx.beginPath(); ctx.moveTo(0, -s * 0.7); ctx.lineTo(0, s * 0.95); ctx.strokeStyle = "rgba(90,30,10,.6)"; ctx.lineWidth = Math.max(0.7, s * 0.07); ctx.stroke();
+/* ---- petal & leaf textures, painted once into sprites ----
+   The petals and leaves used to be flat vector shapes — one flat
+   fill and a stroked vein — which read as cartoon drawings. They
+   are now painted once into offscreen sprites with what a real
+   petal / leaf has: a base-to-tip colour gradient, veins fanning
+   from the base, soft mottling, a shaded rim so the edge has
+   thickness, and a pale sheen where the surface catches light.
+   A few variants (colour, slight shape jitter) are pre-rendered
+   and the drifters simply drawImage them, turning as they fall. */
+function makeSprite(size, painter){
+var c = document.createElement("canvas");
+c.width = size; c.height = size;
+painter(c.getContext("2d"));
+return c;
+}
+function petalSprite(pal, hw, notchY){
+return makeSprite(132, function(g){
+var cx = 66, tipY = 14, baseY = 112;
+function path(){
+g.beginPath();
+g.moveTo(cx, notchY);
+g.bezierCurveTo(cx + 11, tipY, cx + hw * 0.72, tipY + 1, cx + hw * 0.92, tipY + 17);
+g.bezierCurveTo(cx + hw * 1.04, tipY + 42, cx + hw * 0.80, baseY - 24, cx + hw * 0.30, baseY - 4);
+g.bezierCurveTo(cx + hw * 0.13, baseY + 1.5, cx - hw * 0.13, baseY + 1.5, cx - hw * 0.30, baseY - 4);
+g.bezierCurveTo(cx - hw * 0.80, baseY - 24, cx - hw * 1.04, tipY + 42, cx - hw * 0.92, tipY + 17);
+g.bezierCurveTo(cx - hw * 0.72, tipY + 1, cx - 11, tipY, cx, notchY);
+g.closePath();
+}
+path();
+var lg = g.createLinearGradient(0, tipY, 0, baseY);
+lg.addColorStop(0, pal.tip); lg.addColorStop(0.45, pal.mid); lg.addColorStop(1, pal.base);
+g.fillStyle = lg; g.fill();
+g.save(); path(); g.clip();
+/* soft body light, strongest toward the middle of the petal */
+var rg = g.createRadialGradient(cx, 58, 4, cx, 58, 62);
+rg.addColorStop(0, "rgba(255,255,255,.34)"); rg.addColorStop(0.6, "rgba(255,255,255,.08)"); rg.addColorStop(1, "rgba(255,255,255,0)");
+g.fillStyle = rg; g.fillRect(0, 0, 132, 132);
+/* blush pooled around the notched tip */
+var bl = g.createRadialGradient(cx, tipY + 4, 2, cx, tipY + 4, 54);
+bl.addColorStop(0, "rgba(" + pal.blush + ",.28)"); bl.addColorStop(1, "rgba(" + pal.blush + ",0)");
+g.fillStyle = bl; g.fillRect(0, 0, 132, 84);
+/* veins fanning out from the base */
+g.lineCap = "round";
+var veins = [[-0.78, 44], [-0.52, 34], [-0.26, 29], [0, 26], [0.26, 29], [0.52, 34], [0.78, 44]];
+for(var vi2 = 0; vi2 < veins.length; vi2++){
+var vx = cx + veins[vi2][0] * hw, vy = veins[vi2][1];
+g.beginPath(); g.moveTo(cx, baseY - 4);
+g.quadraticCurveTo(cx + veins[vi2][0] * hw * 0.4, (baseY + vy) / 2, vx, vy);
+g.strokeStyle = pal.vein; g.lineWidth = vi2 === 3 ? 1.5 : 1.0; g.stroke();
+}
+/* a sheen where the petal curls and catches the light */
+g.save(); g.translate(cx - 13, 54); g.rotate(-0.35);
+var sh = g.createRadialGradient(0, 0, 1, 0, 0, 26);
+sh.addColorStop(0, "rgba(255,255,255,.30)"); sh.addColorStop(1, "rgba(255,255,255,0)");
+g.fillStyle = sh; g.beginPath(); g.ellipse(0, 0, 12, 26, 0, 0, Math.PI * 2); g.fill(); g.restore();
+g.restore();
+/* the rim: a deeper pink edge, so the petal reads as having thickness */
+path(); g.strokeStyle = pal.rim; g.lineWidth = 2.4; g.stroke();
+});
+}
+var PETAL_SPRITES = [
+petalSprite({ base: "#fff6f4", mid: "#fbd6df", tip: "#f6aec2", rim: "rgba(226,116,152,.55)", vein: "rgba(205,100,138,.34)", blush: "240,130,165" }, 37, 34),
+petalSprite({ base: "#fffafa", mid: "#fce7ec", tip: "#f8c8d6", rim: "rgba(233,150,175,.50)", vein: "rgba(214,128,155,.30)", blush: "244,158,183" }, 34, 30),
+petalSprite({ base: "#fdf0f1", mid: "#f7bccb", tip: "#f08bab", rim: "rgba(216,84,128,.55)", vein: "rgba(192,80,120,.36)", blush: "232,100,145" }, 39, 38),
+petalSprite({ base: "#ffffff", mid: "#fae6ea", tip: "#f3bfcd", rim: "rgba(228,148,170,.50)", vein: "rgba(208,120,148,.28)", blush: "240,150,175" }, 35, 32)
+];
+function mapleSprite(pal){
+return makeSprite(150, function(g){
+var cx = 75, cy = 70, k = 5.4;
+function pt(p){ return [cx + p[0] * k, cy + p[1] * k]; }
+function path(){
+g.beginPath();
+for(var i = 0; i < MAPLE_PTS.length; i++){ var q = pt(MAPLE_PTS[i]); if(i === 0) g.moveTo(q[0], q[1]); else g.lineTo(q[0], q[1]); }
+g.closePath();
+}
+/* the stem, painted first so the blade overlaps its root */
+g.beginPath(); g.moveTo(cx, cy + 10 * k); g.lineTo(cx, cy + 14.4 * k);
+g.strokeStyle = pal.stem; g.lineWidth = 3.4; g.lineCap = "round"; g.stroke();
+path();
+var rg = g.createRadialGradient(cx, cy - 4, 4, cx, cy, 76);
+rg.addColorStop(0, pal.core); rg.addColorStop(0.55, pal.mid); rg.addColorStop(1, pal.edge);
+g.fillStyle = rg; g.fill();
+g.save(); path(); g.clip();
+/* directional light lying across the blade */
+var lg = g.createLinearGradient(10, 0, 140, 130);
+lg.addColorStop(0, "rgba(255,235,200,.20)"); lg.addColorStop(0.5, "rgba(255,255,255,0)"); lg.addColorStop(1, "rgba(60,10,0,.16)");
+g.fillStyle = lg; g.fillRect(0, 0, 150, 150);
+/* mottling: soft patches of amber and of deep red under the skin */
+var blotches = [[-20,-18,17,1],[24,-26,13,1],[-30,16,15,0],[28,22,16,0],[0,26,12,1],[-8,-34,11,0],[34,-2,12,1],[-36,-6,10,1]];
+for(var bi = 0; bi < blotches.length; bi++){
+var b = blotches[bi];
+var bc = b[3] ? pal.blotchLight : pal.blotchDark;
+var bg2 = g.createRadialGradient(cx + b[0], cy + b[1], 1, cx + b[0], cy + b[1], b[2]);
+bg2.addColorStop(0, "rgba(" + bc + ",.20)"); bg2.addColorStop(1, "rgba(" + bc + ",0)");
+g.fillStyle = bg2; g.fillRect(cx + b[0] - b[2], cy + b[1] - b[2], b[2] * 2, b[2] * 2);
+}
+/* veins radiating from the petiole to every lobe tip: a dark
+   vein with a hair of light along one side */
+var tips = [[0,-11],[7,-8],[11,-3],[10,5],[6,9],[-6,9],[-10,5],[-11,-3],[-7,-8]];
+var bx = cx, by = cy + 9.5 * k;
+g.lineCap = "round";
+for(var ti = 0; ti < tips.length; ti++){
+var tp = pt(tips[ti]);
+var ex = bx + (tp[0] - bx) * 0.92, ey = by + (tp[1] - by) * 0.92;
+g.beginPath(); g.moveTo(bx, by); g.lineTo(ex, ey);
+g.strokeStyle = pal.veinDark; g.lineWidth = ti === 0 ? 2.6 : 2.0; g.stroke();
+g.beginPath(); g.moveTo(bx - 0.8, by - 0.8); g.lineTo(ex - 0.8, ey - 0.8);
+g.strokeStyle = pal.veinLight; g.lineWidth = 0.9; g.stroke();
+}
+g.restore();
+/* a darker rim where the blade's edge curls away from the light */
+path(); g.strokeStyle = pal.rim; g.lineWidth = 2.0; g.stroke();
+});
+}
+var MAPLE_SPRITES = [
+mapleSprite({ core: "#e8792e", mid: "#cd4420", edge: "#8e2318", rim: "rgba(110,26,12,.50)", veinDark: "rgba(96,22,8,.48)", veinLight: "rgba(255,178,105,.35)", blotchLight: "246,178,74", blotchDark: "110,24,10", stem: "#7a3a16" }),
+mapleSprite({ core: "#efa63e", mid: "#d97a26", edge: "#a34d16", rim: "rgba(122,58,14,.50)", veinDark: "rgba(110,52,12,.45)", veinLight: "rgba(255,214,130,.40)", blotchLight: "250,205,92", blotchDark: "140,66,16", stem: "#86501c" }),
+mapleSprite({ core: "#d95f2b", mid: "#b73320", edge: "#701a12", rim: "rgba(84,18,10,.55)", veinDark: "rgba(70,14,6,.50)", veinLight: "rgba(255,160,95,.32)", blotchLight: "238,140,52", blotchDark: "80,16,8", stem: "#6e2f12" }),
+mapleSprite({ core: "#e2703a", mid: "#c94f24", edge: "#93301a", rim: "rgba(110,32,14,.50)", veinDark: "rgba(96,26,10,.46)", veinLight: "rgba(255,186,110,.36)", blotchLight: "247,190,80", blotchDark: "120,34,12", stem: "#7c3c18" })
+];
+function drawPetalSprite(p, alpha){
+var d = p.s * 2.6;
+ctx.globalAlpha = alpha;
+ctx.drawImage(PETAL_SPRITES[p.vi], -d / 2, -d / 2, d, d);
+ctx.globalAlpha = 1;
+}
+function drawMapleSprite(p, alpha){
+var d = p.s * 2.7;
+ctx.globalAlpha = alpha;
+ctx.drawImage(MAPLE_SPRITES[p.vi], -d / 2, -d / 2, d, d);
 ctx.globalAlpha = 1;
 }
 function updateDrifters(list, t, dt, isPetal){
@@ -1707,11 +1823,25 @@ if(p.x > W + 30 || p.floatT > 26){ var np2 = isPetal ? spawnPetal(true) : spawnM
 var bob = p.mode === "float" ? sampleHSmooth(p.x, p.y) * 0.05 : 0;
 var tilt = p.mode === "float" ? Math.max(-0.5, Math.min(0.5, sampleTilt(p.x, p.y) * 0.006)) : 0;
 var fade = p.mode === "float" ? Math.min(1, Math.max(0, (26 - p.floatT) / 5)) : 1;
+if(p.mode === "float"){
+/* a soft contact shadow where the petal / leaf rests on the
+   surface, so it sits IN the water instead of hovering over it */
+ctx.save();
+ctx.translate(p.x + 2, p.y + bob + 3);
+ctx.scale(1, 0.42);
+var shR = isPetal ? p.s * 1.2 : p.s * 1.35;
+var shg = ctx.createRadialGradient(0, 0, 1, 0, 0, shR);
+shg.addColorStop(0, "rgba(9,42,64," + (0.13 * fade).toFixed(3) + ")");
+shg.addColorStop(1, "rgba(9,42,64,0)");
+ctx.fillStyle = shg;
+ctx.beginPath(); ctx.arc(0, 0, shR, 0, Math.PI * 2); ctx.fill();
+ctx.restore();
+}
 ctx.save();
 ctx.translate(p.x, p.y + bob);
 ctx.rotate(p.rot + tilt);
 if(p.mode === "air") ctx.scale(1, 0.55 + 0.45 * Math.abs(Math.sin(t * 1.7 + p.ph)));
-if(isPetal) drawPetalShape(p.s, p.col, p.alpha * fade); else drawMapleShape(p.s, p.col, p.alpha * fade);
+if(isPetal) drawPetalSprite(p, p.alpha * fade); else drawMapleSprite(p, p.alpha * fade);
 ctx.restore();
 }
 }
@@ -1724,46 +1854,83 @@ var t = (now - startTime) / 1000;
 if(season === "spring"){ if(!petals.length) resetSeasonParticles(); updateDrifters(petals, t, dt, true); return; }
 if(season === "autumn"){ if(!maples.length) resetSeasonParticles(); updateDrifters(maples, t, dt, false); return; }
 if(season === "summer"){
-/* fireworks, seen as reflections on the water: additive light,
-   each spark pushed sideways by the wave under it and stretched
-   along the vertical, the way light smears on a rippled surface.
-   Stronger after dark, still visible by day as coloured shimmer. */
+/* fireworks as rings of light lying ON the water. A burst is
+   drawn perfectly still — a soft glow disc at the centre, two
+   faint continuous rings, and glints seated on three concentric
+   circles. Nothing in the burst moves on its own: no drift, no
+   twinkle, and the burst makes no ripple of its own. Every
+   glint and ring point reads the live height field where it
+   sits, and only a real wave travelling through — a tap ripple,
+   a stir — pushes it sideways (low-passed, so it trails the
+   wave like the moon-road ellipses), stretches it along its
+   tangent and makes it flare. On calm water the ring hangs
+   motionless; when your ripple reaches it, the light sways. */
 var nightBoost = (state.theme === "night" || state.theme === "evening") ? 1 : 0.62;
 fwTimer -= dt;
 if(fwTimer <= 0){ launchFirework(); fwTimer = (reduceMotion ? 6.5 : 3.8) + Math.random() * 2.8; }
 ctx.save();
 ctx.globalCompositeOperation = "lighter";
-for(var gi = fwGlows.length - 1; gi >= 0; gi--){
-var gl = fwGlows[gi]; gl.life += dt;
-var ga = Math.max(0, 1 - gl.life / gl.ttl);
-if(ga <= 0){ fwGlows.splice(gi, 1); continue; }
-var gx2 = gl.x + sampleHSmooth(gl.x, gl.y) * 0.05, gy2 = gl.y + gl.r * 0.35;
-var rg2 = ctx.createRadialGradient(gx2, gy2, 2, gx2, gy2, gl.r * (1 + gl.life * 0.5));
-rg2.addColorStop(0, "rgba(" + gl.col[0] + "," + gl.col[1] + "," + gl.col[2] + "," + (0.20 * ga * nightBoost).toFixed(3) + ")");
-rg2.addColorStop(1, "rgba(" + gl.col[0] + "," + gl.col[1] + "," + gl.col[2] + ",0)");
-ctx.fillStyle = rg2;
-ctx.fillRect(gx2 - gl.r * 1.6, gy2 - gl.r * 1.6, gl.r * 3.2, gl.r * 3.2);
+for(var bi2 = fwBursts.length - 1; bi2 >= 0; bi2--){
+var fb = fwBursts[bi2]; fb.life += dt;
+if(fb.life >= fb.ttl){ fwBursts.splice(bi2, 1); continue; }
+var lt2 = fb.life / fb.ttl;
+var env = Math.min(1, fb.life / 0.22) * (lt2 > 0.55 ? Math.max(0, 1 - (lt2 - 0.55) / 0.45) : 1) * nightBoost;
+var grow = 0.55 + 0.45 * (1 - Math.pow(1 - Math.min(1, fb.life / 0.85), 3));
+var fR = fb.R * grow;
+var fcol = fb.col[0] + "," + fb.col[1] + "," + fb.col[2];
+/* the still heart of light at the centre */
+var cg = ctx.createRadialGradient(fb.x, fb.y, 1, fb.x, fb.y, fR * 1.02);
+cg.addColorStop(0, "rgba(" + fcol + "," + (0.13 * env).toFixed(3) + ")");
+cg.addColorStop(0.65, "rgba(" + fcol + "," + (0.055 * env).toFixed(3) + ")");
+cg.addColorStop(1, "rgba(" + fcol + ",0)");
+ctx.fillStyle = cg;
+ctx.beginPath(); ctx.arc(fb.x, fb.y, fR * 1.02, 0, Math.PI * 2); ctx.fill();
+/* two continuous rings: each point's radius is breathed on by
+   whatever wave is passing under it — a perfect circle while
+   the water is calm */
+var ringFs = [0.7, 1.0];
+for(var rfi = 0; rfi < ringFs.length; rfi++){
+var rr0 = fR * ringFs[rfi];
+ctx.beginPath();
+for(var pi2 = 0; pi2 <= 72; pi2++){
+var pa = (pi2 / 72) * Math.PI * 2;
+var px2 = fb.x + Math.cos(pa) * rr0, py2 = fb.y + Math.sin(pa) * rr0;
+var prr = rr0 + sampleHSmooth(px2, py2) * 0.045;
+var qx = fb.x + Math.cos(pa) * prr, qy = fb.y + Math.sin(pa) * prr;
+if(pi2 === 0) ctx.moveTo(qx, qy); else ctx.lineTo(qx, qy);
 }
-for(var si2 = fwSparks.length - 1; si2 >= 0; si2--){
-var sp = fwSparks[si2]; sp.life += dt;
-if(sp.life >= sp.ttl){ fwSparks.splice(si2, 1); continue; }
-sp.x += sp.vx * dt; sp.y += sp.vy * dt;
-sp.vx *= (1 - 0.55 * dt); sp.vy = sp.vy * (1 - 0.55 * dt) + 26 * dt;
-/* reflection geometry: mirrored smear below the burst point,
-   displaced by the live wave height so ripples break it up */
-var wob = sampleHSmooth(sp.x, sp.y) * 0.085;
-var rx = sp.x + wob, ry = sp.y + Math.abs(sp.vy) * 0.012 + sampleHSmooth(sp.x, sp.y + 14) * 0.04;
-var lf = 1 - sp.life / sp.ttl;
-var tw = 0.75 + 0.25 * Math.sin(t * 22 + si2 * 1.7);
-var a = lf * 0.75 * nightBoost * tw;
+ctx.strokeStyle = "rgba(" + fcol + "," + ((rfi === 1 ? 0.13 : 0.09) * env).toFixed(3) + ")";
+ctx.lineWidth = 2;
+ctx.stroke();
+}
+/* the glints seated on the circles: still on calm water,
+   swaying, stretching and flaring only while a wave is
+   actually passing under them */
+for(var gi3 = 0; gi3 < fb.glints.length; gi3++){
+var gl3 = fb.glints[gi3];
+var bx3 = fb.x + Math.cos(gl3.a) * fR * gl3.rf, by3 = fb.y + Math.sin(gl3.a) * fR * gl3.rf;
+var hh3 = sampleHSmooth(bx3, by3);
+var gg3 = sampleGrad(bx3, by3);
+var wv3 = Math.min(1, Math.abs(hh3) * 0.012 + (Math.abs(gg3[0]) + Math.abs(gg3[1])) * 0.010);
+var tx3 = Math.max(-16, Math.min(16, -gg3[0] * 0.22));
+var ty3 = Math.max(-9, Math.min(9, -gg3[1] * 0.14)) + Math.max(-6, Math.min(6, hh3 * 0.028));
+if(reduceMotion){ gl3.ox = tx3; gl3.oy = ty3; }
+else { gl3.ox += (tx3 - gl3.ox) * 0.085; gl3.oy += (ty3 - gl3.oy) * 0.085; }
+var gx3 = bx3 + gl3.ox, gy3 = by3 + gl3.oy;
+var ga3 = env * (0.36 + 0.58 * wv3);
+if(ga3 <= 0.015) continue;
+var stretch3 = 1 + wv3 * 1.15 + Math.min(0.3, Math.abs(gl3.ox) * 0.016);
+var erx = gl3.sz * 2.3 * stretch3, ery = Math.max(0.9, erx * 0.24 * (1 - wv3 * 0.2));
+var eang = gl3.a + Math.PI / 2 + Math.max(-0.2, Math.min(0.2, gl3.ox * 0.011 + gg3[0] * 0.0016));
 ctx.beginPath();
-ctx.ellipse(rx, ry, sp.sz * 0.8, sp.sz * (2.1 + Math.abs(sp.vy) * 0.012), 0, 0, Math.PI * 2);
-ctx.fillStyle = "rgba(" + sp.col[0] + "," + sp.col[1] + "," + sp.col[2] + "," + a.toFixed(3) + ")";
+ctx.ellipse(gx3, gy3, erx, ery, eang, 0, Math.PI * 2);
+ctx.fillStyle = "rgba(" + fcol + "," + (ga3 * 0.42).toFixed(3) + ")";
 ctx.fill();
 ctx.beginPath();
-ctx.ellipse(rx, ry, sp.sz * 0.34, sp.sz * 0.9, 0, 0, Math.PI * 2);
-ctx.fillStyle = "rgba(255,252,240," + (a * 0.8).toFixed(3) + ")";
+ctx.ellipse(gx3, gy3, erx * 0.45, ery * 0.55, eang, 0, Math.PI * 2);
+ctx.fillStyle = "rgba(255,252,240," + Math.min(0.92, ga3).toFixed(3) + ")";
 ctx.fill();
+}
 }
 ctx.restore();
 }
