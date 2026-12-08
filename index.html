@@ -1600,6 +1600,7 @@
           <p>鑑賞中は、5秒さわらないでいると上のボタン類（統合ピルと「記入」も含みます）がゆっくり薄くなって消え、景色だけになります。画面を押せばボタンは戻り、また5秒で消えます。ボタンが消えている間も、右上の小さな印（焚き火なら炎、雨なら雫）が鑑賞中の合図として薄く残り、押せばボタンを呼び戻せます。統合ピルのシートや調整パネルを開いている間はボタンは消えません。鑑賞を終えるときは、ボタンを呼び戻してから「鑑賞」ピルを押します</p>
           <p>「今日の一枚」の知らせは、1日に1回だけ（その日最初に開いたとき）、画面の下のほうに小さく出て、数秒でひとりでに消えます。その間、今日の一枚のカード自体も軽く光ります。知らせがカードの操作を妨げることはありません</p>
           <p>焚き火の鑑賞は統合ピルの「時間」に連動します：夜は星空の場面、夕は夕焼けに炎が映える色調、朝は明け方の淡い光の中で炎の明かりが弱く柔らかく、昼は明るい砂浜で炎の光だまりがほぼ消え、煙がゆらぎます。鑑賞中でも時間を切り替えると、その場で場面が変わります</p>
+          <p>焚き火の鑑賞中は、焚き火そのものを押すと薪をくべられます。くべると薪が1本増えて炎が勢いづき、火の粉とパチパチがはじけます。くべた薪はだんだん炭になって縮み、やがて元の焚き火に戻ります。立て続けにくべすぎると煙が増えて少し燻ります。昇った火の粉の一部は手前の水面へ落ち、小さな音と白い蒸気とごく小さな波紋を残して消えます</p>
           <p>日記を書く画面では、隅の「背景」で水面と焚き火を切り替えられます。焚き火では星空と焚き火のある夜の場面がシートの後ろに流れ、シートが炎の色にほんのり染まります。水音がオンならパチパチ音も重なります。選んだ背景はこの端末に保存されます</p>
         </div>
       </div>
@@ -3517,6 +3518,24 @@ var fireEng = {
 };
 var fireGeo = { x: 0, y: 0, s: 1, horizonY: 0 };
 var fireLastDt = 0.016;
+/* ---- feeding the fire (薪をくべる) + falling sparks: session-only
+   state, nothing here is saved. fedLogs holds the logs the viewer
+   has thrown on: each one chars, shrinks and is gone within
+   FED_LOG_LIFE, so the pile always settles back to its old self.
+   feedHeat counts recent feeds: past ~2 inside its decay window
+   the fire starts to smother (feedSmokeBoost) — more smoke, a
+   slightly damped flame — until the feeding pauses. feedBoost is
+   the short post-feed flare, spent over ~2.6s. ---- */
+var fedLogs = [];
+var lastFeedMs = 0, lastSizzleMs = 0;
+var feedBoost = 0, feedHeat = 0, feedSmokeBoost = 0;
+var fallSpawnAcc = 0;
+var FED_LOG_LIFE = 46000;
+var FED_LOG_SLOTS = [
+  { dx:-13, dy:-5,  rot: 0.36, len:114, th:11.5, bend:-3, cut: 1, chip:0 },
+  { dx: 15, dy:-7,  rot:-0.31, len:105, th:10.5, bend: 3, cut:-1, chip:1 },
+  { dx:  0, dy:-14, rot: 0.06, len:123, th:12.5, bend:-2, cut: 1, chip:1 }
+];
 function fireRand(a, b){ return a + Math.random() * (b - a); }
 /* ---- particle pools (quarks-style), sizes as in the standalone ---- */
 function fireMakePool(n){
@@ -3529,6 +3548,8 @@ var fireTongueP = fireMakePool(300); /* tongue particles: evening/morning/day on
 var fireEmbersP = fireMakePool(160);
 var fireSmokesP = fireMakePool(70);
 var fireSparksP = fireMakePool(120);
+var fireFallP = fireMakePool(40);   /* sparks that arc out and fall on the water in front (水面に落ちる火の粉) */
+var fireSteamP = fireMakePool(24);  /* the pale steam puffs where a falling spark dies */
 function fireSpawn(pool, init){
   for (var i = 0; i < pool.length; i++){
     if (!pool[i].alive){ var p = pool[i]; p.alive = true; p.life = 0; init(p); return p; }
@@ -3601,6 +3622,114 @@ function onFireSurgeStart(){
     }
   }, 950);
 }
+/* ---- 薪をくべる: a tap on the fire itself (flame + log pile),
+   while the bonfire viewing is up, feeds it one log instead of
+   rippling the water. The hit area is the fire's own bounding
+   box in engine-local units, so it tracks the fire at any
+   screen size. ---- */
+function fireTapHit(x, y){
+  var s = fireGeo.s || 1;
+  var lx = (x - fireGeo.x) / s, ly = (y - fireGeo.y) / s;
+  return Math.abs(lx) <= 96 && ly >= -178 && ly <= 40;
+}
+function feedLog(){
+  var nowMs = performance.now();
+  if (nowMs - lastFeedMs < 1000) return; /* 連打防止のクールダウン */
+  lastFeedMs = nowMs;
+  var rmF = (typeof reduceMotion !== "undefined" && reduceMotion);
+  /* prune burnt-out logs, then take a free slot on the pile —
+     at most FED_LOG_SLOTS.length fed logs ever rest on it */
+  fedLogs = fedLogs.filter(function(L){ return nowMs - L.born < FED_LOG_LIFE; });
+  if (fedLogs.length < FED_LOG_SLOTS.length){
+    var used = {};
+    for (var ui = 0; ui < fedLogs.length; ui++) used[fedLogs[ui].slot] = true;
+    for (var si = 0; si < FED_LOG_SLOTS.length; si++){
+      if (!used[si]){
+        fedLogs.push({ born: nowMs, slot: si, seed: 131 + si * 37 + Math.floor(Math.random() * 7) });
+        break;
+      }
+    }
+  }
+  /* the flare: a short surge of sparks and body (size and count,
+     never brightness — the whiteGuard still rules), plus a
+     crackle burst on the fire's own audio */
+  fireEng.burst = Math.max(fireEng.burst, rmF ? 0.6 : 1.25);
+  feedBoost = rmF ? 0.45 : 1;
+  feedHeat = Math.min(4, feedHeat + 1);
+  if (fireAudioObj && fireAudioOn){
+    fireAudioObj.pop(true);
+    setTimeout(function(){ if (fireAudioObj && fireAudioOn) fireAudioObj.pop(false); }, 90);
+    setTimeout(function(){ if (fireAudioObj && fireAudioOn) fireAudioObj.pop(false); }, 210);
+  }
+}
+/* a falling spark dies on the water: one very small drop into
+   the wave field (a tap writes radius 25 / strength 225 — this
+   is a whisper beside it), a few puffs of pale steam at the
+   spot, and — throttled, and only while the fire sound is on —
+   a short quiet sizzle */
+function landFallSpark(lx, ly){
+  var s = fireGeo.s || 1;
+  var sx = fireGeo.x + lx * s, sy = fireGeo.y + ly * s;
+  dropAt(sx, sy, 10, 30);
+  scheduleDrop(150, sx, sy, 15, 13);
+  var nS = 3 + Math.floor(Math.random() * 3);
+  for (var i = 0; i < nS; i++){
+    fireSpawn(fireSteamP, function(p){
+      p.x = lx + fireRand(-3, 3); p.y = ly + fireRand(-1, 1);
+      p.vx = fireRand(-5, 5); p.vy = -fireRand(7, 15);
+      p.max = fireRand(0.7, 1.25); p.size = fireRand(4.5, 8);
+      p.seed = Math.random() * 1000;
+    });
+  }
+  var nowMs = performance.now();
+  if (fireAudioObj && fireAudioOn && fireAudioObj.sizzle && nowMs - lastSizzleMs > 380){
+    lastSizzleMs = nowMs;
+    fireAudioObj.sizzle();
+  }
+}
+function fireLerpHex(h1, h2, k){
+  var a = parseInt(h1.slice(1), 16), b2 = parseInt(h2.slice(1), 16);
+  var ar = (a >> 16) & 255, ag = (a >> 8) & 255, ab = a & 255;
+  var r = Math.round(ar + (((b2 >> 16) & 255) - ar) * k);
+  var g = Math.round(ag + (((b2 >> 8) & 255) - ag) * k);
+  var bl = Math.round(ab + ((b2 & 255) - ab) * k);
+  return "rgb(" + r + "," + g + "," + bl + ")";
+}
+/* the fed logs, drawn through the very same fireDrawOneLog path
+   as the pile: fresh bark colours that char toward black, a
+   char value that climbs, a body that shrinks and sinks into
+   the ash as it burns down, gone by FED_LOG_LIFE */
+function fireDrawFedLogs(b, fl){
+  if (!fedLogs.length) return;
+  var nowMs = performance.now();
+  var keep = [];
+  for (var i = 0; i < fedLogs.length; i++){
+    var L = fedLogs[i];
+    var age = (nowMs - L.born) / FED_LOG_LIFE;
+    if (age >= 1) continue;
+    keep.push(L);
+    var slot = FED_LOG_SLOTS[L.slot];
+    var shrink = 1 - 0.5 * Math.pow(age, 1.6);
+    var fadeIn = Math.min(1, (nowMs - L.born) / 350);
+    var fadeOut = age > 0.82 ? 1 - (age - 0.82) / 0.18 : 1;
+    var spec = {
+      dx: slot.dx, dy: slot.dy + age * 7 - (1 - fadeIn) * 9,
+      rot: slot.rot, len: slot.len * shrink, th: Math.max(3.5, slot.th * shrink),
+      bend: slot.bend, seed: L.seed, cut: slot.cut, chip: slot.chip,
+      char: 0.22 + 0.78 * age,
+      c0: fireLerpHex("#77522f", "#33241a", age),
+      c1: fireLerpHex("#573a1e", "#201004", age),
+      c2: fireLerpHex("#2e1d0d", "#0f0601", age),
+      peel: fireLerpHex("#96754a", "#41301d", age),
+      face: fireLerpHex("#bb975f", "#54402a", age)
+    };
+    ctx.save();
+    ctx.globalAlpha = ctx.globalAlpha * fadeIn * fadeOut;
+    fireDrawOneLog(b, spec, fl);
+    ctx.restore();
+  }
+  fedLogs = keep;
+}
 var fireSpawnAcc = { flame:0, tongue:0, ember:0, smoke:0 };
 /* ---- tongue geometry, shared by BOTH tongue mechanisms ----
    The three layers (outer deep red → mid red-orange → inner
@@ -3635,7 +3764,7 @@ function fireEmit(dt, t){
   /* flames — サージ中は本数を少しだけ増やし、主に高さと大きさで大きく見せる
      (本数と不透明度を上げると加算で白へ飛ぶため) */
   var breathE = 1 + fireBreath(t) * 0.14;
-  fireSpawnAcc.flame += dt * 148 * Ibase * (1 + fireEng.surge * 0.45);
+  fireSpawnAcc.flame += dt * 148 * Ibase * (1 + fireEng.surge * 0.45) * (1 + feedBoost * 0.40) * (1 - feedSmokeBoost * 0.30);
   while (fireSpawnAcc.flame >= 1){
     fireSpawnAcc.flame -= 1;
     fireSpawn(fireFlames, function(p){
@@ -3645,7 +3774,7 @@ function fireEmit(dt, t){
       p.vx = fireRand(-9, 9) + fireEng.wind * 14;
       p.vy = -fireRand(78, 168) * (0.65 + I*0.45) * breathE;
       p.max = fireRand(0.6, 1.15) * (1 + fireEng.surge * 0.25);
-      p.size = fireRand(17, 36) * (0.7 + Ibase*0.35) * fireEffFlameScale();
+      p.size = fireRand(17, 36) * (0.7 + Ibase*0.35) * fireEffFlameScale() * (1 + feedBoost * 0.12);
       p.seed = Math.random()*1000;
     });
   }
@@ -3715,8 +3844,9 @@ function fireEmit(dt, t){
       p.seed = Math.random()*1000;
     });
   }
-  /* smoke */
-  fireSpawnAcc.smoke += dt * 7 * (0.6 + I*0.5);
+  /* smoke — an overfed fire smothers: the rate climbs steeply
+     while feedSmokeBoost lasts */
+  fireSpawnAcc.smoke += dt * 7 * (0.6 + I*0.5) * (1 + feedSmokeBoost * 2.4);
   while (fireSpawnAcc.smoke >= 1){
     fireSpawnAcc.smoke -= 1;
     fireSpawn(fireSmokesP, function(p){
@@ -3742,6 +3872,34 @@ function fireEmit(dt, t){
         p.max = fireRand(0.5, 1.3);
         p.size = fireRand(1, 2.2);
         p.seed = Math.random()*1000;
+      });
+    }
+  }
+  /* falling sparks (水面に落ちる火の粉) — bonfire viewing only,
+     and kept rare: now and then one of the risen sparks arcs out
+     over the water in front of the fire on a true projectile
+     path (the sparks pool's own gravity), aimed at a landing
+     point just past the waterline. What happens when it lands —
+     the tiny ripple, the steam, the sizzle — is landFallSpark,
+     called from the step in drawFireEngine. */
+  if (bonfireActive){
+    var rmFall = (typeof reduceMotion !== "undefined" && reduceMotion);
+    fallSpawnAcc += dt * (rmFall ? 0.13 : 0.36) * (0.7 + Ibase * 0.3);
+    while (fallSpawnAcc >= 1){
+      fallSpawnAcc -= 1;
+      fireSpawn(fireFallP, function(p){
+        var sg = fireGeo.s || 1;
+        var x0 = fireRand(-26, 26), y0 = -fireRand(8, 55);
+        var lx = x0 + fireRand(-64, 64);
+        var ly = (fireGeo.horizonY - fireGeo.y) / sg + fireRand(10, 44);
+        var T = fireRand(0.85, 1.35);
+        p.x = x0; p.y = y0;
+        p.vx = (lx - x0) / T;
+        p.vy = (ly - y0) / T - 150 * T; /* gravity is 300: vy = dy/T − g·T/2 */
+        p.max = T + 0.25;
+        p.size = fireRand(1.2, 2.4);
+        p.seed = Math.random() * 1000;
+        p.landY = ly;
       });
     }
   }
@@ -4224,6 +4382,9 @@ function drawFireEngine(t, fl, I){
   /* the front log, drawn last of the wood through the same
      fireDrawOneLog path as the pile (see fireDrawFrontLog) */
   fireDrawFrontLog(b, fl);
+  /* logs the viewer fed onto the pile (薪をくべる), through the
+     same drawing path, charring and shrinking as they burn */
+  fireDrawFedLogs(b, fl);
   /* tongues, by the active profile's mechanism:
      - night ("vector"): the established vector tongues FIRST, as
        a faint breathing underlay (source-over, low alpha — see
@@ -4270,9 +4431,40 @@ function drawFireEngine(t, fl, I){
     p.vy += 300 * fireLastDt; /* gravity */
     p.x += p.vx * fireLastDt; p.y += p.vy * fireLastDt;
   });
+  /* falling sparks ride the same gravity; the moment one comes
+     down onto its landing line on the water it dies there —
+     ripple, steam and sizzle all live in landFallSpark */
+  fireStepPool(fireFallP, fireLastDt, function(p){
+    p.vy += 300 * fireLastDt; /* gravity */
+    p.x += p.vx * fireLastDt; p.y += p.vy * fireLastDt;
+    if (p.vy > 0 && p.y >= p.landY){
+      landFallSpark(p.x, p.landY);
+      p.alive = false;
+    }
+  });
   fireDrawDots(fireEmbersP, '232,92,18');
   fireDrawDots(fireSparksP, '238,108,22');
+  fireDrawDots(fireFallP, '238,108,22');
   ctx.globalCompositeOperation = 'source-over';
+  /* steam where falling sparks died: a few pale puffs that
+     swell, thin out and drift up off the water */
+  fireStepPool(fireSteamP, fireLastDt, function(p){
+    p.x += (p.vx + Math.sin(p.seed + p.life * 2.2) * 3) * fireLastDt;
+    p.y += p.vy * fireLastDt;
+    p.vy -= 5 * fireLastDt; /* buoyant */
+  });
+  for (var sti = 0; sti < fireSteamP.length; sti++){
+    var stp = fireSteamP[sti]; if (!stp.alive) continue;
+    var stk = stp.life / stp.max;
+    var sta = 0.15 * Math.sin(Math.PI * Math.min(1, stk * 1.15));
+    if (sta <= 0.004) continue;
+    var str = stp.size * (0.55 + stk * 1.7);
+    var stg = ctx.createRadialGradient(stp.x, stp.y, 0, stp.x, stp.y, str);
+    stg.addColorStop(0, "rgba(232,238,242," + sta.toFixed(3) + ")");
+    stg.addColorStop(1, "rgba(232,238,242,0)");
+    ctx.fillStyle = stg;
+    ctx.beginPath(); ctx.arc(stp.x, stp.y, str, 0, 6.2832); ctx.fill();
+  }
 }
 
 /* ---------------- forest helpers (森の奥行き) ----------------
@@ -4394,7 +4586,7 @@ function drawBonfireScene(now, t){
 var dtF = lastBonfireMs? Math.min(0.05, Math.max(0.001, (now - lastBonfireMs) / 1000)): 0.016;
 lastBonfireMs = now;
 fireLastDt = dtF;
-if(fireAmt <= 0.01 && !fireAnyAlive(fireSmokesP) && now > smokeUntilMs) return;
+if(fireAmt <= 0.01 && !fireAnyAlive(fireSmokesP) && !fireAnyAlive(fireFallP) && !fireAnyAlive(fireSteamP) && now > smokeUntilMs) return;
 var horizonY = H * (1 - 0.45 * fireAmt);
 var groundTop = Math.max(0, horizonY - H * 0.15 * fireAmt);
 /* vertical split of the shore scene, as fractions of the screen
@@ -4406,6 +4598,13 @@ var cx = W * 0.5;
 var power = Math.min(10, Math.max(1, state.firePower || 5));
 fireEng.intensity = 0.3 + (power - 1) / 9 * 1.5;
 if(bonfireActive || fireAmt > 0.01) fireUpdateSurge(dtF);
+/* 薪をくべる's after-effects run down on their own clocks: the
+   flare spends itself in ~2.6s, the feeding heat cools over
+   ~7s, and the smother eases after whichever way the heat goes */
+feedBoost = Math.max(0, feedBoost - dtF / 2.6);
+feedHeat = Math.max(0, feedHeat - dtF / 7);
+var smTarget = Math.max(0, Math.min(1, (feedHeat - 2.0) / 1.6));
+feedSmokeBoost += (smTarget - feedSmokeBoost) * Math.min(1, dtF * 3);
 var surge = fireEng.surge;
 var I = fireEffIntensity();
 var fl = fireFlick(t) * (1 + surge * 0.06);
@@ -5408,6 +5607,31 @@ function buildFireAudio(){
   }
   fireAudioObj = {
     pop: pop,
+    /* ジュッ: a falling spark dying on the water — a short,
+       quiet breath of high hiss, nothing like the pops: softer,
+       longer, and gone in a quarter second */
+    sizzle: function(){
+      if (ac.state !== 'running' || !state.soundOn) return;
+      var dur = fireRand(0.16, 0.30);
+      var n = Math.floor(ac.sampleRate * dur);
+      var b3 = ac.createBuffer(1, n, ac.sampleRate);
+      var dd3 = b3.getChannelData(0);
+      for (var j = 0; j < n; j++){
+        var env = Math.pow(1 - j/n, 1.6) * (0.55 + 0.45 * Math.sin(Math.PI * j/n));
+        dd3[j] = (Math.random()*2 - 1) * env;
+      }
+      var s3 = ac.createBufferSource(); s3.buffer = b3;
+      var hp3 = ac.createBiquadFilter(); hp3.type = 'highpass';
+      hp3.frequency.value = fireRand(3200, 4600);
+      var g3 = ac.createGain(); g3.gain.value = fireRand(0.05, 0.09);
+      var out3 = g3;
+      if (hasPanner){
+        var pan3 = ac.createStereoPanner(); pan3.pan.value = fireRand(-0.3, 0.3);
+        g3.connect(pan3); out3 = pan3;
+      }
+      s3.connect(hp3); hp3.connect(g3); out3.connect(master);
+      s3.start();
+    },
     setOn: function(on){
       fireAudioOn = on;
       if (on){ try{ ac.resume(); }catch(e){} }
@@ -5960,6 +6184,16 @@ setTimeout(function(){ if(!showcaseActive) emergeMemo(m.id);}, reduceMotion? 0: 
 var dragging = false, dragDist = 0, lastPX = 0, lastPY = 0, downT = 0;
 var lastTapT = 0;
 canvas.addEventListener("pointerdown", function(e){
+/* bonfire viewing: a tap that lands on the fire itself feeds
+   it a log (薪をくべる) instead of rippling the water — and it
+   never counts as half of a double-tap big wave */
+if(bonfireActive && fireAmt > 0.5 && fireTapHit(e.clientX, e.clientY)){
+dragging = true; dragDist = 0; downT = Date.now();
+lastPX = e.clientX; lastPY = e.clientY;
+lastTapT = 0;
+feedLog();
+return;
+}
 dragging = true; dragDist = 0; downT = Date.now();
 lastPX = e.clientX; lastPY = e.clientY;
 if(state.soundOn){ ensureAudio(); playDropSound(false); }
