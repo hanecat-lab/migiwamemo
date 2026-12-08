@@ -488,7 +488,16 @@
         -webkit-backdrop-filter:blur(7px) saturate(1.35) brightness(1.05);
         border-radius:16px; box-shadow:var(--shadow);
         padding:14px 16px 12px;
-        overflow:hidden;
+        /* the panel has grown (three levers + the 消灯しない chips + the
+           long note): cap it at the space left below the top bar and
+           scroll the inside, so the lower controls stay reachable on
+           short screens instead of running off the bottom edge */
+        max-height:calc(100vh - var(--topbar-h, 64px) - 26px);
+        max-height:calc(100dvh - var(--topbar-h, 64px) - 26px);
+        overflow-x:hidden; overflow-y:auto;
+        overscroll-behavior:contain;
+        scrollbar-width:thin;
+        -webkit-overflow-scrolling:touch;
       }
       .rain-panel::before{ /* light lying across the top face */
         content:""; position:absolute; left:0; right:0; top:0; height:52%;
@@ -612,6 +621,17 @@
         cursor:grab;
       }
       .rain-panel-note{margin:10px 0 0; font-size:11px; line-height:1.6; color:rgba(30,50,60,.68);}
+      /* wake lock (消灯しない): chip row inside the adjustment panel —
+         same water-slab chip language as the view sheet, smaller */
+      .wake-chips{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;}
+      .wake-chip{
+        border:1px solid rgba(255,255,255,.62); border-radius:999px;
+        background:rgba(255,255,255,.40); color:#243b46;
+        padding:5px 11px; min-height:32px; font-size:12.5px; font-weight:500; letter-spacing:.03em; cursor:pointer; white-space:nowrap;
+      }
+      .wake-chip:hover{background:rgba(255,255,255,.64);}
+      .wake-chip[aria-pressed="true"]{background:rgba(255,255,255,.90); color:#17707f; font-weight:700; border-color:rgba(23,112,127,.45); box-shadow:0 1px 5px rgba(20,70,90,.14);}
+      .wake-status{font-weight:700; color:#17707f; white-space:nowrap;}
       @media (max-width:560px){
         .rain-panel{top:calc(var(--topbar-h, 120px) + 8px); left:12px; right:12px; width:auto;}
         .rain-panel.collapsed{left:auto; width:auto;}
@@ -1027,6 +1047,15 @@
       .settings-body{
         margin-top:8px; border:1px solid var(--panel-line); border-radius:12px;
         background:rgba(255,255,255,.82); padding:2px 12px 12px;
+        /* the folded settings have grown (switches + float count +
+           sound samples): cap the opened body and scroll inside it,
+           so the drawer's lower rows stay reachable on short screens */
+        max-height:min(460px, 48vh);
+        max-height:min(460px, 48dvh);
+        overflow-y:auto;
+        overscroll-behavior:contain;
+        scrollbar-width:thin;
+        -webkit-overflow-scrolling:touch;
       }
       html[data-theme="evening"] .settings-body, html[data-theme="night"] .settings-body{background:rgba(255,255,255,.88);}
       .settings-body .drawer-settings:first-child{border-top:0; margin-top:2px; padding-top:6px;}
@@ -1419,7 +1448,19 @@
         <div class="rain-hint"><span>8秒（頻繁）</span><span>30秒（ゆったり）</span></div>
         <p class="rain-hint" style="margin-top:4px;"><span>大燃えの瞬間、カードが炎に照らされて明るくなり、次のカードへ交代します</span></p>
       </div>
-      <p class="rain-panel-note" id="viewPanelNote">頻度を上げるほど雨音も強くなります：滴り音の音量が大きくなるだけでなく、7以上では雨の「ざーっ」という音の層と、雨粒が水面を打つ雫音が重なって厚みが出ます。「浮き沈み」は、浮かんでいるカードが波で上下したり傾いたりする大きさです。レバーの水滴は指に少し遅れてついてきて、離すと動いた方向へ少し行き過ぎてから、バネで元の位置に戻ります。スライダーはすぐに反映され、設定はこの端末に保存されます。</p>
+      <div class="rain-control" id="wakeLockControl">
+        <label>画面を消灯しない <output id="wakeLockVal">10分間</output></label>
+        <div class="wake-chips" role="group" aria-label="消灯しない時間">
+          <button type="button" class="wake-chip" data-wake-min="0" aria-pressed="false">しない</button>
+          <button type="button" class="wake-chip" data-wake-min="5" aria-pressed="false">5分</button>
+          <button type="button" class="wake-chip" data-wake-min="10" aria-pressed="true">10分</button>
+          <button type="button" class="wake-chip" data-wake-min="30" aria-pressed="false">30分</button>
+          <button type="button" class="wake-chip" data-wake-min="-1" aria-pressed="false">鑑賞中ずっと</button>
+        </div>
+        <div class="rain-hint"><span>端末の自動ロックより優先されます</span><span class="wake-status" id="wakeLockStatus">—</span></div>
+        <p class="rain-hint" style="margin-top:4px;"><span>鑑賞を始めてから（画面に触れるたび数え直し）選んだ時間、画面が消えません。時間が過ぎると端末の設定に戻ります。対応ブラウザでのみ有効です</span></p>
+      </div>
+      <p class="rain-panel-note" id="viewPanelNote">頻度を上げるほど雨音も強くなります：滴り音の音量が大きくなるだけでなく、7以上では雨の「ざーっ」という音の層と、雨粒が水面を打つ雫音が重なって厚みが出ます。「浮き沈み」は、浮かんでいるカードが波で上下したり傾いたりする大きさです。レバーの水滴は指に少し遅れてついてきて、離すと動いた方向へ少し行き過ぎてから、バネで元の位置に戻ります。スライダーはすぐに反映され、設定はこの端末に保存されます。「画面を消灯しない」では、鑑賞中に端末の自動ロックを無視して画面を点けたままにする時間を選べます（初期設定は10分、画面に触れるたび数え直します）。</p>
     </div>
 
     <div class="today-notice" id="todayNotice" hidden role="status" aria-label="今日の一枚の知らせ">
@@ -1555,7 +1596,7 @@
           <p>水面に一度に出る言葉は数に限りがあります：ブイで固定したものと今日の一枚・記念日の記憶は常に浮かび、残りは新しい順に上限までです。待っている言葉は汀リストに残り、一覧から選ぶと水面に浮かび上がります。水面の下のボタンで古い言葉へ入れ替えることもできます。上限は「設定」の「水面に出す数」で変えられます</p>
           <p>「記入」を開くと、水面だけを背景にした大画面で書けます。名言・記憶・メモ・日記はすべて同じ画面で、書いている間はボタンも浮かぶ言葉も隠れて、水面だけが見えます。日記は水面には浮かばず、汀リストの「日記」に残ります。書きかけの日記は下書きとして自動で残ります</p>
           <p>「読み込む」では、person-memo形式のJSON（records／peopleを持つファイル）も取り込めます。名言（kotono）は本文末尾の発言者名と作品タグから出典を作り、日付もそのまま記録します（日付はカード表面には出ず、詳細と汀リストで見られます）。hobby／workは記憶、quickは日記として取り込み、peopleIdsの人物名はタグに入るので名前でも探せます</p>
-          <p>「鑑賞」ボタンは押すたびに 雨の鑑賞 → 焚き火の鑑賞 → なし と切り替わります。どちらも言葉がひとつずつ交代で浮かび上がる鑑賞モードで、焚き火では画面の下の水面に炎の映り込みが伸び、大燃えのたびに次のカードへ替わります。調整（雨の頻度／炎の勢い／入れ替わり／大燃えの間隔）は、鑑賞ピルの横にある小さなスライダーのアイコンを押したときだけ開くパネルで行え、設定はこの端末に保存されます。アイコンをもう一度押すか、パネルの外を押すと閉じます</p>
+          <p>「鑑賞」ボタンは押すたびに 雨の鑑賞 → 焚き火の鑑賞 → なし と切り替わります。どちらも言葉がひとつずつ交代で浮かび上がる鑑賞モードで、焚き火では画面の下の水面に炎の映り込みが伸び、大燃えのたびに次のカードへ替わります。調整（雨の頻度／炎の勢い／入れ替わり／大燃えの間隔）は、鑑賞ピルの横にある小さなスライダーのアイコンを押したときだけ開くパネルで行え、設定はこの端末に保存されます。アイコンをもう一度押すか、パネルの外を押すと閉じます。同じパネルの「画面を消灯しない」では、鑑賞中に端末の自動ロックを無視して画面を点けたままにする時間を しない／5分／10分／30分／鑑賞中ずっと から選べます（初期設定は10分）。鑑賞を始めたときから数え、画面に触れるたびに数え直します。時間が過ぎたり鑑賞を終えたりすると、端末の設定に戻ります。対応していないブラウザでは効きません</p>
           <p>鑑賞中は、5秒さわらないでいると上のボタン類（統合ピルと「記入」も含みます）がゆっくり薄くなって消え、景色だけになります。画面を押せばボタンは戻り、また5秒で消えます。ボタンが消えている間も、右上の小さな印（焚き火なら炎、雨なら雫）が鑑賞中の合図として薄く残り、押せばボタンを呼び戻せます。統合ピルのシートや調整パネルを開いている間はボタンは消えません。鑑賞を終えるときは、ボタンを呼び戻してから「鑑賞」ピルを押します</p>
           <p>「今日の一枚」の知らせは、1日に1回だけ（その日最初に開いたとき）、画面の下のほうに小さく出て、数秒でひとりでに消えます。その間、今日の一枚のカード自体も軽く光ります。知らせがカードの操作を妨げることはありません</p>
           <p>焚き火の鑑賞は統合ピルの「時間」に連動します：夜は星空の場面、夕は夕焼けに炎が映える色調、朝は明け方の淡い光の中で炎の明かりが弱く柔らかく、昼は明るい砂浜で炎の光だまりがほぼ消え、煙がゆらぎます。鑑賞中でも時間を切り替えると、その場で場面が変わります</p>
@@ -1648,6 +1689,12 @@ if(typeof state.firePower !== "number" || isNaN(state.firePower)) state.firePowe
 state.firePower = Math.min(10, Math.max(1, Math.round(state.firePower)));
 if(typeof state.surgeSec !== "number" || isNaN(state.surgeSec)) state.surgeSec = 15;
 state.surgeSec = Math.min(30, Math.max(8, Math.round(state.surgeSec)));
+/* screen wake lock while viewing (鑑賞中に消灯しない時間):
+   0 = しない / 5 / 10 / 30 = minutes / -1 = 鑑賞中ずっと.
+   Default is 10 minutes, as chosen. Saved on the device like
+   the other viewing settings. The lock itself is held via the
+   Screen Wake Lock API and re-counted from the last touch. */
+if([0, 5, 10, 30, -1].indexOf(state.wakeLockMin) === -1) state.wakeLockMin = 10;
 /* diary writing background: "water" (従来の水面) | "fire" (焚き火の
    夜の場面 behind the diary sheet). Saved on the device like the
    viewing mode; default is the water it has always been. */
@@ -4363,6 +4410,40 @@ var surge = fireEng.surge;
 var I = fireEffIntensity();
 var fl = fireFlick(t) * (1 + surge * 0.06);
 reflPushFlick(t, fl); /* the water reads this same flicker back, delayed (see reflFlickAt) */
+/* ---- tide at the sand / water boundary (波の満ち干き) ----
+   One reach value drives everything at the boundary, so the
+   wide shore, the fire's sand patch and the lap streaks all
+   agree on where the water has just been:
+   - tideReach(x, tt) is 0..1 — how far the water is reaching
+     up the sand at horizontal position x at time tt. It is a
+     travelling wave (its phase runs along the shore) grouped
+     by a slower swell, so waves arrive in loose sets rather
+     than on a metronome, and the wet edge creeps up the sand
+     and slips back like a small tide.
+   - tideDamp(x, tt) is the damp memory: the reach a moment
+     ago (tt − 2.6s), held a touch wider. While a wave comes
+     in, damp is just the live reach; while it ebbs, the
+     lagged reach is still high, so a slightly darker damp
+     band lingers up the sand and only shrinks after the
+     water has left — sand that stays wet a while and dries
+     slowly, instead of a band snapping back with the wave.
+   With reduced motion both rest at a fixed mid reach. */
+var rmTide = (typeof reduceMotion !== "undefined" && reduceMotion);
+function tideReach(x, tt){
+  if(rmTide) return 0.45;
+  var fxT = Math.max(0, Math.min(1, x / Math.max(1, W)));
+  var wT = Math.sin(tt * 0.72 - fxT * 5.2) * 0.52
+         + Math.sin(tt * 0.30 + fxT * 2.1) * 0.34
+         + Math.sin(tt * 1.28 - fxT * 9.0 + 1.3) * 0.14;
+  var rT = 0.5 + 0.5 * wT;
+  return rT * rT * (3 - 2 * rT); /* smoothstep: linger low, linger high */
+}
+function tideDamp(x, tt){
+  var nowR = tideReach(x, tt);
+  if(rmTide) return nowR;
+  var pastR = tideReach(x, tt - 2.6) * 0.96 + 0.04;
+  return Math.max(nowR, pastR);
+}
 /* UNIFORM scale only (no vertical squash): the standalone fire is
    ~192px wide at the stone ring and ~120–190px tall; it is scaled
    as one rigid shape to sit on this shore */
@@ -4568,7 +4649,7 @@ function shoreYAt(sx){
   var fx = Math.max(0, Math.min(1, sx / Math.max(1, W)));
   var wob = Math.sin(fx * 9.3 + 1.1) * 0.35 + Math.sin(fx * 23.7 + 4.2) * 0.22 + Math.sin(fx * 4.1 + 0.3) * 0.43;
   var dip = Math.exp(-Math.pow((fx - 0.5) / 0.30, 2));
-  var lap = rmShore ? 0 : Math.sin(t * 0.7 + fx * 6.0) * 1.1;
+  var lap = rmShore ? 0 : Math.sin(t * 0.7 + fx * 6.0) * 1.1 + (tideReach(sx, t) - 0.5) * 3.2;
   return horizonY + bandHNow * (0.02 + wob * 0.05) + dip * bandHNow * 0.15 + lap;
 }
 var shoreTop = groundTop - 12;
@@ -4648,6 +4729,54 @@ ctx.fillStyle = "rgba(219,193,152," + (0.07 + pLitS * 0.30).toFixed(3) + ")";
 ctx.beginPath(); ctx.ellipse(ppSx - ppSr * 0.18, ppSy - ppSr * 0.22, ppSr * 0.62, ppSr * 0.34, 0, 0, Math.PI * 2); ctx.fill();
 }
 ctx.restore();
+/* wet and damp sand along the wide shore (波の満ち干き): two
+   bands built from the shoreline curve itself, darkening the
+   sand a little where the water touches it. The damp band
+   (tideDamp) reaches furthest up the sand — it is where the
+   last wave reached, still slightly darker after the water
+   has gone — and the wet band (tideReach) is narrower and a
+   shade darker, hugging the water that is there now. Both
+   fills fade up the sand through their gradients, so the
+   colour change is a gradient, never a drawn line; their
+   depths breathe with the tide, a few px at ebb and up to
+   about a fifth of the sand band when a set of waves comes
+   in, travelling along the shore with the wave's phase. */
+(function(){
+  var stepW = Math.max(8, W / 44);
+  var tideMaxD = Math.max(6, bandHNow * 0.22);
+  function tideBandPath(depthFn){
+    ctx.beginPath();
+    var firstB = true;
+    for(var bx = -4; bx <= W + 4; bx += stepW){ var by = shoreYAt(bx) - depthFn(bx); if(firstB){ ctx.moveTo(bx, by); firstB = false; } else ctx.lineTo(bx, by); }
+    for(var bx2 = W + 4; bx2 >= -4; bx2 -= stepW) ctx.lineTo(bx2, shoreYAt(bx2) + 2.5);
+    ctx.closePath();
+  }
+  var dampG = ctx.createLinearGradient(0, horizonY - tideMaxD, 0, horizonY + bandHNow * 0.20);
+  dampG.addColorStop(0, "rgba(22,15,8,0)");
+  dampG.addColorStop(0.55, "rgba(22,15,8,0.07)");
+  dampG.addColorStop(1, "rgba(22,15,8,0.16)");
+  ctx.fillStyle = dampG;
+  tideBandPath(function(bx){ return 2.5 + tideDamp(bx, t) * tideMaxD; });
+  ctx.fill();
+  var wetShoreG = ctx.createLinearGradient(0, horizonY - tideMaxD * 0.62, 0, horizonY + bandHNow * 0.20);
+  wetShoreG.addColorStop(0, "rgba(22,15,8,0)");
+  wetShoreG.addColorStop(0.6, "rgba(22,15,8,0.10)");
+  wetShoreG.addColorStop(1, "rgba(22,15,8,0.24)");
+  ctx.fillStyle = wetShoreG;
+  tideBandPath(function(bx){ return 1.5 + tideReach(bx, t) * tideMaxD * 0.62; });
+  ctx.fill();
+  /* the wash itself: a pale sheen right where the water is
+     touching now, stroked in segments so its strength follows
+     the same reach — brighter where a wave is up the sand,
+     almost gone where it has ebbed away */
+  ctx.lineWidth = 2.2; ctx.lineCap = "round";
+  for(var wx = -4; wx < W + 4; wx += stepW){
+    var wx2 = Math.min(W + 4, wx + stepW);
+    var wReach = tideReach((wx + wx2) / 2, t);
+    ctx.strokeStyle = "rgba(190,220,235," + (0.04 + 0.13 * wReach).toFixed(3) + ")";
+    ctx.beginPath(); ctx.moveTo(wx, shoreYAt(wx)); ctx.lineTo(wx2, shoreYAt(wx2)); ctx.stroke();
+  }
+})();
 /* the waterline light follows the shoreline, not a ruler */
 ctx.strokeStyle = "rgba(190,220,235,0.10)";
 ctx.lineWidth = 1.5; ctx.lineCap = "round";
@@ -4867,27 +4996,53 @@ ctx.restore();
    from the shoreline curve itself, its inner edge wandering
    in and out by hash noise, filled with a gradient that
    darkens toward the water and fades up the sand, so the
-   join is a gradient, never a drawn line */
+   join is a gradient, never a drawn line. The band now
+   breathes with the tide (tideReach / tideDamp, the same
+   reach that wets the wide shore): when a wave reaches up
+   the patch, the wet band's inner edge creeps toward the
+   fire and the sand there darkens a little more; when the
+   water ebbs, the darker wet band slips back, but a fainter
+   damp band — the lagged reach — stays up the sand a while
+   longer and only fades as the sand dries. */
 (function(){
-  var outer = [], inner = [];
+  var outer = [], innerWet = [], innerDamp = [];
   for(var wi = 0; wi < sandPts.length; wi++){
     var wp = sandPts[wi];
     if(wp.a < Math.PI * 0.06 || wp.a > Math.PI * 0.94) continue;
     outer.push(wp);
-    var wob = 0.80 + forestHash(wi * 2.93 + 1701) * 0.13 + Math.sin(wp.a * 5 + 0.8) * 0.03;
-    inner.push({ x: cx + (wp.x - cx) * wob, y: sandCY + (wp.y - sandCY) * wob });
+    var wob0 = 0.80 + forestHash(wi * 2.93 + 1701) * 0.13 + Math.sin(wp.a * 5 + 0.8) * 0.03;
+    var wobWet = wob0 - tideReach(wp.x, t) * 0.13;
+    var wobDamp = wob0 - tideDamp(wp.x, t) * 0.17;
+    innerWet.push({ x: cx + (wp.x - cx) * wobWet, y: sandCY + (wp.y - sandCY) * wobWet });
+    innerDamp.push({ x: cx + (wp.x - cx) * wobDamp, y: sandCY + (wp.y - sandCY) * wobDamp });
   }
   if(outer.length < 3) return;
+  function bandPath(inner){
+    ctx.beginPath();
+    ctx.moveTo(outer[0].x, outer[0].y);
+    for(var wo = 1; wo < outer.length; wo++) ctx.lineTo(outer[wo].x, outer[wo].y);
+    for(var wn = inner.length - 1; wn >= 0; wn--) ctx.lineTo(inner[wn].x, inner[wn].y);
+    ctx.closePath();
+  }
+  /* the damp trace first: wider, fainter — sand the last
+     wave touched, still drying */
+  var dampPG = ctx.createLinearGradient(0, sandCY + sandRY * 0.35, 0, sandBottomY);
+  dampPG.addColorStop(0, "rgba(22,15,8,0)");
+  dampPG.addColorStop(0.65, "rgba(22,15,8,0.06)");
+  dampPG.addColorStop(1, "rgba(22,15,8,0.15)");
+  ctx.fillStyle = dampPG;
+  bandPath(innerDamp); ctx.fill();
+  /* then the wet band itself: its darkness at the water's
+     edge also answers the live reach at the patch's centre,
+     so the sand reads wettest just as a wave is on it */
+  var reachC = tideReach(cx, t);
+  var wetBotA = 0.27 + 0.13 * reachC;
   var wetG = ctx.createLinearGradient(0, sandCY + sandRY * 0.35, 0, sandBottomY);
   wetG.addColorStop(0, "rgba(22,15,8,0)");
-  wetG.addColorStop(0.65, "rgba(22,15,8,0.16)");
-  wetG.addColorStop(1, "rgba(22,15,8,0.34)");
+  wetG.addColorStop(0.65, "rgba(22,15,8," + (0.11 + 0.08 * reachC).toFixed(3) + ")");
+  wetG.addColorStop(1, "rgba(22,15,8," + wetBotA.toFixed(3) + ")");
   ctx.fillStyle = wetG;
-  ctx.beginPath();
-  ctx.moveTo(outer[0].x, outer[0].y);
-  for(var wo = 1; wo < outer.length; wo++) ctx.lineTo(outer[wo].x, outer[wo].y);
-  for(var wn = inner.length - 1; wn >= 0; wn--) ctx.lineTo(inner[wn].x, inner[wn].y);
-  ctx.closePath(); ctx.fill();
+  bandPath(innerWet); ctx.fill();
 })();
 /* the logs' contact shadow: a soft dark pool pooled on the sand
    directly under the fire, ringed by its warm light pool — this
@@ -4924,10 +5079,17 @@ ctx.beginPath(); ctx.ellipse(cx, baseY + u * 0.06, u * 0.85, u * 0.155, 0, 0, Ma
 var rmLap = (typeof reduceMotion !== "undefined" && reduceMotion);
 for(var lap2 = 0; lap2 < 7; lap2++){
   var lx2 = cx + (forestHash(lap2 * 4.37 + 1901) * 2 - 1) * sandRX * 0.84;
+  /* each streak rides the same tide as the wet bands: when
+     the reach is high at its x, the streak sits further up
+     the sand, spreads wider and shines brighter — the water
+     visibly arriving; as the reach ebbs it settles back to
+     the fringe and fades */
+  var reachL = tideReach(lx2, t);
   var ly2 = sandBottomY - 1 - forestHash(lap2 * 6.71 + 1931) * sandRY * 0.34
-          + (rmLap ? 0 : Math.sin(t * 0.9 + lap2 * 1.7) * 1.1);
-  var lw2 = sandRX * (0.10 + forestHash(lap2 * 8.13 + 1961) * 0.17);
-  var la2 = rmLap ? 0.07 : 0.045 + 0.05 * (0.5 + 0.5 * Math.sin(t * 0.6 + lap2 * 2.3));
+          - (rmLap ? 0 : reachL * sandRY * 0.16)
+          + (rmLap ? 0 : Math.sin(t * 0.9 + lap2 * 1.7) * 0.6);
+  var lw2 = sandRX * (0.10 + forestHash(lap2 * 8.13 + 1961) * 0.17) * (rmLap ? 1 : 1 + reachL * 0.25);
+  var la2 = rmLap ? 0.07 : (0.02 + 0.09 * reachL) * (0.75 + forestHash(lap2 * 3.3 + 1991) * 0.5);
   ctx.fillStyle = "rgba(186,216,232," + la2.toFixed(3) + ")";
   ctx.beginPath(); ctx.ellipse(lx2, ly2, lw2, 1.1 + forestHash(lap2 * 3.3 + 1991) * 0.9, 0, 0, Math.PI * 2); ctx.fill();
 }
@@ -7095,7 +7257,7 @@ var viewIconFire = document.getElementById("viewIconFire");
 var viewPanelTitle = document.getElementById("viewPanelTitle");
 var viewPanelNote = document.getElementById("viewPanelNote");
 var RAIN_PANEL_NOTE = viewPanelNote? viewPanelNote.textContent: "";
-var FIRE_PANEL_NOTE = "炎の勢いを上げても、炎は白一色にはなりません：明るさには上限があり、色は深い橙〜赤のまま、量と高さで勢いを表します。大燃えは間隔ごとに一度、炎が大きく膨らんで火の粉が舞い、その瞬間にカードが明るくなって次のカードへ交代します。音は水音の下にパチパチが重なります（間隔・大きさ・高さは毎回ランダムです）。スライダーはすぐに反映され、設定はこの端末に保存されます。";
+var FIRE_PANEL_NOTE = "炎の勢いを上げても、炎は白一色にはなりません：明るさには上限があり、色は深い橙〜赤のまま、量と高さで勢いを表します。大燃えは間隔ごとに一度、炎が大きく膨らんで火の粉が舞い、その瞬間にカードが明るくなって次のカードへ交代します。音は水音の下にパチパチが重なります（間隔・大きさ・高さは毎回ランダムです）。スライダーはすぐに反映され、設定はこの端末に保存されます。「画面を消灯しない」では、鑑賞中に端末の自動ロックを無視して画面を点けたままにする時間を選べます（初期設定は10分、画面に触れるたび数え直します）。";
 function syncViewingPill(){
 var mode = state.viewMode;
 if(!rainBtn) return;
@@ -7226,6 +7388,177 @@ document.addEventListener("mousemove", wakeUI);
 document.addEventListener("keydown", wakeUI);
 var viewIndicatorBtn = document.getElementById("viewIndicator");
 if(viewIndicatorBtn) viewIndicatorBtn.addEventListener("click", function(){ wakeUI(); });
+/* ---------------- screen wake lock (鑑賞中に消灯しない) ----
+   While a viewing mode is on, hold a Screen Wake Lock so the
+   device's own auto-lock is ignored for the chosen span
+   (state.wakeLockMin: 0 = しない / 5 / 10 / 30 minutes /
+   -1 = 鑑賞中ずっと; default 10). The span is counted from
+   entering the viewing mode and re-counted on each real touch
+   (pointerdown / keydown — not mousemove, which would never
+   let it expire). When the span runs out the lock is released
+   and the device falls back to its own setting; leaving the
+   viewing modes releases it at once. Browsers drop the lock
+   when the page is hidden, so a visible return re-requests it
+   while the span is still running. A restored viewing mode
+   (page reopened straight into 鑑賞) cannot take the lock
+   without a user gesture — the request then stays pending and
+   the first touch starts the span. Where the API is missing
+   the setting simply has no effect and the panel says so. */
+var wakeLockSentinel = null;
+var wakeLockWanted = false;
+var wakeLockPending = false;
+var wakeLockDeadline = 0; /* ms epoch; Infinity while -1 */
+var wakeLockExpiryTimer = null;
+var wakeLockTickTimer = null;
+var wakeLockNote = "";
+var lastWakeExtendMs = 0;
+function wakeLockSupported(){ return !!navigator.wakeLock && typeof navigator.wakeLock.request === "function"; }
+function wakeLockLabel(min){
+if(min === 0) return "しない";
+if(min === -1) return "鑑賞中ずっと";
+return min + "分間";
+}
+function wakeLockRemainingText(){
+if(!wakeLockWanted) return "";
+if(wakeLockDeadline === Infinity) return "有効中";
+var left = Math.max(0, wakeLockDeadline - Date.now());
+var s = Math.ceil(left / 1000);
+var m = Math.floor(s / 60); var ss = s % 60;
+return "あと " + m + ":" + (ss < 10? "0": "") + ss;
+}
+function syncWakeLockUI(){
+var val = document.getElementById("wakeLockVal");
+if(val) val.textContent = wakeLockLabel(state.wakeLockMin);
+Array.prototype.forEach.call(document.querySelectorAll("[data-wake-min]"), function(b){
+b.setAttribute("aria-pressed", parseInt(b.dataset.wakeMin, 10) === state.wakeLockMin? "true": "false");
+});
+var st = document.getElementById("wakeLockStatus");
+if(st){
+if(!wakeLockSupported()) st.textContent = "このブラウザは未対応";
+else if(state.wakeLockMin === 0) st.textContent = "オフ";
+else if(state.viewMode === "none") st.textContent = "鑑賞中のみ有効";
+else if(wakeLockPending) st.textContent = "タップで有効になります";
+else if(wakeLockWanted) st.textContent = wakeLockRemainingText();
+else if(wakeLockNote) st.textContent = wakeLockNote;
+else st.textContent = "—";
+}
+}
+function stopWakeLockTimers(){
+if(wakeLockExpiryTimer){ clearTimeout(wakeLockExpiryTimer); wakeLockExpiryTimer = null; }
+if(wakeLockTickTimer){ clearInterval(wakeLockTickTimer); wakeLockTickTimer = null; }
+}
+function scheduleWakeLockExpiry(){
+if(wakeLockExpiryTimer){ clearTimeout(wakeLockExpiryTimer); wakeLockExpiryTimer = null; }
+if(!wakeLockWanted || wakeLockDeadline === Infinity) return;
+var left = wakeLockDeadline - Date.now();
+if(left <= 0){ expireWakeLock(); return; }
+wakeLockExpiryTimer = setTimeout(expireWakeLock, left + 60);
+}
+function expireWakeLock(){
+wakeLockNote = "時間が過ぎました";
+releaseWakeLock();
+syncWakeLockUI();
+}
+function requestWakeLockNow(){
+if(!wakeLockSupported() || !wakeLockWanted) return;
+if(wakeLockSentinel) { syncWakeLockUI(); return; }
+if(document.visibilityState && document.visibilityState !== "visible") { wakeLockPending = true; syncWakeLockUI(); return; }
+try{
+var p = navigator.wakeLock.request("screen");
+if(p && typeof p.then === "function"){
+p.then(function(sentinel){
+if(!wakeLockWanted){ try{ sentinel.release(); }catch(e){} return; }
+wakeLockSentinel = sentinel;
+wakeLockPending = false;
+wakeLockNote = "";
+if(sentinel && sentinel.addEventListener){
+sentinel.addEventListener("release", function(){
+if(wakeLockSentinel === sentinel) wakeLockSentinel = null;
+syncWakeLockUI();
+});
+}
+syncWakeLockUI();
+}).catch(function(){
+/* no gesture yet (restored mode) or the browser refused:
+   stay pending — the next real touch retries */
+wakeLockPending = true;
+syncWakeLockUI();
+});
+}
+}catch(e){ wakeLockPending = true; syncWakeLockUI(); }
+}
+function startWakeLockPeriod(){
+if(state.viewMode === "none" || state.wakeLockMin === 0 || !wakeLockSupported()){
+if(state.wakeLockMin === 0) releaseWakeLock();
+syncWakeLockUI();
+return;
+}
+wakeLockWanted = true;
+wakeLockPending = false;
+wakeLockNote = "";
+wakeLockDeadline = state.wakeLockMin === -1? Infinity: Date.now() + state.wakeLockMin * 60 * 1000;
+lastWakeExtendMs = Date.now();
+scheduleWakeLockExpiry();
+if(wakeLockTickTimer) clearInterval(wakeLockTickTimer);
+wakeLockTickTimer = setInterval(function(){
+if(!wakeLockWanted){ stopWakeLockTimers(); return; }
+if(wakeLockDeadline !== Infinity && Date.now() >= wakeLockDeadline){ expireWakeLock(); return; }
+syncWakeLockUI();
+}, 1000);
+requestWakeLockNow();
+syncWakeLockUI();
+}
+function extendWakeLockPeriod(){
+/* a real touch while viewing: if the span is running, count
+   it again from now; if it never started (restored page) or
+   already ran out, a fresh span starts with this touch */
+if(state.viewMode === "none" || state.wakeLockMin === 0 || !wakeLockSupported()) return;
+var now = Date.now();
+if(now - lastWakeExtendMs < 3000) return;
+if(!wakeLockWanted || wakeLockPending || !wakeLockSentinel || (wakeLockDeadline !== Infinity && now >= wakeLockDeadline)){
+startWakeLockPeriod();
+return;
+}
+if(wakeLockDeadline === Infinity) return;
+lastWakeExtendMs = now;
+wakeLockDeadline = now + state.wakeLockMin * 60 * 1000;
+scheduleWakeLockExpiry();
+syncWakeLockUI();
+}
+function releaseWakeLock(){
+wakeLockWanted = false;
+wakeLockPending = false;
+wakeLockDeadline = 0;
+stopWakeLockTimers();
+if(wakeLockSentinel){
+var s = wakeLockSentinel; wakeLockSentinel = null;
+try{ var rp = s.release(); if(rp && rp.catch) rp.catch(function(){}); }catch(e){}
+}
+}
+document.addEventListener("pointerdown", extendWakeLockPeriod, true);
+document.addEventListener("keydown", extendWakeLockPeriod);
+document.addEventListener("visibilitychange", function(){
+if(document.visibilityState === "visible" && wakeLockWanted && !wakeLockSentinel){
+if(wakeLockDeadline === Infinity || Date.now() < wakeLockDeadline) requestWakeLockNow();
+else expireWakeLock();
+}
+});
+Array.prototype.forEach.call(document.querySelectorAll("[data-wake-min]"), function(b){
+b.addEventListener("click", function(){
+var v = parseInt(b.dataset.wakeMin, 10);
+if([0, 5, 10, 30, -1].indexOf(v) === -1) v = 10;
+state.wakeLockMin = v; save();
+syncWakeLockUI();
+if(state.viewMode !== "none"){
+if(v === 0){ releaseWakeLock(); syncWakeLockUI(); toast("鑑賞中も画面が消えるようになりました（端末の設定どおり）"); }
+else if(!wakeLockSupported()){ toast("このブラウザでは消灯を止められません"); }
+else { startWakeLockPeriod(); toast(v === -1? "鑑賞中は画面が消えなくなります": "今から" + v + "分間、画面が消えなくなります（触れるたび数え直します）"); }
+} else {
+toast(v === 0? "消灯しない時間を「しない」にしました": "消灯しない時間を「" + wakeLockLabel(v) + "」にしました。鑑賞中だけ効きます");
+}
+});
+});
+syncWakeLockUI();
 function applyViewMode(next, restoring){
 var prev = state.viewMode;
 if(prev === next && !restoring) return;
@@ -7247,6 +7580,10 @@ syncViewingPill();
 syncViewPanel();
 syncAdjustBtn();
 wakeUI();
+/* wake lock follows the viewing modes: a fresh span starts on
+   entry (rain and fire alike), and leaving releases it so the
+   device's own auto-lock rules again */
+if(next !== "none") startWakeLockPeriod(); else { releaseWakeLock(); wakeLockNote = ""; syncWakeLockUI(); }
 /* mode-change smoke: the shore breathes smoke while one scene
    hands over to the other, and the flame is held back a beat
    on the way in (fireDelay) so the smoke reads first */
