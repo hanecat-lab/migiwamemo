@@ -871,6 +871,7 @@
       }
       .write-meta input:focus{border-color:#17707f; box-shadow:0 0 0 3px rgba(46,139,154,.20);}
       .write-meta .write-date-wrap{flex:0 1 180px;}
+      .write-meta .write-float-wrap{flex:0 1 180px;}
       .write-meta .write-source-wrap{flex:1 1 200px;}
       .write-meta .write-tag-wrap{flex:1 1 180px;}
       .write-meta input{width:100%;}
@@ -981,15 +982,31 @@
       .drawer > *{position:relative; z-index:1;}
       .drawer.open{transform:translateX(0);}
       .drawer[hidden]{display:none !important;}
-      .drawer-head{display:flex; align-items:baseline; justify-content:space-between; gap:8px;}
-      .drawer-head h2{font-family:"Shippori Mincho",serif; font-size:19px; margin:0; font-weight:600;}
-      .drawer-count{font-size:12px; color:var(--ink-soft);}
+      /* fixed head + scrolling body: the title, search, filters and
+         the list/calendar toggle never move; in calendar mode the
+         month grid is fixed under them too, and only the body below
+         (the records, then the folded 設定／操作説明／データ) scrolls */
+      .drawer-top{flex:none; display:flex; flex-direction:column;}
+      .drawer-body{
+        flex:1; min-height:0; overflow-y:auto; overflow-x:hidden;
+        overscroll-behavior:contain; -webkit-overflow-scrolling:touch;
+        scrollbar-width:thin;
+        display:flex; flex-direction:column;
+        padding-bottom:4px;
+      }
+      .drawer-head{display:flex; align-items:center; justify-content:space-between; gap:8px;}
+      /* title + count share ONE line: the count rides beside the
+         title as a small sub-text instead of spending a row of
+         its own under it */
+      .drawer-title{display:flex; align-items:baseline; gap:8px; flex:1; min-width:0;}
+      .drawer-head h2{font-family:"Shippori Mincho",serif; font-size:19px; margin:0; font-weight:600; flex:none;}
+      .drawer-count{font-size:11.5px; color:var(--ink-soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; letter-spacing:.02em;}
       .drawer-close{border:0; background:transparent; width:38px; height:38px; font-size:16px; color:var(--ink-soft); flex:none;}
       .drawer input[type="search"]{
         width:100%; margin-top:12px; border:1px solid var(--panel-line); border-radius:10px;
         min-height:40px; padding:6px 12px; font-size:14px; background:rgba(255,255,255,.88); color:#22343c; outline:none;
       }
-      .filter-row{display:flex; gap:6px; margin-top:10px; flex-wrap:wrap;}
+      .filter-row{display:flex; gap:4px; margin-top:6px; flex-wrap:wrap;}
       .filter-row button{
         border:0; background:transparent; color:var(--ink-soft);
         padding:4px 8px; font-size:13px; min-height:36px; letter-spacing:.04em;
@@ -998,7 +1015,30 @@
         color:var(--accent); font-weight:700;
         text-decoration:underline wavy var(--accent) 1.5px; text-underline-offset:5px;
       }
-      .shore-list{flex:1; overflow-y:auto; margin-top:12px; display:flex; flex-direction:column; gap:8px; padding-bottom:6px;}
+      /* the main type-filter row never wraps: 固定のみ used to wrap
+         onto a row of its own and waste the whole line. It now sits
+         at the row's end as a small toggle chip, pushed right, so
+         the whole header stays one compact line in both views */
+      .filter-row.filter-main{flex-wrap:nowrap; align-items:center;}
+      .filter-row.filter-main > button{padding:4px 5px; font-size:12.5px; min-height:32px; white-space:nowrap; letter-spacing:.02em;}
+      .filter-row button.pinned-chip{
+        margin-left:auto; flex:none;
+        border:1px solid var(--panel-line); border-radius:999px;
+        background:rgba(255,255,255,.55); color:var(--ink-soft);
+        padding:3px 10px; min-height:28px; font-size:11.5px; font-weight:600; letter-spacing:.03em;
+      }
+      .filter-row button.pinned-chip[aria-pressed="true"]{
+        color:var(--accent); font-weight:700; text-decoration:none;
+        border-color:var(--accent); background:rgba(255,255,255,.92);
+        box-shadow:0 0 0 1px rgba(23,112,127,.25), 0 1px 3px rgba(20,70,95,.16);
+      }
+      @media (max-width:380px){
+        .filter-row.filter-main{gap:3px;}
+        .filter-row.filter-main > button{padding:4px 4px; font-size:12px;}
+        .filter-row button.pinned-chip{padding:3px 8px; font-size:11px;}
+        .drawer-count{font-size:11px;}
+      }
+      .shore-list{flex:none; margin-top:8px; display:flex; flex-direction:column; gap:8px; padding-bottom:6px;}
       .shore-item{
         flex:none; /* never let list rows shrink: shrunk rows made the text overlap */
         text-align:left; border:1px solid var(--panel-line); border-radius:12px;
@@ -1011,6 +1051,162 @@
       }
       .shore-item .si-meta{margin-top:4px; font-size:11px; color:rgba(34,52,60,.6); display:flex; gap:6px; align-items:center; flex-wrap:wrap;}
       .shore-empty{font-size:13px; color:var(--ink-soft); text-align:center; padding:24px 0; line-height:1.8;}
+      /* full-text search: the field keeps the drawer's whitish wash;
+         the clear button rides inside its right edge and appears
+         only while a query is in the field, and the status line
+         under it reports the hit count (and the active tag) */
+      .search-wrap{position:relative; margin-top:8px;}
+      .search-wrap[hidden]{display:none !important;}
+      .search-wrap input[type="search"]{margin-top:0; padding-right:42px;}
+      #searchClear{
+        position:absolute; right:5px; top:50%; transform:translateY(-50%);
+        width:32px; height:32px; border:0; border-radius:50%;
+        background:rgba(38,110,145,.12); color:#22606e; font-size:13px; cursor:pointer;
+        display:flex; align-items:center; justify-content:center;
+      }
+      #searchClear[hidden]{display:none !important;}
+      .search-status{font-size:12px; color:var(--ink-soft); margin-top:4px; line-height:1.5;}
+      .search-status[hidden]{display:none !important;}
+      .tag-row{margin-top:2px;}
+      .tag-row[hidden]{display:none !important;}
+      /* the reservation marker in the shore list: a small water pill
+         naming the day the word will surface */
+      .shore-item .si-reserve{
+        background:rgba(217,138,43,.16); color:#8a5a1d; border:1px solid rgba(217,138,43,.4);
+        font-size:10px; font-weight:700; padding:1px 6px; border-radius:999px;
+      }
+      /* ---------- list / calendar view toggle ---------- */
+      .view-toggle{
+        display:flex; margin-top:8px; padding:3px; width:max-content; max-width:100%;
+        border:1px solid var(--panel-line); border-radius:999px; background:rgba(255,255,255,.5);
+      }
+      .view-toggle button{
+        border:0; background:transparent; border-radius:999px; cursor:pointer;
+        padding:5px 18px; font-size:13px; min-height:32px; color:var(--ink-soft); letter-spacing:.04em;
+      }
+      .view-toggle button[aria-pressed="true"]{
+        background:rgba(255,255,255,.94); color:var(--accent); font-weight:700;
+        box-shadow:0 1px 3px rgba(20,70,95,.2), inset 0 1px 0 #fff;
+      }
+      /* ---------- calendar: a month of small water slabs ----------
+         Each day is a translucent droplet of a cell — a lit top face,
+         a deeper water edge below, a soft inner shadow. Records show
+         as bubbles (tiny spheres with a specular highlight); a day
+         holding a 浮かべる日 reservation gets one hollow amber ring.
+         Today glows like a droplet catching light. Tapping a day
+         squashes it with a jelly spring (タップの瞬間だけ) and sends
+         out one small ripple ring; both stop entirely when motion
+         is reduced (the app setting drives html.reduce-motion, and
+         the OS setting is honoured by the media query too). */
+      /* the calendar itself is FIXED (it lives in .drawer-top): the
+         month title and its arrows sit above the weekday row. The
+         cells are FLAT water slabs (wide, low) so even a six-week
+         month stays compact, and the selected day's records below
+         get a guaranteed slice of the drawer (see .cal-mode) */
+      .cal-wrap{flex:none; margin-top:6px;}
+      .cal-wrap[hidden]{display:none !important;}
+      @media (max-height:680px){
+        .cal-day{min-height:25px; padding:1px 2px 2px;}
+        .cal-head button{width:30px; height:30px;}
+        .cal-title{font-size:15px;}
+      }
+      .cal-day-area{flex:none; display:flex; flex-direction:column;}
+      .cal-day-area[hidden]{display:none !important;}
+      /* calendar mode: the day area keeps a real height of its own
+         (at least ~30% of the drawer) instead of being squeezed
+         into whatever the calendar leaves over; the day's records
+         scroll INSIDE the area, and the list's tail padding keeps
+         the last record clear of the app bar at the screen bottom.
+         The 設定／操作説明／データ folds stay below it in the body,
+         which still scrolls as a whole to reach them. */
+      .drawer.cal-mode .cal-day-area{height:34vh; min-height:240px;}
+      .drawer.cal-mode .cal-day-list{
+        flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden;
+        overscroll-behavior:contain; -webkit-overflow-scrolling:touch; scrollbar-width:thin;
+        padding-bottom:calc(22px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+      }
+      @media (max-height:680px){
+        .drawer.cal-mode .cal-day-area{height:32vh; min-height:190px;}
+      }
+      .cal-write-bar{margin-top:10px;}
+      .cal-write-bar[hidden]{display:none !important;}
+      .cal-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:5px;}
+      .cal-title{font-family:"Shippori Mincho",serif; font-size:16.5px; font-weight:600; color:#22343c; letter-spacing:.06em;}
+      .cal-head button{
+        width:34px; height:34px; border-radius:50%; cursor:pointer;
+        border:1px solid rgba(255,255,255,.7); color:#22606e; font-size:19px; line-height:1;
+        background:linear-gradient(165deg, rgba(255,255,255,.85), rgba(170,220,238,.5));
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.9), inset 0 -2px 4px rgba(38,110,145,.18), 0 1px 2px rgba(20,70,95,.14);
+        display:flex; align-items:center; justify-content:center;
+      }
+      .cal-week{display:grid; grid-template-columns:repeat(7,1fr); text-align:center; font-size:11px; color:var(--ink-soft); margin-bottom:3px;}
+      .cal-week .sun{color:#b4503f;}
+      .cal-week .sat{color:#33648f;}
+      .cal-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:3px;}
+      .cal-day{
+        position:relative; overflow:hidden; cursor:pointer;
+        border:1px solid rgba(255,255,255,.68);
+        border-radius:10px 10px 13px 13px / 8px 8px 14px 14px;
+        background:linear-gradient(163deg, rgba(255,255,255,.78) 0%, rgba(196,232,244,.5) 52%, rgba(120,186,216,.52) 100%);
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.85), inset 0 -3px 5px rgba(38,110,145,.16), 0 1px 2px rgba(20,70,95,.12);
+        min-height:29px; padding:2px 2px 3px; color:#22343c;
+        display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0;
+        font-size:12px; -webkit-tap-highlight-color:transparent;
+      }
+      .cal-day.other{opacity:.36;}
+      .cal-day .cal-num{line-height:1.25; font-weight:500;}
+      .cal-day.today{
+        border-color:rgba(255,255,255,.95);
+        background:radial-gradient(circle at 50% 14%, rgba(255,255,255,.98) 0%, rgba(198,234,248,.62) 46%, rgba(110,182,216,.6) 100%);
+        box-shadow:inset 0 1px 0 #fff, inset 0 -3px 6px rgba(38,110,145,.2), 0 0 11px rgba(110,200,240,.6);
+      }
+      .cal-day.today .cal-num{font-weight:800; color:#14586e;}
+      .cal-day.selected{
+        border-color:var(--accent);
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.9), inset 0 -3px 5px rgba(38,110,145,.2), 0 0 0 2px rgba(23,112,127,.45);
+      }
+      .cal-dots{display:flex; gap:3px; height:7px; align-items:center; justify-content:center;}
+      .cal-dot{
+        width:6px; height:6px; border-radius:50%; flex:none;
+        background:radial-gradient(circle at 32% 28%, #ffffff 0 24%, rgba(150,214,238,.92) 48%, rgba(38,120,160,.88) 100%);
+        box-shadow:inset 0 0 1px rgba(255,255,255,.9), 0 0 2px rgba(60,140,175,.35);
+      }
+      .cal-dot.reserve{width:7px; height:7px; background:transparent; border:1.8px solid #d98a2b; box-shadow:0 0 3px rgba(217,138,43,.35);}
+      @keyframes calJelly{
+        0%{transform:scale(1,1);}
+        22%{transform:scale(1.16,.74);}
+        42%{transform:scale(.89,1.13);}
+        62%{transform:scale(1.06,.94);}
+        80%{transform:scale(.97,1.03);}
+        100%{transform:scale(1,1);}
+      }
+      .cal-day.jelly{animation:calJelly .55s cubic-bezier(.3,1.35,.4,1);}
+      .cal-ripple{
+        position:absolute; left:50%; top:52%; width:12px; height:12px; margin:-6px 0 0 -6px;
+        border-radius:50%; border:2px solid rgba(56,150,195,.55); pointer-events:none;
+        animation:calRipple .6s ease-out forwards;
+      }
+      @keyframes calRipple{from{transform:scale(.35); opacity:.95;} to{transform:scale(4.4); opacity:0;}}
+      html.reduce-motion .cal-day.jelly{animation:none;}
+      html.reduce-motion .cal-ripple{display:none;}
+      @media (prefers-reduced-motion: reduce){
+        .cal-day.jelly{animation:none;}
+        .cal-ripple{display:none;}
+      }
+      .cal-day-head{margin-top:12px; font-size:13.5px; font-weight:700; color:#22343c; letter-spacing:.03em;}
+      .cal-day-list{display:flex; flex-direction:column; gap:8px; margin-top:8px;}
+      .cal-empty{font-size:12.5px; color:var(--ink-soft); text-align:center; padding:14px 0 6px; line-height:1.7;}
+      /* データ fold: the export / import actions that used to sit
+         loose at the very bottom now fold away with 設定 and
+         操作説明, below the records in both views */
+      .drawer-data{border-top:1px solid var(--panel-line); margin-top:12px; padding-top:10px; padding-bottom:2px;}
+      .data-body{
+        margin-top:8px; border:1px solid var(--panel-line); border-radius:12px;
+        background:rgba(255,255,255,.82); padding:10px 12px;
+      }
+      html[data-theme="evening"] .data-body, html[data-theme="night"] .data-body{background:rgba(255,255,255,.88);}
+      .data-body .drawer-foot{border-top:0; padding-top:0; margin-top:0;}
+      .data-note{font-size:10.5px; color:var(--ink-soft); margin:8px 0 0; line-height:1.55;}
       .drawer-foot{border-top:1px solid var(--panel-line); padding-top:12px; display:flex; gap:8px; flex-wrap:wrap;}
       /* the export / import actions sit on the same whitish wash as
          the list rows: accent-blue text straight on the translucent
@@ -1114,6 +1310,25 @@
          muted text button; its confirmation unfolds in place, in the
          same quiet size, instead of a dialog. Shown only for 記憶
          (toggled in openSheet). */
+      /* 浮かべる日 (未来への予約): a quiet block in the detail sheet,
+         shown for 記憶・メモ only. The date field and its two small
+         buttons follow the sheet-move row's muted manner. */
+      .sheet-float{margin-top:14px; padding-top:10px; border-top:1px dashed var(--panel-line);}
+      .sheet-float[hidden]{display:none !important;}
+      .sf-head{display:flex; align-items:baseline; gap:8px; flex-wrap:wrap;}
+      .sf-label{font-size:12.5px; font-weight:700; letter-spacing:.08em; color:var(--ink);}
+      .sf-state{font-size:12px; color:#8a5a1d; font-weight:700;}
+      .sf-controls{display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:7px;}
+      .sf-controls input[type="date"]{
+        border:1px solid var(--panel-line); border-radius:9px; background:rgba(255,255,255,.75);
+        color:var(--ink); font-size:13.5px; padding:5px 8px; min-height:36px; outline:none;
+      }
+      .sf-controls button{
+        border:1px solid var(--panel-line); border-radius:999px; background:transparent;
+        color:var(--ink-soft); font-size:12.5px; padding:4px 12px; min-height:36px; cursor:pointer;
+      }
+      .sf-controls #sheetFloatSet{color:var(--accent); font-weight:700; border-color:var(--accent);}
+      .sf-note{font-size:11.5px; color:var(--ink-soft); line-height:1.6; margin:7px 0 0;}
       .sheet-move{margin-top:12px; padding-top:8px; border-top:1px dashed var(--panel-line);}
       .sheet-move[hidden]{display:none !important;}
       .sheet-move-btn{
@@ -1503,6 +1718,7 @@
           </div>
           <div class="write-meta">
             <label class="write-date-wrap" id="writeDateWrap" hidden>日付<input id="writeDate" type="date" aria-label="日付" /></label>
+            <label class="write-float-wrap" id="writeFloatWrap" hidden>浮かべる日<input id="writeFloatDate" type="date" aria-label="浮かべる日（未来に浮かべる予約）" /></label>
             <label class="write-source-wrap" id="writeSourceWrap">出典<input id="writeSource" type="text" placeholder="出典・誰の言葉か" aria-label="出典" /></label>
             <label class="write-tag-wrap" id="writeTagWrap" hidden>タグ<input id="writeTag" type="text" placeholder="タグ（例：旅）" aria-label="タグ" /></label>
           </div>
@@ -1523,21 +1739,49 @@
 
     <div class="drawer-backdrop" id="drawerBackdrop"></div>
     <aside class="drawer" id="drawer" aria-label="汀リスト" hidden>
+      <div class="drawer-top">
       <div class="drawer-head">
-        <div>
+        <div class="drawer-title">
           <h2>汀リスト</h2>
           <span class="drawer-count" id="drawerCount"></span>
         </div>
         <button type="button" class="drawer-close" id="drawerClose" aria-label="閉じる">✕</button>
       </div>
-      <input type="search" id="searchInput" placeholder="言葉・出典・タグで探す" aria-label="検索" />
-      <div class="filter-row" role="group" aria-label="絞り込み">
+      <div class="search-wrap" id="searchWrap">
+        <input type="search" id="searchInput" placeholder="言葉・出典・タグで探す" aria-label="検索" />
+        <button type="button" id="searchClear" aria-label="検索を解除" hidden>✕</button>
+      </div>
+      <div class="search-status" id="searchStatus" hidden role="status"></div>
+      <div class="filter-row filter-main" role="group" aria-label="絞り込み">
         <button type="button" data-filter="all" aria-pressed="true">すべて</button>
         <button type="button" data-filter="quote" aria-pressed="false">名言</button>
         <button type="button" data-filter="memory" aria-pressed="false">記憶</button>
         <button type="button" data-filter="memo" aria-pressed="false">メモ</button>
         <button type="button" data-filter="diary" aria-pressed="false">日記</button>
-        <button type="button" data-filter="pinned" aria-pressed="false">固定のみ</button>
+        <button type="button" class="pinned-chip" data-filter="pinned" aria-pressed="false">固定のみ</button>
+      </div>
+      <div class="filter-row tag-row" id="tagFilterRow" hidden role="group" aria-label="タグで絞り込み"></div>
+      <div class="view-toggle" role="group" aria-label="見方の切り替え">
+        <button type="button" id="viewListBtn" aria-pressed="true">リスト</button>
+        <button type="button" id="viewCalBtn" aria-pressed="false">カレンダー</button>
+      </div>
+      <div class="cal-wrap" id="calWrap" hidden>
+        <div class="cal-head">
+          <button type="button" id="calPrev" aria-label="前の月へ">‹</button>
+          <div class="cal-title" id="calTitle"></div>
+          <button type="button" id="calNext" aria-label="次の月へ">›</button>
+        </div>
+        <div class="cal-week" aria-hidden="true"><span class="sun">日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span class="sat">土</span></div>
+        <div class="cal-grid" id="calGrid"></div>
+      </div>
+      </div>
+      <div class="drawer-body" id="drawerBody">
+      <div class="cal-day-area" id="calDayArea" hidden>
+        <div class="cal-day-head" id="calDayHead"></div>
+        <div class="cal-day-list" id="calDayList"></div>
+        <div class="cal-write-bar" id="calWriteBar" hidden>
+          <button type="button" class="diary-write-btn" id="calWriteBtn">＋ この日で書く</button>
+        </div>
       </div>
       <div class="diary-write-bar" id="diaryWriteBar" hidden>
         <button type="button" class="diary-write-btn" id="diaryWriteBtn">＋ 日記を書く</button>
@@ -1593,6 +1837,8 @@
           <p>季節は日付で自動で変わります：春は桜の花びらが舞い、夏は花火が水面に映り、秋は紅葉が漂います。統合ピルのシートで手動でも切り替えられます（「自動」のときピルには「自動・冬」のように現在の季節も表示されます）</p>
           <p>水面の項目は統合ピルのシートで切り替えます。「言葉」は名言・記憶、「名言のみ」では出典のある名言だけが浮かび記憶は浮かびません。メモは日付（その日）の分だけが「今日のメモ」に浮かびます</p>
           <p>日記のつもりで記憶に書いてしまったときは、その記憶の詳細（カードや汀リストから開く画面）の下にある小さな「日記へ移動」で日記に移せます。本文・日付・タグはそのまま残ります</p>
+          <p>汀リストの検索欄では、本文・出典・タグを横断して探せます。種類の絞り込みやタグのチップと組み合わせることもでき、検索中はヒット件数が出ます（✕で解除）。記憶とメモには「浮かべる日」を予約できます：詳細画面か記入画面で日付を指定すると、その日まで水面に出ずに眠り、当日に浮かび上がって「今日の一枚」の候補になります。過ぎれば通常の浮かび方に戻ります</p>
+          <p>汀リストの「カレンダー」に切り替えると、カレンダーが上に固定され、月ごとに記録のある日が泡の印で分かり、予約のある日には輪の印が付きます。開いた時点では今日が選ばれていて、日を押すとカレンダーの下の記録だけがその日のものに入れ替わります（記録を押すと詳細が開きます）。記録のない日には、その日付で書ける「＋この日で書く」が出ます。前後の月へは矢印で移れます。書き出しと読み込みは、リストでもカレンダーでも記録の下にある「データ」の折りたたみの中にあります</p>
           <p>水面に一度に出る言葉は数に限りがあります：ブイで固定したものと今日の一枚・記念日の記憶は常に浮かび、残りは新しい順に上限までです。待っている言葉は汀リストに残り、一覧から選ぶと水面に浮かび上がります。水面の下のボタンで古い言葉へ入れ替えることもできます。上限は「設定」の「水面に出す数」で変えられます</p>
           <p>「記入」を開くと、水面だけを背景にした大画面で書けます。名言・記憶・メモ・日記はすべて同じ画面で、書いている間はボタンも浮かぶ言葉も隠れて、水面だけが見えます。日記は水面には浮かばず、汀リストの「日記」に残ります。書きかけの日記は下書きとして自動で残ります</p>
           <p>「読み込む」では、person-memo形式のJSON（records／peopleを持つファイル）も取り込めます。名言（kotono）は本文末尾の発言者名と作品タグから出典を作り、日付もそのまま記録します（日付はカード表面には出ず、詳細と汀リストで見られます）。hobby／workは記憶、quickは日記として取り込み、peopleIdsの人物名はタグに入るので名前でも探せます</p>
@@ -1604,10 +1850,20 @@
           <p>日記を書く画面では、隅の「背景」で水面と焚き火を切り替えられます。焚き火では星空と焚き火のある夜の場面がシートの後ろに流れ、シートが炎の色にほんのり染まります。水音がオンならパチパチ音も重なります。選んだ背景はこの端末に保存されます</p>
         </div>
       </div>
-      <div class="drawer-foot">
-        <button type="button" id="exportJsonBtn">JSONで書き出す</button>
-        <button type="button" id="exportTxtBtn">テキストで書き出す</button>
-        <label for="importFile">読み込む<input id="importFile" type="file" accept=".json,application/json" hidden /></label>
+      <div class="drawer-data">
+        <button type="button" class="help-toggle" id="dataToggle" aria-expanded="false" aria-controls="dataBody">
+          <span>データ</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="data-body" id="dataBody" hidden>
+          <div class="drawer-foot">
+            <button type="button" id="exportJsonBtn">JSONで書き出す</button>
+            <button type="button" id="exportTxtBtn">テキストで書き出す</button>
+            <label for="importFile">読み込む<input id="importFile" type="file" accept=".json,application/json" hidden /></label>
+          </div>
+          <p class="data-note">書き出しはこの端末にある記録をファイルにします。読み込むでは、書き出したJSONや person-memo 形式のJSONを取り込めます</p>
+        </div>
+      </div>
       </div>
     </aside>
 
@@ -1621,6 +1877,15 @@
           <button type="button" class="btn-plain" id="sheetEditBtn">編集する</button>
           <button type="button" class="btn-danger" id="sheetDeleteBtn">水底に沈める（削除）</button>
           <button type="button" class="btn-plain" id="sheetCloseBtn">閉じる</button>
+        </div>
+        <div class="sheet-float" id="sheetFloatRow" hidden>
+          <div class="sf-head"><span class="sf-label">浮かべる日</span><span class="sf-state" id="sheetFloatState"></span></div>
+          <div class="sf-controls">
+            <input type="date" id="sheetFloatDate" aria-label="浮かべる日" />
+            <button type="button" id="sheetFloatSet">予約する</button>
+            <button type="button" id="sheetFloatClear">解除</button>
+          </div>
+          <p class="sf-note">指定した日までは水面に出ず、その日に浮かび上がって「今日の一枚」の候補になります</p>
         </div>
         <div class="sheet-move" id="sheetMoveRow" hidden>
           <button type="button" class="sheet-move-btn" id="sheetMoveBtn">日記へ移動</button>
@@ -2212,6 +2477,23 @@ return parts[1] === String(d.getMonth() + 1).padStart(2, "0") && parts[2] === St
 var anniversaryIds = {};
 var todayPickId = null;
 var todayIsAnniversary = false;
+/* ---- 未来に浮かべる予約 (浮かべる日) ----
+   記憶・メモだけが持てる予約日 floatDate (YYYY-MM-DD)。日記は水面に
+   浮かばず、名言は対象外。予約日より前は浮上ローテーションに出ず
+   汀リストで眠り、当日は強制的に浮かんで今日の一枚の候補になり、
+   過ぎたら通常の浮上に戻る。当日判定は端末の日付 (todayKeyOf)。 */
+var reservedIds = {};
+var todayIsReservation = false;
+function isReservable(m){ return !!m && (m.type === "memory" || m.type === "memo"); }
+function floatDateOf(m){
+return (m && typeof m.floatDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(m.floatDate))? m.floatDate: "";
+}
+function isReservedFuture(m){ var fd = floatDateOf(m); return !!fd && fd > todayKeyOf(); }
+function isReservedToday(m){ var fd = floatDateOf(m); return !!fd && fd === todayKeyOf(); }
+function floatDateLabel(fd){
+var p = String(fd).split("-");
+return p.length === 3? (Number(p[1]) + "月" + Number(p[2]) + "日"): fd;
+}
 /* anniversary centre display is once a day: true once today's
    anniversary notice has already been shown on an earlier open */
 function anniversaryNoticeShownToday(){
@@ -2234,7 +2516,9 @@ return m.type === "memo" && (!m.date || m.date === todayKeyOf());
 }
 function shouldFloat(m){
 if(!m || m.type === "diary") return false;
+if(isReservable(m) && isReservedFuture(m)) return false; /* 予約の日までは沈んだまま */
 if(state.surfaceMode === "quotes") return m.type === "quote";
+if(isReservable(m) && isReservedToday(m)) return true; /* 予約の当日は、どの水面でも浮かぶ */
 if(state.surfaceMode === "todayMemo") return isTodayMemo(m);
 if(state.surfaceMode === "all") return m.type === "quote" || m.type === "memory" || m.type === "memo";
 return m.type === "quote" || m.type === "memory";
@@ -2268,7 +2552,7 @@ if(dd) return dd;
 return String(b.id).localeCompare(String(a.id));
 }
 function isForcedSurface(m){
-return !!m.pinned || m.id === todayPickId || !!anniversaryIds[m.id];
+return !!m.pinned || m.id === todayPickId || !!anniversaryIds[m.id] || !!reservedIds[m.id];
 }
 function visibleMemos(){
 var pool = floatingMemos();
@@ -2306,16 +2590,25 @@ function typeLabel(type){
 return type === "quote"? "名言": type === "memory"? "記憶": type === "memo"? "メモ": type === "diary"? "日記": "名言";
 }
 function computeTodayPick(){
-anniversaryIds = {};
+anniversaryIds = {}; reservedIds = {};
 var ann = [];
 /* in the 名言のみ view the pick is a 名言 too, and anniversary
    記憶 (a kind of 記憶) neither surfaces nor takes the centre */
 var quotesOnly = state.surfaceMode === "quotes";
 if(!quotesOnly) state.memos.forEach(function(m){ if(isAnniversaryMemo(m)){ anniversaryIds[m.id] = true; ann.push(m); } });
+/* words whose 浮かべる日 is today: they surface today whatever the
+   rotation says, and join the 今日の一枚 candidacy — a reservation
+   made for today outranks the daily hash pick (記念日 still wins) */
+var resToday = [];
+if(!quotesOnly) state.memos.forEach(function(m){ if(isReservable(m) && isReservedToday(m)){ reservedIds[m.id] = true; resToday.push(m); } });
 var words = state.memos.filter(function(m){ return quotesOnly? m.type === "quote": (m.type === "quote" || m.type === "memory"); });
+todayIsReservation = false;
 if(ann.length){
 ann.sort(function(a, b){ return (b.createdAt || 0) - (a.createdAt || 0); });
 todayPickId = ann[0].id; todayIsAnniversary = true;
+} else if(resToday.length){
+resToday.sort(function(a, b){ return (b.createdAt || 0) - (a.createdAt || 0); });
+todayPickId = resToday[0].id; todayIsAnniversary = false; todayIsReservation = true;
 } else if(words.length){
 var key = todayKeyOf(); var hash = 0;
 for(var i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
@@ -5710,9 +6003,9 @@ meta.appendChild(badge);
 var metaText = m.type === "quote"? (m.source || ""): [m.date, m.tag].filter(Boolean).join(" ・ ");
 if(metaText){ var ms = document.createElement("span"); ms.textContent = metaText; meta.appendChild(ms);}
 card.appendChild(buoy);
-if(m.id === todayPickId || anniversaryIds[m.id]){
+if(m.id === todayPickId || anniversaryIds[m.id] || reservedIds[m.id]){
 var tlabel = document.createElement("span"); tlabel.className = "today-label";
-tlabel.textContent = anniversaryIds[m.id]? "記念日の記憶": "今日の一枚";
+tlabel.textContent = anniversaryIds[m.id]? "記念日の記憶": (m.id === todayPickId? "今日の一枚": "今日浮かぶ予約");
 card.appendChild(tlabel);
 }
 card.appendChild(txt); card.appendChild(meta);
@@ -6253,6 +6546,8 @@ var writeTagEl = document.getElementById("writeTag");
 var writeTextEl = document.getElementById("writeText");
 var writeStatusEl = document.getElementById("writeStatus");
 var writeDateWrap = document.getElementById("writeDateWrap");
+var writeFloatEl = document.getElementById("writeFloatDate");
+var writeFloatWrap = document.getElementById("writeFloatWrap");
 var writeSourceWrap = document.getElementById("writeSourceWrap");
 var writeTagWrap = document.getElementById("writeTagWrap");
 var writeSaveLabel = document.getElementById("writeSaveLabel");
@@ -6329,6 +6624,7 @@ wTypeMemory.setAttribute("aria-pressed", type === "memory"? "true": "false");
 wTypeMemo.setAttribute("aria-pressed", type === "memo"? "true": "false");
 wTypeDiary.setAttribute("aria-pressed", type === "diary"? "true": "false");
 writeDateWrap.hidden = false; /* every kind can carry a date now — 名言 included */
+if(writeFloatWrap) writeFloatWrap.hidden = !(type === "memory" || type === "memo"); /* 浮かべる日 is for 記憶・メモ only */
 writeSourceWrap.hidden = type !== "quote";
 writeTagWrap.hidden = !(type === "memory" || type === "diary");
 writeTagEl.placeholder = type === "memory"? "ひとことタグ（例：旅）": "タグ（例：旅）";
@@ -6374,10 +6670,12 @@ function scheduleWriteDraft(){
 clearTimeout(writeDraftTimer);
 writeDraftTimer = setTimeout(persistWriteDraft, 400);
 }
+var pendingWriteDate = "";
 function openWriteScreen(type, editMemo){
 if(!writeScreen) return;
 if(typeof closeSheet === "function") closeSheet();
 if(typeof closeDrawer === "function") closeDrawer();
+var presetDate = pendingWriteDate; pendingWriteDate = "";
 clearTimeout(writeDraftTimer);
 writeEditingId = editMemo? editMemo.id: null;
 if(editMemo){
@@ -6385,17 +6683,21 @@ writeTextEl.value = editMemo.text || "";
 writeSourceEl.value = editMemo.source || "";
 writeDateEl.value = editMemo.date || "";
 writeTagEl.value = editMemo.tag || "";
+if(writeFloatEl) writeFloatEl.value = floatDateOf(editMemo);
 setWriteType(editMemo.type);
-} else if(type === "diary" && state.diaryDraft && (state.diaryDraft.text || state.diaryDraft.tag)){
+} else if(type === "diary" && !presetDate && state.diaryDraft && (state.diaryDraft.text || state.diaryDraft.tag)){
 writeTextEl.value = state.diaryDraft.text || "";
 writeSourceEl.value = "";
 writeDateEl.value = state.diaryDraft.date || todayKeyOf();
 writeTagEl.value = state.diaryDraft.tag || "";
+if(writeFloatEl) writeFloatEl.value = "";
 setWriteType("diary");
 if(writeStatusEl) writeStatusEl.textContent = "下書きを復元しました";
 } else {
 writeTextEl.value = ""; writeSourceEl.value = ""; writeTagEl.value = ""; writeDateEl.value = "";
+if(writeFloatEl) writeFloatEl.value = "";
 setWriteType(type || lastWriteType || "quote");
+if(presetDate) writeDateEl.value = presetDate;
 }
 writeSwayY = 0; writeSwayR = 0;
 if(writeSheet) writeSheet.style.transform = "";
@@ -6434,6 +6736,7 @@ em.text = text; em.type = type;
 em.source = type === "quote"? writeSourceEl.value.trim(): "";
 em.date = writeDateEl.value || (type === "memo" || type === "diary"? todayKeyOf(): "");
 em.tag = (type === "memory" || type === "diary")? writeTagEl.value.trim(): "";
+em.floatDate = (type === "memory" || type === "memo") && writeFloatEl? (writeFloatEl.value || ""): "";
 em.surfacedAt = Date.now();
 if(em.type === "diary"){ em.pinned = false; }
 save();
@@ -6487,12 +6790,20 @@ id: uid(), type: type, text: text,
 source: type === "quote"? writeSourceEl.value.trim(): "",
 date: writeDateEl.value || (type === "memo"? todayKeyOf(): ""),
 tag: newTag,
+floatDate: (type === "memory" || type === "memo") && writeFloatEl? (writeFloatEl.value || ""): "",
 pinned: false,
 fx: spawnFx, fy: spawnFy,
 createdAt: Date.now(), surfacedAt: Date.now()
 };
 state.memos.push(m); save();
 finishWriteScreen();
+if(isReservable(m) && isReservedFuture(m)){
+/* a word reserved for a future day sinks quietly and waits:
+   it does not surface now, whatever the surface mode */
+renderMemos(false);
+toast(floatDateLabel(m.floatDate) + "に浮かぶよう予約しました（汀リストに残っています）");
+return;
+}
 if(m.type === "memo" && isTodayMemo(m) && (state.surfaceMode === "words" || state.surfaceMode === "quotes")){
 /* a memo for today: switch the surface so it can be seen at once */
 applySurfaceMode("todayMemo");
@@ -6608,7 +6919,11 @@ var lines = [];
 if(m.type === "quote" && m.source) lines.push("出典：" + m.source);
 if(m.date) lines.push("日付：" + m.date);
 if(m.tag) lines.push("タグ：" + m.tag);
+var sfd = floatDateOf(m);
+if(isReservable(m) && sfd) lines.push("浮かべる日：" + sfd);
 if(m.type === "diary") lines.push("日記は水面には浮かばず、汀リストに残ります");
+else if(isReservable(m) && isReservedFuture(m)) lines.push(floatDateLabel(sfd) + "まで水底で眠ります");
+else if(isReservable(m) && isReservedToday(m)) lines.push("今日が浮かべる日です");
 else if(m.type === "memo") lines.push(isTodayMemo(m)? "今日のメモとして浮かびます": "日付の日に「今日のメモ」へ浮かびます");
 else lines.push(m.pinned? "ブイで固定中（流れません）": "波に漂っています");
 sheetMeta.textContent = lines.join("\n");
@@ -6619,6 +6934,7 @@ sheetPinBtn.textContent = m.pinned? "固定を外す": "ブイで固定する";
    by mistake in place of a diary entry */
 if(sheetMoveRow) sheetMoveRow.hidden = m.type !== "memory";
 resetSheetMove();
+syncSheetFloat(m);
 sheetBackdrop.classList.add("open");
 if(shouldFloat(m)) addRipple(m.fx * W + 50, m.fy * H + 14, false);
 }
@@ -6672,6 +6988,53 @@ save(); closeSheet(); renderMemos(false);
 toast("日記へ移動しました（汀リストの「日記」にあります）");
 });
 
+/* ---------------- 浮かべる日 in the detail sheet ----------------
+   記憶・メモ only. Setting a future date sinks the word out of the
+   rotation until that day (renderMemos picks the change up at
+   once); clearing returns it to the normal rotation. The sheet
+   stays open and re-renders its own state line. */
+var sheetFloatRow = document.getElementById("sheetFloatRow");
+var sheetFloatDateEl = document.getElementById("sheetFloatDate");
+var sheetFloatStateEl = document.getElementById("sheetFloatState");
+function syncSheetFloat(m){
+if(!sheetFloatRow) return;
+sheetFloatRow.hidden = !isReservable(m);
+if(!isReservable(m)) return;
+var fd = floatDateOf(m);
+if(sheetFloatDateEl) sheetFloatDateEl.value = fd;
+if(sheetFloatStateEl){
+sheetFloatStateEl.textContent = !fd? ""
+: isReservedFuture(m)? floatDateLabel(fd) + "に浮かぶ予定です"
+: isReservedToday(m)? "今日が浮かぶ日です"
+: "予約日は過ぎました（通常どおり浮かびます）";
+}
+var clearBtn = document.getElementById("sheetFloatClear");
+if(clearBtn) clearBtn.style.display = fd? "": "none";
+}
+var sheetFloatSetBtn = document.getElementById("sheetFloatSet");
+if(sheetFloatSetBtn) sheetFloatSetBtn.addEventListener("click", function(){
+var m = findMemo(selectedId); if(!m || !isReservable(m)) return;
+var v = sheetFloatDateEl? sheetFloatDateEl.value: "";
+if(!/^\d{4}-\d{2}-\d{2}$/.test(v || "")){ toast("浮かべる日を選んでください"); return; }
+m.floatDate = v;
+m.surfacedAt = Date.now();
+save();
+openSheet(m.id);
+renderMemos(false);
+if(typeof renderCalendar === "function" && drawerView === "calendar") renderCalendar();
+toast(v > todayKeyOf()? floatDateLabel(v) + "に浮かぶよう予約しました": "浮かべる日を設定しました");
+});
+var sheetFloatClearBtn = document.getElementById("sheetFloatClear");
+if(sheetFloatClearBtn) sheetFloatClearBtn.addEventListener("click", function(){
+var m = findMemo(selectedId); if(!m || !isReservable(m)) return;
+m.floatDate = "";
+save();
+openSheet(m.id);
+renderMemos(false);
+if(typeof renderCalendar === "function" && drawerView === "calendar") renderCalendar();
+toast("浮かべる日の予約を解除しました");
+});
+
 /* ---------------- shore list ---------------- */
 var drawer = document.getElementById("drawer");
 var drawerBackdrop = document.getElementById("drawerBackdrop");
@@ -6679,12 +7042,22 @@ var shoreList = document.getElementById("shoreList");
 var drawerCount = document.getElementById("drawerCount");
 var searchInput = document.getElementById("searchInput");
 var listFilter = "all";
+var listTag = "";
+var drawerView = "list";
 var drawerHideTimer = null;
 function openDrawer(){
 clearTimeout(drawerHideTimer);
 drawer.hidden = false;
 void drawer.offsetWidth;
-drawer.classList.add("open"); drawerBackdrop.classList.add("open"); renderList();
+drawer.classList.add("open"); drawerBackdrop.classList.add("open");
+if(drawerView === "calendar"){
+/* opening on the calendar starts on today, with today's records
+   already listed under the fixed month grid */
+calSelected = todayKeyOf();
+var nd = new Date(); calCursor = { y: nd.getFullYear(), mo: nd.getMonth() };
+var db = document.getElementById("drawerBody"); if(db) db.scrollTop = 0;
+}
+renderList();
 }
 function closeDrawer(){
 drawer.classList.remove("open"); drawerBackdrop.classList.remove("open");
@@ -6745,7 +7118,25 @@ settingsBody.hidden = !open;
 settingsToggle.setAttribute("aria-expanded", open? "true": "false");
 });
 }
+/* データ at the bottom of the drawer: 書き出し／読み込みはこの
+   折りたたみの中にまとめ、初期状態は閉じる（リストでも
+   カレンダーでも、記録より下に置く） */
+var dataToggle = document.getElementById("dataToggle");
+var dataBody = document.getElementById("dataBody");
+if(dataToggle && dataBody){
+dataToggle.addEventListener("click", function(){
+var open = dataBody.hidden;
+dataBody.hidden = !open;
+dataToggle.setAttribute("aria-expanded", open? "true": "false");
+});
+}
 searchInput.addEventListener("input", renderList);
+var searchClearBtn = document.getElementById("searchClear");
+if(searchClearBtn) searchClearBtn.addEventListener("click", function(){
+searchInput.value = "";
+renderList();
+searchInput.focus();
+});
 Array.prototype.forEach.call(document.querySelectorAll("[data-filter]"), function(btn){
 btn.addEventListener("click", function(){
 listFilter = btn.dataset.filter;
@@ -6755,10 +7146,71 @@ b.setAttribute("aria-pressed", b === btn? "true": "false");
 renderList();
 });
 });
+/* one shore-list row, shared by the list view and the calendar's
+   day list: type badge, date/tag line, and the state markers
+   (固定中 / 待機中 / 水底近く / 浮かべる日の予約) */
+function buildShoreItem(m, visIds){
+var btn = document.createElement("button"); btn.type = "button"; btn.className = "shore-item";
+var t = document.createElement("div"); t.className = "si-text"; t.textContent = m.text;
+var meta = document.createElement("div"); meta.className = "si-meta";
+var badge = document.createElement("span"); badge.className = "memo-type";
+badge.textContent = typeLabel(m.type);
+badge.style.background = m.type === "quote"? "rgba(46,139,154,.16)": m.type === "memory"? "rgba(196,132,52,.18)": m.type === "memo"? "rgba(46,140,90,.18)": "rgba(120,100,90,.20)";
+badge.style.color = m.type === "quote"? "#22606e": m.type === "memory"? "#8a5a1d": m.type === "memo"? "#1d6b40": "#6b5546";
+badge.style.fontSize = "10px"; badge.style.fontWeight = "700"; badge.style.padding = "1px 6px"; badge.style.borderRadius = "999px";
+meta.appendChild(badge);
+var mt = m.type === "quote"? [m.source, m.tag, m.date].filter(Boolean).join(" ・ "): [m.date, m.tag].filter(Boolean).join(" ・ ");
+if(mt){ var s = document.createElement("span"); s.textContent = mt; meta.appendChild(s);}
+if(m.pinned){ var p = document.createElement("span"); p.textContent = "⚓ 固定中"; meta.appendChild(p);}
+var rfd = floatDateOf(m);
+if(isReservable(m) && rfd && isReservedFuture(m)){ var rs = document.createElement("span"); rs.className = "si-reserve"; rs.textContent = floatDateLabel(rfd) + "に浮かぶ"; meta.appendChild(rs);}
+else if(isReservable(m) && rfd && isReservedToday(m)){ var rt = document.createElement("span"); rt.className = "si-reserve"; rt.textContent = "今日浮かびます"; meta.appendChild(rt);}
+if(shouldFloat(m) && !(visIds && visIds[m.id])){ var wt = document.createElement("span"); wt.textContent = "水面は待機中"; meta.appendChild(wt);}
+if(isSunk(m) && !isReservedFuture(m)){ var sk = document.createElement("span"); sk.textContent = "水底近く"; meta.appendChild(sk);}
+btn.appendChild(t); btn.appendChild(meta);
+btn.addEventListener("click", function(){
+closeDrawer();
+if(m.type === "diary" || !shouldFloat(m)){ openSheet(m.id); return; }
+/* a word waiting below the surface is brought up first, so the
+   reader sees it float before its detail sheet opens */
+if(!memoEls[m.id]) surfaceMemoByRequest(m.id);
+focusMemo(m.id); emergeMemo(m.id);
+setTimeout(function(){ openSheet(m.id);}, 350);
+});
+return btn;
+}
+/* tag chips under the type filters: one chip per distinct tag in
+   the records; tapping narrows the list to that tag (tapping the
+   same chip again releases it). Combines with the type filter
+   and the full-text search. */
+function renderTagRow(){
+var row = document.getElementById("tagFilterRow");
+if(!row) return;
+var seen = {}, tags = [];
+state.memos.forEach(function(m){
+var tg = (m.tag || "").trim();
+if(tg && !seen[tg]){ seen[tg] = true; tags.push(tg); }
+});
+tags.sort();
+if(listTag && !seen[listTag]) listTag = "";
+if(!tags.length){ row.hidden = true; row.innerHTML = ""; return; }
+row.hidden = false;
+row.innerHTML = "";
+tags.forEach(function(tg){
+var b = document.createElement("button"); b.type = "button";
+b.textContent = "#" + tg;
+b.setAttribute("aria-pressed", listTag === tg? "true": "false");
+b.addEventListener("click", function(){ listTag = (listTag === tg)? "": tg; renderList(); });
+row.appendChild(b);
+});
+}
 function renderList(){
 if(!shoreList) return;
+drawerCount.textContent = "全" + state.memos.length + "件（水面" + visibleMemos().length + "・対象" + floatingMemos().length + "・日記" + state.memos.filter(function(x){ return x.type === "diary"; }).length + "）";
+if(drawerView === "calendar"){ renderCalendar(); return; }
 var dwb = document.getElementById("diaryWriteBar");
 if(dwb) dwb.hidden = listFilter !== "diary";
+renderTagRow();
 var q = (searchInput.value || "").trim().toLowerCase();
 var items = state.memos.filter(function(m){
 if(listFilter === "quote" && m.type!== "quote") return false;
@@ -6766,13 +7218,29 @@ if(listFilter === "memory" && m.type!== "memory") return false;
 if(listFilter === "memo" && m.type!== "memo") return false;
 if(listFilter === "diary" && m.type!== "diary") return false;
 if(listFilter === "pinned" &&!m.pinned) return false;
+if(listTag && (m.tag || "").trim() !== listTag) return false;
 if(q){
-var hay = (m.text + " " + (m.source||"") + " " + (m.tag||"") + " " + (m.date||"")).toLowerCase();
+var hay = (m.text + " " + (m.source||"") + " " + (m.tag||"") + " " + (m.date||"") + " " + (m.floatDate||"")).toLowerCase();
 if(hay.indexOf(q) === -1) return false;
 }
 return true;
 });
-drawerCount.textContent = "全" + state.memos.length + "件（水面に" + visibleMemos().length + "件／対象" + floatingMemos().length + "件・日記" + state.memos.filter(function(x){ return x.type === "diary"; }).length + "件）";
+/* search status: the clear button lives in the field while a
+   query is typed; the status line names the hit count (and the
+   active tag, when one is narrowing the list too) */
+if(searchClearBtn) searchClearBtn.hidden = !q;
+var searchStatusEl = document.getElementById("searchStatus");
+if(searchStatusEl){
+if(q || listTag){
+var sparts = [];
+if(q) sparts.push("「" + (searchInput.value || "").trim() + "」");
+if(listTag) sparts.push("タグ「" + listTag + "」");
+searchStatusEl.textContent = sparts.join("・") + "で " + items.length + " 件見つかりました";
+searchStatusEl.hidden = false;
+} else {
+searchStatusEl.hidden = true;
+}
+}
 var visIds = {};
 visibleMemos().forEach(function(m){ visIds[m.id] = true; });
 shoreList.innerHTML = "";
@@ -6788,33 +7256,190 @@ if(dd !== 0) return dd;
 }
 return b.createdAt - a.createdAt;
 }).forEach(function(m){
-var btn = document.createElement("button"); btn.type = "button"; btn.className = "shore-item";
-var t = document.createElement("div"); t.className = "si-text"; t.textContent = m.text;
-var meta = document.createElement("div"); meta.className = "si-meta";
-var badge = document.createElement("span"); badge.className = "memo-type";
-badge.textContent = typeLabel(m.type);
-badge.style.background = m.type === "quote"? "rgba(46,139,154,.16)": m.type === "memory"? "rgba(196,132,52,.18)": m.type === "memo"? "rgba(46,140,90,.18)": "rgba(120,100,90,.20)";
-badge.style.color = m.type === "quote"? "#22606e": m.type === "memory"? "#8a5a1d": m.type === "memo"? "#1d6b40": "#6b5546";
-badge.style.fontSize = "10px"; badge.style.fontWeight = "700"; badge.style.padding = "1px 6px"; badge.style.borderRadius = "999px";
-meta.appendChild(badge);
-var mt = m.type === "quote"? [m.source, m.tag, m.date].filter(Boolean).join(" ・ "): [m.date, m.tag].filter(Boolean).join(" ・ ");
-if(mt){ var s = document.createElement("span"); s.textContent = mt; meta.appendChild(s);}
-if(m.pinned){ var p = document.createElement("span"); p.textContent = "⚓ 固定中"; meta.appendChild(p);}
-if(shouldFloat(m) && !visIds[m.id]){ var wt = document.createElement("span"); wt.textContent = "水面は待機中"; meta.appendChild(wt);}
-if(isSunk(m)){ var sk = document.createElement("span"); sk.textContent = "水底近く"; meta.appendChild(sk);}
-btn.appendChild(t); btn.appendChild(meta);
-btn.addEventListener("click", function(){
-closeDrawer();
-if(m.type === "diary" || !shouldFloat(m)){ openSheet(m.id); return; }
-/* a word waiting below the surface is brought up first, so the
-   reader sees it float before its detail sheet opens */
-if(!memoEls[m.id]) surfaceMemoByRequest(m.id);
-focusMemo(m.id); emergeMemo(m.id);
-setTimeout(function(){ openSheet(m.id);}, 350);
-});
-shoreList.appendChild(btn);
+shoreList.appendChild(buildShoreItem(m, visIds));
 });
 }
+
+/* ---------------- calendar view (カレンダーで振り返る) ----------------
+   A month of water-slab days inside the same drawer. A day's
+   records are indexed by their date (日付のないものは書いた日);
+   days with records carry bubble dots, days holding a 浮かべる日
+   reservation carry one hollow amber ring. Tapping a day lists
+   its records below the grid (rows are the same shore items, so
+   a tap there opens the detail sheet exactly as in the list).
+   The jelly squash + ripple are tap-only and are skipped
+   entirely while reduceMotion is on (the app's アニメーション
+   setting, which itself can override the OS preference). */
+var viewListBtn = document.getElementById("viewListBtn");
+var viewCalBtn = document.getElementById("viewCalBtn");
+var calWrap = document.getElementById("calWrap");
+var calGrid = document.getElementById("calGrid");
+var calTitle = document.getElementById("calTitle");
+var calDayHead = document.getElementById("calDayHead");
+var calDayList = document.getElementById("calDayList");
+var calCursor = null;
+var calSelected = todayKeyOf();
+var CAL_WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
+function recordKeyOf(m){
+if(m.date && /^\d{4}-\d{2}-\d{2}$/.test(m.date)) return m.date;
+return todayKeyOf(new Date(m.createdAt || Date.now()));
+}
+function setDrawerView(v){
+drawerView = v === "calendar"? "calendar": "list";
+var cal = drawerView === "calendar";
+var drawerEl = document.getElementById("drawer");
+if(drawerEl) drawerEl.classList.toggle("cal-mode", cal);
+if(viewListBtn) viewListBtn.setAttribute("aria-pressed", cal? "false": "true");
+if(viewCalBtn) viewCalBtn.setAttribute("aria-pressed", cal? "true": "false");
+if(calWrap) calWrap.hidden = !cal;
+/* the search field belongs to the list: in calendar mode it (and
+   its hit-count line) is hidden so the calendar rides up into the
+   freed space. The typed query is never touched, so going back to
+   the list restores the field with its state intact (renderList
+   re-derives the status line). */
+var swEl = document.getElementById("searchWrap");
+if(swEl) swEl.hidden = cal;
+var ssEl = document.getElementById("searchStatus");
+if(ssEl && cal) ssEl.hidden = true;
+var cda = document.getElementById("calDayArea");
+if(cda) cda.hidden = !cal;
+if(shoreList) shoreList.style.display = cal? "none": "";
+var dwb = document.getElementById("diaryWriteBar");
+if(dwb) dwb.hidden = cal || listFilter !== "diary";
+var db = document.getElementById("drawerBody");
+if(db) db.scrollTop = 0;
+if(cal){
+/* switching to the calendar always lands on today: the month
+   containing today, today selected, today's records below */
+calSelected = todayKeyOf();
+var nd = new Date(); calCursor = { y: nd.getFullYear(), mo: nd.getMonth() };
+renderCalendar();
+} else renderList();
+}
+if(viewListBtn) viewListBtn.addEventListener("click", function(){ setDrawerView("list"); });
+if(viewCalBtn) viewCalBtn.addEventListener("click", function(){ setDrawerView("calendar"); });
+var calPrevBtn = document.getElementById("calPrev");
+var calNextBtn = document.getElementById("calNext");
+if(calPrevBtn) calPrevBtn.addEventListener("click", function(){
+if(!calCursor) return;
+calCursor.mo--; if(calCursor.mo < 0){ calCursor.mo = 11; calCursor.y--; }
+renderCalendar();
+});
+if(calNextBtn) calNextBtn.addEventListener("click", function(){
+if(!calCursor) return;
+calCursor.mo++; if(calCursor.mo > 11){ calCursor.mo = 0; calCursor.y++; }
+renderCalendar();
+});
+function calDayIndex(){
+var byDay = {}, resDay = {};
+state.memos.forEach(function(m){
+var k = recordKeyOf(m);
+(byDay[k] = byDay[k] || []).push(m);
+var fd = floatDateOf(m);
+if(fd && isReservable(m)) resDay[fd] = true;
+});
+return { byDay: byDay, resDay: resDay };
+}
+function renderCalendar(){
+if(!calGrid) return;
+if(!calCursor){ var n0 = new Date(); calCursor = { y: n0.getFullYear(), mo: n0.getMonth() }; }
+if(calTitle) calTitle.textContent = calCursor.y + "年" + (calCursor.mo + 1) + "月";
+var idx = calDayIndex();
+var todayK = todayKeyOf();
+var startDow = new Date(calCursor.y, calCursor.mo, 1).getDay();
+var daysInMonth = new Date(calCursor.y, calCursor.mo + 1, 0).getDate();
+var daysInPrev = new Date(calCursor.y, calCursor.mo, 0).getDate();
+calGrid.innerHTML = "";
+/* only the weeks that hold at least one day of this month:
+   a trailing week made purely of next-month days is not drawn
+   (leading / trailing other-month days inside a kept week stay,
+   dimmed, as before). Months therefore span 4–6 rows. */
+var totalCells = Math.ceil((startDow + daysInMonth) / 7) * 7;
+for(var i = 0; i < totalCells; i++){
+var dayNum, key, other = false, dd;
+if(i < startDow){ dayNum = daysInPrev - startDow + 1 + i; other = true; dd = new Date(calCursor.y, calCursor.mo - 1, dayNum); }
+else if(i >= startDow + daysInMonth){ dayNum = i - startDow - daysInMonth + 1; other = true; dd = new Date(calCursor.y, calCursor.mo + 1, dayNum); }
+else { dayNum = i - startDow + 1; dd = new Date(calCursor.y, calCursor.mo, dayNum); }
+key = todayKeyOf(dd);
+var recs = idx.byDay[key] || [];
+var cell = document.createElement("button"); cell.type = "button";
+cell.className = "cal-day" + (other? " other": "") + (key === todayK? " today": "") + (key === calSelected? " selected": "");
+cell.dataset.key = key;
+cell.setAttribute("aria-label", key + (recs.length? "・記録" + recs.length + "件": "") + (idx.resDay[key]? "・浮かべる日の予約あり": ""));
+var num = document.createElement("span"); num.className = "cal-num"; num.textContent = dayNum;
+cell.appendChild(num);
+if(recs.length || idx.resDay[key]){
+var dots = document.createElement("span"); dots.className = "cal-dots";
+var nDots = Math.min(3, recs.length);
+for(var j = 0; j < nDots; j++){ var dEl = document.createElement("i"); dEl.className = "cal-dot"; dots.appendChild(dEl); }
+if(idx.resDay[key]){ var rEl = document.createElement("i"); rEl.className = "cal-dot reserve"; dots.appendChild(rEl); }
+cell.appendChild(dots);
+}
+(function(k, el){ el.addEventListener("click", function(){ selectCalDay(k, el); }); })(key, cell);
+calGrid.appendChild(cell);
+}
+renderCalDayList(idx);
+}
+function selectCalDay(key, cell){
+var p = key.split("-");
+var ky = Number(p[0]), km = Number(p[1]) - 1;
+calSelected = key;
+if(!calCursor || ky !== calCursor.y || km !== calCursor.mo){
+/* a greyed day from the neighbouring month: travel there */
+calCursor = { y: ky, mo: km };
+renderCalendar();
+return;
+}
+if(calGrid) Array.prototype.forEach.call(calGrid.querySelectorAll(".cal-day"), function(c){
+c.classList.toggle("selected", c.dataset.key === key);
+});
+if(cell && !reduceMotion){
+cell.classList.remove("jelly"); void cell.offsetWidth; cell.classList.add("jelly");
+var rip = document.createElement("span"); rip.className = "cal-ripple";
+cell.appendChild(rip);
+setTimeout(function(){ if(rip.parentNode) rip.parentNode.removeChild(rip); }, 720);
+cell.addEventListener("animationend", function h(){ cell.classList.remove("jelly"); cell.removeEventListener("animationend", h); });
+}
+var db2 = document.getElementById("drawerBody"); if(db2) db2.scrollTop = 0;
+renderCalDayList(null);
+}
+function renderCalDayList(idx){
+if(!calDayList || !calDayHead) return;
+idx = idx || calDayIndex();
+var p = calSelected.split("-");
+var items = (idx.byDay[calSelected] || []).slice();
+var seenIds = {};
+items.forEach(function(m){ seenIds[m.id] = true; });
+/* a word reserved TO this day is listed here too, even when its
+   own date sits elsewhere — this is the day it will surface */
+state.memos.forEach(function(m){
+if(!seenIds[m.id] && isReservable(m) && floatDateOf(m) === calSelected){ items.push(m); seenIds[m.id] = true; }
+});
+items.sort(function(a, b){ return (b.createdAt || 0) - (a.createdAt || 0); });
+calDayHead.textContent = Number(p[1]) + "月" + Number(p[2]) + "日の記録　" + items.length + "件";
+var visIds = {};
+visibleMemos().forEach(function(m){ visIds[m.id] = true; });
+calDayList.innerHTML = "";
+var cwb = document.getElementById("calWriteBar");
+if(!items.length){
+var e = document.createElement("p"); e.className = "cal-empty";
+e.textContent = "この日の記録はありません";
+calDayList.appendChild(e);
+if(cwb) cwb.hidden = false;
+return;
+}
+if(cwb) cwb.hidden = true;
+items.forEach(function(m){ calDayList.appendChild(buildShoreItem(m, visIds)); });
+}
+/* ＋この日で書く: opens the writing screen with the selected
+   calendar day already in its date field (the kind follows the
+   current type filter when it is a dated kind, otherwise 日記) */
+var calWriteBtn = document.getElementById("calWriteBtn");
+if(calWriteBtn) calWriteBtn.addEventListener("click", function(){
+pendingWriteDate = calSelected;
+var t = (listFilter === "memo" || listFilter === "memory" || listFilter === "diary")? listFilter: "diary";
+openWriteScreen(t, null);
+});
 
 /* ---------------- export / import ---------------- */
 function download(name, content, type){
@@ -6836,7 +7461,10 @@ if(m.type === "quote"){
 var qp = [m.source, m.tag, m.date].filter(Boolean).join(" ・ ");
 meta = qp? " ― " + qp: "";
 } else {
-meta = ["", m.date, m.tag].filter(Boolean).join(" ・ ");
+var ep = ["", m.date, m.tag].filter(Boolean);
+var efd = floatDateOf(m);
+if(efd) ep.push("浮かべる日：" + efd);
+meta = ep.join(" ・ ");
 }
 return head + " " + m.text.replace(/\n/g, " ") + meta;
 });
@@ -8063,7 +8691,7 @@ if(todayIsAnniversary && anniversaryNoticeShownToday()){ hideTodayNotice(); retu
 if(todayNoticeShownToday()){ hideTodayNotice(); return; }
 if(todayIsAnniversary) markAnniversaryNoticeShown();
 markTodayNoticeShown();
-todayBannerTitle.textContent = todayIsAnniversary? "記念日の記憶": "今日の一枚";
+todayBannerTitle.textContent = todayIsAnniversary? "記念日の記憶": todayIsReservation? "今日浮かぶ予約": "今日の一枚";
 todayBannerText.textContent = m.text.replace(/\n/g, " ");
 todayNotice.hidden = false;
 /* the notice no longer covers the pond's centre: it is a small
@@ -8092,10 +8720,11 @@ function featureTodayPick(){
 computeTodayPick();
 var m = todayPickId? findMemo(todayPickId): null;
 if(!m) return;
-/* anniversary memories all surface today, not just the featured one */
+/* anniversary memories all surface today, not just the featured one;
+   words whose 浮かべる日 has arrived surface the same way */
 var changed = false;
 state.memos.forEach(function(mm){
-if(anniversaryIds[mm.id]){ mm.surfacedAt = Date.now(); changed = true; }
+if(anniversaryIds[mm.id] || reservedIds[mm.id]){ mm.surfacedAt = Date.now(); changed = true; }
 });
 m.surfacedAt = Date.now(); changed = true;
 if(changed) save();
@@ -8105,7 +8734,7 @@ if(todayIsAnniversary && anniversaryNoticeShownToday()){
    above, unsunk below) but do not pull the pick to the centre,
    focus it, or raise the centre notice again today */
 Object.keys(memoEls).forEach(function(id){
-if(anniversaryIds[id]) memoEls[id].outer.classList.remove("sunk");
+if(anniversaryIds[id] || reservedIds[id]) memoEls[id].outer.classList.remove("sunk");
 });
 return;
 }
@@ -8122,7 +8751,7 @@ m.fy = pickMinFy;
 positionMemo(m);
 }
 Object.keys(memoEls).forEach(function(id){
-if(anniversaryIds[id]) memoEls[id].outer.classList.remove("sunk");
+if(anniversaryIds[id] || reservedIds[id]) memoEls[id].outer.classList.remove("sunk");
 });
 addRipple(m.fx * W + 60, m.fy * H + 18, true);
 emergeMemo(m.id);
