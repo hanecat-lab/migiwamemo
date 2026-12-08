@@ -481,7 +481,7 @@
 
       /* ---------- water sound samples (in the drawer's settings) ----------
          the samples used to float in their own panel under the top bar;
-         they now live in the 汀リスト settings, under the 水音 switch */
+         they now live in the 汀リスト settings, under the サウンド switch */
       .drawer-sound{border-top:1px solid var(--panel-line); margin-top:12px; padding-top:12px;}
       .drawer-sound .sound-sample-list{margin-top:8px;}
       .sound-sample-list{display:flex; flex-direction:column; gap:6px;}
@@ -567,6 +567,18 @@
       .rain-control label{display:flex; justify-content:space-between; align-items:baseline; gap:8px; font-size:13px; font-weight:600;}
       .rain-control label output{font-size:12.5px; font-weight:700; color:#17707f; white-space:nowrap;}
       .rain-control .rain-hint{display:flex; justify-content:space-between; font-size:10.5px; color:rgba(30,50,60,.62); margin-top:2px;}
+      /* scale labels under a lever: NOT a space-between row — each
+         label is centred on the exact x its value puts the droplet
+         centre (26 + f * (100% - 52px), the same formula as the
+         droplet and the JS spring), with --p set per label to that
+         value's fraction of the range. The two end labels are
+         nudged at most 2px inward so a long label never spills
+         past the panel edge. (Rows that are not scales — notes,
+         status lines — keep the .rain-hint flex row.) */
+      .rain-control .rain-scale{position:relative; height:15px; font-size:10.5px; color:rgba(30,50,60,.62); margin-top:2px;}
+      .rain-control .rain-scale span{position:absolute; top:0; white-space:nowrap; transform:translateX(-50%); left:calc(26px + (100% - 52px) * var(--p, 0));}
+      .rain-control .rain-scale span:first-child{left:max(28px, calc(26px + (100% - 52px) * var(--p, 0)));}
+      .rain-control .rain-scale span:last-child{left:min(calc(100% - 28px), calc(26px + (100% - 52px) * var(--p, 0)));}
       /* levers: a groove of water with a droplet for a thumb. The
          native input stays for value + interaction only — its own
          thumb is painted invisible, because transforms on
@@ -582,8 +594,17 @@
          thins it, like a bead of water being pulled; --swell puffs
          it up a touch while held. All four vars live on .lever so
          both the input (track fill) and the droplet inherit them. */
+      /* track geometry, shared by the droplet, the JS spring and
+         the .rain-scale labels below the lever: the .lever box is
+         padded by the droplet's radius (13px) on both sides, so at
+         the extremes the droplet's centre sits 13 (padding) + 13
+         (half the input's own thumb travel inset) = 26px in from
+         the box edge and the droplet itself never crosses the
+         panel's edge. A value at fraction f of its range therefore
+         has its centre at 26 + f * (100% - 52px) everywhere. */
       .rain-control .lever{
         position:relative;
+        padding:0 13px;
         --fill:50%; --fillp:.5; --stretch:0; --swell:1;
       }
       .rain-control input[type="range"]{
@@ -626,7 +647,7 @@
       .rain-control .lever-drop{
         position:absolute; z-index:2; pointer-events:none;
         width:26px; height:26px;
-        left:calc(13px + (100% - 26px) * var(--fillp));
+        left:calc(26px + (100% - 52px) * var(--fillp));
         top:24px;
         border-radius:50% 50% 50% 50% / 58% 58% 42% 42%;
         background:radial-gradient(circle at 35% 28%, rgba(255,255,255,.96) 0%, rgba(216,246,253,.78) 30%, rgba(122,202,230,.55) 62%, rgba(50,138,174,.68) 100%);
@@ -678,6 +699,14 @@
       }
       .memo.focused{z-index:20;}
       .memo.rain-hidden{display:none !important;}
+      /* カード全非表示 (統合ピルのシート内トグル・状態は端末に保存
+         されて次回も復元される):
+         浮かぶカードと「まだ何も浮かんでいません」の案内と件数バーを
+         隠して、水面だけを眺められるようにする。統合ピルとシートは
+         対象外で、そのまま操作できる */
+      body.cards-hidden #floatLayer{opacity:0 !important; visibility:hidden; pointer-events:none;}
+      body.cards-hidden .empty-hint{display:none !important;}
+      body.cards-hidden .surface-bar{opacity:0 !important; visibility:hidden; pointer-events:none;}
       /* no cast shadow under the sheet: a shadow painted on the outer
          wrapper stayed behind when the card itself sank, so the sheet
          carries everything on .memo-card instead — including the water
@@ -1266,7 +1295,7 @@
       }
       html[data-theme="evening"] .anim-toggle, html[data-theme="night"] .anim-toggle{background:rgba(255,255,255,.88); color:#22343c;}
       .anim-toggle[aria-pressed="true"]{color:var(--accent); border-color:var(--accent); background:rgba(255,255,255,.8);}
-      /* 設定: 水音・アニメーションのオンオフと音サンプルは、汀リスト
+      /* 設定: サウンド・アニメーションのオンオフと音サンプルは、汀リスト
          下部の「設定」ボタンに折りたたんで収納する。開閉の見た目は
          操作説明のトグルと共通 */
       .drawer-config{border-top:1px solid var(--panel-line); margin-top:12px; padding-top:10px;}
@@ -1622,6 +1651,12 @@
                 <button type="button" class="view-chip" data-surface-btn="all" aria-pressed="false">言葉＋メモ</button>
               </div>
             </div>
+            <div class="view-row">
+              <span class="view-row-label" id="viewRowCardsLabel">カード</span>
+              <div class="view-chips" role="group" aria-labelledby="viewRowCardsLabel">
+                <button type="button" class="view-chip" id="hideCardsBtn" aria-pressed="false">カードを全て隠す</button>
+              </div>
+            </div>
           </div>
           <!-- hidden compat values kept for older sync code paths -->
           <span id="timeMenuValue" hidden></span><span id="seasonMenuValue" hidden></span><span id="surfaceMenuValue" hidden></span>
@@ -1672,45 +1707,51 @@
       <div class="rain-control" id="rainFreqControl">
         <label for="rainFreqRange">雨の降る頻度 <output id="rainFreqVal" for="rainFreqRange">ふつう</output></label>
         <div class="lever"><input type="range" id="rainFreqRange" min="1" max="10" step="1" value="5" aria-label="雨の降る頻度" /><span class="lever-drop" aria-hidden="true"></span></div>
-        <div class="rain-hint"><span>まばら</span><span>しとしと</span><span>どしゃ降り</span></div>
+        <div class="rain-scale"><span style="--p:0">まばら</span><span style="--p:.5">しとしと</span><span style="--p:1">どしゃ降り</span></div>
         <p class="rain-hint" style="margin-top:4px;"><span>雨音も連動します</span><span id="rainSoundVal">雨音 約45%</span></p>
       </div>
       <div class="rain-control">
         <label for="showcaseSecRange">カードの入れ替わり <output id="showcaseSecVal" for="showcaseSecRange">5秒ごと</output></label>
         <div class="lever"><input type="range" id="showcaseSecRange" min="3" max="20" step="1" value="5" aria-label="カードの入れ替わりの時間（秒）" /><span class="lever-drop" aria-hidden="true"></span></div>
-        <div class="rain-hint"><span>3秒（速い）</span><span>20秒（ゆっくり）</span></div>
+        <div class="rain-scale"><span style="--p:0">3秒（速い）</span><span style="--p:1">20秒（ゆっくり）</span></div>
       </div>
       <div class="rain-control" id="bobControl">
         <label for="bobAmpRange">カードの浮き沈み <output id="bobAmpVal" for="bobAmpRange">ふつう</output></label>
         <div class="lever"><input type="range" id="bobAmpRange" min="0" max="10" step="1" value="5" aria-label="カードの浮き沈みの強さ" /><span class="lever-drop" aria-hidden="true"></span></div>
-        <div class="rain-hint"><span>0（ほぼ平ら）</span><span>5（ふつう）</span><span>10（大きく揺れる）</span></div>
+        <div class="rain-scale"><span style="--p:0">0（ほぼ平ら）</span><span style="--p:.5">5（ふつう）</span><span style="--p:1">10（大きく揺れる）</span></div>
+      </div>
+      <div class="rain-control" id="thunderControl">
+        <label for="thunderRange">遠雷の間隔 <output id="thunderVal" for="thunderRange">約30秒ごと</output></label>
+        <div class="lever"><input type="range" id="thunderRange" min="0" max="90" step="1" value="30" aria-label="遠雷の間隔（秒）。一番左はランダム" /><span class="lever-drop" aria-hidden="true"></span></div>
+        <div class="rain-scale"><span style="--p:0">ランダム</span><span style="--p:1">90秒（まれ）</span></div>
+        <p class="rain-hint" style="margin-top:4px;"><span>夏の雨の鑑賞で遠くの稲光と雷鳴が来る間隔です。一番左の「ランダム」では毎回1〜20秒から抽選し、静かな時期と活発な時期が数分ごとに入れ替わります。固定のときは実際の間隔がこの値の前後にランダムに揺れます。短い間隔が続いた後は、少し長く開きます</span></p>
       </div>
       <div class="rain-control view-control" id="firePowerControl" hidden>
         <label for="firePowerRange">炎の勢い <output id="firePowerVal" for="firePowerRange">ふつう</output></label>
         <div class="lever"><input type="range" id="firePowerRange" min="1" max="10" step="1" value="5" aria-label="炎の勢い" /><span class="lever-drop" aria-hidden="true"></span></div>
-        <div class="rain-hint"><span>弱い</span><span>ふつう</span><span>最大</span></div>
+        <div class="rain-scale"><span style="--p:0">弱い</span><span style="--p:.5">ふつう</span><span style="--p:1">最大</span></div>
         <p class="rain-hint" style="margin-top:4px;"><span>勢いを上げても炎は白一色にならず、深い橙〜赤のまま、量と高さが増えます</span></p>
       </div>
       <div class="rain-control view-control" id="surgeControl" hidden>
         <label for="surgeRange">大燃えの間隔 <output id="surgeVal" for="surgeRange">15秒ごと</output></label>
         <div class="lever"><input type="range" id="surgeRange" min="8" max="30" step="1" value="15" aria-label="大燃えの間隔（秒）" /><span class="lever-drop" aria-hidden="true"></span></div>
-        <div class="rain-hint"><span>8秒（頻繁）</span><span>30秒（ゆったり）</span></div>
+        <div class="rain-scale"><span style="--p:0">8秒（頻繁）</span><span style="--p:1">30秒（ゆったり）</span></div>
         <p class="rain-hint" style="margin-top:4px;"><span>大燃えの瞬間、カードが炎に照らされて明るくなり、次のカードへ交代します</span></p>
       </div>
       <div class="rain-control view-control" id="hanabiFreqControl" hidden>
         <label for="hanabiFreqRange">打ち上げの頻度 <output id="hanabiFreqVal" for="hanabiFreqRange">ふつう</output></label>
         <div class="lever"><input type="range" id="hanabiFreqRange" min="1" max="10" step="1" value="5" aria-label="打ち上げの頻度" /><span class="lever-drop" aria-hidden="true"></span></div>
-        <div class="rain-hint"><span>少ない</span><span>ふつう</span><span>ひっきりなし</span></div>
+        <div class="rain-scale"><span style="--p:0">少ない</span><span style="--p:.5">ふつう</span><span style="--p:1">ひっきりなし</span></div>
       </div>
       <div class="rain-control view-control" id="hanabiSizeControl" hidden>
         <label for="hanabiSizeRange">花火の大きさ <output id="hanabiSizeVal" for="hanabiSizeRange">ふつう</output></label>
         <div class="lever"><input type="range" id="hanabiSizeRange" min="1" max="10" step="1" value="5" aria-label="花火の大きさ" /><span class="lever-drop" aria-hidden="true"></span></div>
-        <div class="rain-hint"><span>小さめ</span><span>ふつう</span><span>特大</span></div>
+        <div class="rain-scale"><span style="--p:0">小さめ</span><span style="--p:.5">ふつう</span><span style="--p:1">特大</span></div>
       </div>
       <div class="rain-control view-control" id="hanabiVolleyControl" hidden>
         <label for="hanabiVolleyRange">一斉打ち上げの量 <output id="hanabiVolleyVal" for="hanabiVolleyRange">ふつう</output></label>
         <div class="lever"><input type="range" id="hanabiVolleyRange" min="1" max="10" step="1" value="5" aria-label="一斉打ち上げの量" /><span class="lever-drop" aria-hidden="true"></span></div>
-        <div class="rain-hint"><span>少なめ</span><span>ふつう</span><span>最大</span></div>
+        <div class="rain-scale"><span style="--p:0">少なめ</span><span style="--p:.5">ふつう</span><span style="--p:1">最大</span></div>
         <p class="rain-hint" style="margin-top:4px;"><span>時々、数発が横に並んでほぼ同時に開きます。量を上げるほど回数も発数も増えます</span></p>
       </div>
       <div class="rain-control" id="wakeLockControl">
@@ -1852,8 +1893,8 @@
       </div>
       <div class="drawer-settings">
         <div>
-          <div class="ds-label">水音</div>
-          <div class="ds-note">タップの波紋や雨に、水の音が付きます</div>
+          <div class="ds-label">サウンド</div>
+          <div class="ds-note">タップの水滴・大波・環境音・雨の滴り・焚き火のパチパチ・遠雷など、すべての音をまとめてオン／オフします</div>
         </div>
         <button type="button" class="anim-toggle" id="soundBtn" aria-pressed="false">オフ</button>
       </div>
@@ -1866,11 +1907,14 @@
       </div>
       <div class="drawer-sound">
         <div class="ds-label">音サンプル</div>
-        <div class="ds-note">合成ではなく実録音です。タップで再生します。水音がオフでも試聴できます</div>
+        <div class="ds-note">合成ではなく実録音です。タップで再生します。試聴もサウンドの設定に従います（オフのときは鳴りません）</div>
         <div class="sound-sample-list">
           <button type="button" class="sound-sample" data-sample="1"><span class="ss-num">1</span><span class="ss-body"><span class="ss-name">水滴（タップ音）</span><span class="ss-desc">実録音 — freesound_community「water drop」。タップや波紋のたびに鳴ります</span></span><span class="ss-play">▶ 再生</span></button>
           <button type="button" class="sound-sample" data-sample="2"><span class="ss-num">2</span><span class="ss-body"><span class="ss-name">水しぶき（大波）</span><span class="ss-desc">実録音 — universfield「water splash」。大波のときに鳴ります</span></span><span class="ss-play">▶ 再生</span></button>
           <button type="button" class="sound-sample" data-sample="3"><span class="ss-num">3</span><span class="ss-body"><span class="ss-name">水の滴り（雨の鑑賞）</span><span class="ss-desc">実録音 — dragon-studio「water dripping」。雨の鑑賞で流れます（試聴は冒頭だけ）</span></span><span class="ss-play">▶ 再生</span></button>
+          <button type="button" class="sound-sample" data-sample="4"><span class="ss-num">4</span><span class="ss-body"><span class="ss-name">遠雷 1（ゴロゴロ）</span><span class="ss-desc">実録音 — dragon-studio「dry thunder rumble」（約3秒）。夏の雨の鑑賞で、3種からランダムに鳴ります</span></span><span class="ss-play">▶ 再生</span></button>
+          <button type="button" class="sound-sample" data-sample="5"><span class="ss-num">5</span><span class="ss-body"><span class="ss-name">遠雷 2（長い雷鳴）</span><span class="ss-desc">実録音 — samc44「lightning」（約11秒）。夏の雨の鑑賞で、3種からランダムに鳴ります</span></span><span class="ss-play">▶ 再生</span></button>
+          <button type="button" class="sound-sample" data-sample="6"><span class="ss-num">6</span><span class="ss-body"><span class="ss-name">遠雷 3（乾いた雷）</span><span class="ss-desc">実録音 — dragon-studio「dry thunder」（約5秒）。夏の雨の鑑賞で、3種からランダムに鳴ります</span></span><span class="ss-play">▶ 再生</span></button>
         </div>
       </div>
         </div>
@@ -1892,13 +1936,13 @@
           <p>水面に一度に出る言葉は数に限りがあります：ブイで固定したものと今日の一枚・記念日の記憶は常に浮かび、残りは新しい順に上限までです。待っている言葉は汀リストに残り、一覧から選ぶと水面に浮かび上がります。水面の下のボタンで古い言葉へ入れ替えることもできます。上限は「設定」の「水面に出す数」で変えられます</p>
           <p>「記入」を開くと、水面だけを背景にした大画面で書けます。名言・記憶・メモ・日記はすべて同じ画面で、書いている間はボタンも浮かぶ言葉も隠れて、水面だけが見えます。日記は水面には浮かばず、汀リストの「日記」に残ります。書きかけの日記は下書きとして自動で残ります</p>
           <p>「読み込む」では、person-memo形式のJSON（records／peopleを持つファイル）も取り込めます。名言（kotono）は本文末尾の発言者名と作品タグから出典を作り、日付もそのまま記録します（日付はカード表面には出ず、詳細と汀リストで見られます）。hobby／workは記憶、quickは日記として取り込み、peopleIdsの人物名はタグに入るので名前でも探せます</p>
-          <p>「鑑賞」ボタンは押すたびに 雨の鑑賞 → 焚き火の鑑賞 → 花火の鑑賞 → なし と切り替わります。どれも言葉がひとつずつ交代で浮かび上がる鑑賞モードで、焚き火では画面の下の水面に炎の映り込みが伸び、大燃えのたびに次のカードへ替わります。調整（雨の頻度／炎の勢い／入れ替わり／大燃えの間隔／打ち上げの頻度／花火の大きさ／一斉打ち上げの量）は、鑑賞ピルの横にある小さなスライダーのアイコンを押したときだけ開くパネルで行え、設定はこの端末に保存されます。アイコンをもう一度押すか、パネルの外を押すと閉じます。同じパネルの「画面を消灯しない」では、鑑賞中に端末の自動ロックを無視して画面を点けたままにする時間を しない／5分／10分／30分／鑑賞中ずっと から選べます（初期設定は10分）。鑑賞を始めたときから数え、画面に触れるたびに数え直します。時間が過ぎたり鑑賞を終えたりすると、端末の設定に戻ります。対応していないブラウザでは効きません</p>
+          <p>「鑑賞」ボタンは押すたびに 雨の鑑賞 → 焚き火の鑑賞 → 花火の鑑賞 → なし と切り替わります。どれも言葉がひとつずつ交代で浮かび上がる鑑賞モードで、焚き火では画面の下の水面に炎の映り込みが伸び、大燃えのたびに次のカードへ替わります。雨の鑑賞で季節が夏のときは、遠くの雷が時々鳴ります：水面全体がほのかに明滅し、ときどき（3回に1回ほど、長く静かだった後の1発ではもっとよく）太くぼやけた稲光の線が薄く映り、少し遅れて小さな雷鳴が雨音に重なります（サウンドがオフのときは光だけです）。遠雷の間隔は1秒から90秒まで選べ、一番左の「ランダム」では1〜20秒の抽選になり、静かな時期と活発な時期が数分ごとに入れ替わります。短い間隔が続いた後は少し長く開き、間隔が詰まったときは雷鳴が間引かれたり遅れが短くなったりします。明滅の色味は1発ごとに白青から淡い紫の間でわずかに変わります。調整（雨の頻度／遠雷の間隔／炎の勢い／入れ替わり／大燃えの間隔／打ち上げの頻度／花火の大きさ／一斉打ち上げの量）は、鑑賞ピルの横にある小さなスライダーのアイコンを押したときだけ開くパネルで行え、設定はこの端末に保存されます。アイコンをもう一度押すか、パネルの外を押すと閉じます。同じパネルの「画面を消灯しない」では、鑑賞中に端末の自動ロックを無視して画面を点けたままにする時間を しない／5分／10分／30分／鑑賞中ずっと から選べます（初期設定は10分）。鑑賞を始めたときから数え、画面に触れるたびに数え直します。時間が過ぎたり鑑賞を終えたりすると、端末の設定に戻ります。対応していないブラウザでは効きません</p>
           <p>鑑賞中は、5秒さわらないでいると上のボタン類（統合ピルと「記入」も含みます）がゆっくり薄くなって消え、景色だけになります。画面を押せばボタンは戻り、また5秒で消えます。ボタンが消えている間も、右上の小さな印（焚き火なら炎、雨なら雫、花火なら花火の印）が鑑賞中の合図として薄く残り、押せばボタンを呼び戻せます。統合ピルのシートや調整パネルを開いている間はボタンは消えません。鑑賞を終えるときは、ボタンを呼び戻してから「鑑賞」ピルを押します</p>
           <p>花火の鑑賞では、焚き火と砂地がなくなり、画面が星空の夜空（上）と水面（下）に分かれます（水際は画面の55%あたり）。時間の設定が朝や昼でも、花火の間だけ空は夜空になり、抜ければ元の時間に戻ります。花火はランダムな間隔で何発も上がり、時々3〜6発が横に並び、少しずつずれて上がる一斉打ち上げもあります。色は金系が中心で、赤・青・緑・紫・白銀の色玉も混ざります（中心から外周へ同系色に変わる玉と、単色系の玉があります）。花火は点が広がる玉が基本で、大きさは小・中・大、内側にもう一玉開く「芯入り」、外と内が少し時間差で開く「二重丸」、落ちながら強く点滅する「点滅」といったバリエーションがあります。花火は水際の少し下から小さい光点で上がり、頂点で一瞬止まってから開きます。花火モードの玉はキレのある動き（案A）で、焚き火の夏花火はゆっくり幻想的な動き（案B）です。点の花火は全ての粒が中心の1点から飛び出して円盤全体に広がり（真ん中にも粒が分布します）、開いたあとは粒ごとに別々の弧を描いて崩れながら、バラバラに点滅して消えていきます（輪の形のまま全体で落ちることはありません）。一斉打ち上げは同時ではなく少しずつずらして上がります。開いた花火は水面にも映り、波に揺れながら、粒が落ちるにつれて水際へ寄って伸び、淡くなって消えます。花火の音はしません。カードは水面の下寄り・端寄りに1枚だけ浮かびます</p>
           <p>「今日の一枚」の知らせは、1日に1回だけ（その日最初に開いたとき）、画面の下のほうに小さく出て、数秒でひとりでに消えます。その間、今日の一枚のカード自体も軽く光ります。知らせがカードの操作を妨げることはありません</p>
           <p>焚き火の鑑賞は統合ピルの「時間」に連動します：夜は星空の場面、夕は夕焼けに炎が映える色調、朝は明け方の淡い光の中で炎の明かりが弱く柔らかく、昼は明るい砂浜で炎の光だまりがほぼ消え、煙がゆらぎます。鑑賞中でも時間を切り替えると、その場で場面が変わります。季節が夏のときは、夕と夜の焚き火の空に花火が上がります：焚き火の左右の空で開き、手前の水面にも波に揺れながら映ります（朝と昼は空が明るいので上がりません。音はしません）</p>
           <p>焚き火の鑑賞中は、焚き火そのものを押すと薪をくべられます。くべると薪が1本増えて炎が勢いづき、火の粉とパチパチがはじけます。くべた薪はだんだん炭になって縮み、やがて元の焚き火に戻ります。立て続けにくべすぎると煙が増えて少し燻ります。昇った火の粉の一部は手前の水面へ落ち、小さな音と白い蒸気とごく小さな波紋を残して消えます</p>
-          <p>日記を書く画面では、隅の「背景」で水面と焚き火を切り替えられます。焚き火では星空と焚き火のある夜の場面がシートの後ろに流れ、シートが炎の色にほんのり染まります。水音がオンならパチパチ音も重なります。選んだ背景はこの端末に保存されます</p>
+          <p>日記を書く画面では、隅の「背景」で水面と焚き火を切り替えられます。焚き火では星空と焚き火のある夜の場面がシートの後ろに流れ、シートが炎の色にほんのり染まります。サウンドがオンならパチパチ音も重なります。選んだ背景はこの端末に保存されます</p>
         </div>
       </div>
       <div class="drawer-data">
@@ -1979,7 +2023,7 @@ try{
 var raw = localStorage.getItem(STORE_KEY);
 if(raw){ var p = JSON.parse(raw); if(p && Array.isArray(p.memos)){ state = p; return;}}
 }catch(e){}
-state = { memos: starterMemos(), theme: "day", initialized: true, rainFreq: 5, showcaseSec: 5, bobAmp: 5, themeMode: "auto", seasonMode: "auto", surfaceMode: "words", soundOn: false, tagVortex: true, anim: null, anniversaryNoticeDate: ""};
+state = { memos: starterMemos(), theme: "day", initialized: true, rainFreq: 5, showcaseSec: 5, bobAmp: 5, thunderSec: 30, thunderRandom: false, themeMode: "auto", seasonMode: "auto", surfaceMode: "words", cardsHidden: false, soundOn: false, tagVortex: true, anim: null, anniversaryNoticeDate: ""};
 save();
 }
 load();
@@ -1987,6 +2031,9 @@ if(!state.theme) state.theme = "day";
 if(typeof state.themeMode !== "string" || (state.themeMode !== "auto" && state.themeMode !== "manual")) state.themeMode = "auto";
 if(["auto","spring","summer","autumn","winter"].indexOf(state.seasonMode) === -1) state.seasonMode = "auto";
 if(["words","quotes","todayMemo","all"].indexOf(state.surfaceMode) === -1) state.surfaceMode = "words";
+/* カードの表示状態 (全て隠す) も水面モードと同じく端末に保存し、
+   次回開いたときに復元する。古いセーブには無いので false が既定 */
+if(typeof state.cardsHidden !== "boolean") state.cardsHidden = false;
 if(typeof state.soundOn !== "boolean") state.soundOn = false;
 if(typeof state.tagVortex !== "boolean") state.tagVortex = true;
 if(typeof state.rainFreq !== "number" || isNaN(state.rainFreq)) state.rainFreq = 5;
@@ -1995,6 +2042,16 @@ if(typeof state.showcaseSec !== "number" || isNaN(state.showcaseSec)) state.show
 state.showcaseSec = Math.min(20, Math.max(3, Math.round(state.showcaseSec)));
 if(typeof state.bobAmp !== "number" || isNaN(state.bobAmp)) state.bobAmp = 5;
 state.bobAmp = Math.min(10, Math.max(0, Math.round(state.bobAmp)));
+/* distant-thunder cadence for the rain viewing (遠雷の間隔 lever):
+   seconds, 1–90, default 30; each actual gap is 0.5–1.5× this.
+   Older saves have no key and land on the default, which matches
+   the cadence they already know (15–45s). The lever's leftmost
+   position (0) is not a seconds value but the ランダム mode,
+   kept in its own flag so the last fixed value survives a trip
+   through random and back. */
+if(typeof state.thunderSec !== "number" || isNaN(state.thunderSec)) state.thunderSec = 30;
+state.thunderSec = Math.min(90, Math.max(1, Math.round(state.thunderSec)));
+if(typeof state.thunderRandom !== "boolean") state.thunderRandom = false;
 if(typeof state.rainPanelCollapsed !== "boolean") state.rainPanelCollapsed = false;
 /* viewing mode (鑑賞): "none" | "rain" | "fire" | "hanabi" — one
    exclusive four-state cycle on the single 鑑賞 pill, saved on the
@@ -2111,16 +2168,26 @@ fallback if the dripping file cannot be loaded).
 They are fetched and decoded once the audio context exists (a user
 gesture). Until a file arrives — or if it cannot be loaded at all —
 the synthesized sounds below remain as a quiet fallback. Everything
-stays silent until 水音 is switched on. */
+stays silent until サウンド is switched on. */
 var SOUND_FILES = {
 drop: "assets/freesound_community-water-drop-85731.mp3",
 splash: "assets/universfield-water-splash-02-352021.mp3",
 amb: "assets/soul_serenity_sounds-water-noises-241049.mp3",
-rain: "assets/dragon-studio-water-dripping-364450.mp3"
+rain: "assets/dragon-studio-water-dripping-364450.mp3",
+/* 遠雷 (rain viewing, summer only): THREE real recordings.
+   Every rumble picks one of them at random (see
+   playDistantThunder) so the thunder never repeats the same
+   voice twice in a row by design. Any file that cannot be
+   loaded simply stays out of the pool; if none of them load,
+   the synthesized rumble below takes over, exactly like the
+   other sounds' fallbacks */
+thunder1: "assets/dragon-studio-dry-thunder-rumble-459101.mp3",
+thunder2: "assets/samc44-lightning-189909.mp3",
+thunder3: "assets/dragon-studio-dry-thunder-443132.mp3"
 };
 var audioCtx = null, masterGain = null, rainGainNode = null, rainSourceNode = null, ambientGainNode = null, sampleGainNode = null;
 var rainPatterSourceNode = null, rainPatterGainNode = null, lastRainPlinkMs = 0;
-var dropBuf = null, splashBuf = null, ambBuf = null, rainBuf = null, soundLoadStarted = false;
+var dropBuf = null, splashBuf = null, ambBuf = null, rainBuf = null, thunderBufs = [null, null, null], soundLoadStarted = false;
 var ambientSourceNode = null, ambientFilterNode = null, ambientUsesRec = false, rainUsesRec = false;
 function loadSoundBuffers(){
 if(soundLoadStarted || !audioCtx) return; soundLoadStarted = true;
@@ -2135,6 +2202,9 @@ load(SOUND_FILES.drop, function(b){ dropBuf = b; });
 load(SOUND_FILES.splash, function(b){ splashBuf = b; });
 load(SOUND_FILES.amb, function(b){ ambBuf = b; swapAmbientToRecording(); });
 load(SOUND_FILES.rain, function(b){ rainBuf = b; swapRainToDripping(); });
+load(SOUND_FILES.thunder1, function(b){ thunderBufs[0] = b; });
+load(SOUND_FILES.thunder2, function(b){ thunderBufs[1] = b; });
+load(SOUND_FILES.thunder3, function(b){ thunderBufs[2] = b; });
 }
 /* if rain viewing started on the water-noises fallback before the
    dripping recording arrived, cross over to the dripping loop */
@@ -2186,8 +2256,10 @@ audioCtx = new AC();
 masterGain = audioCtx.createGain();
 masterGain.gain.value = state.soundOn? 0.9: 0;
 masterGain.connect(audioCtx.destination);
-/* audition bus for the 5 water-sound samples: always audible on tap,
-   even while the ambient 水音 toggle is off, so they can be compared */
+/* audition bus for the water-sound samples. It has its own gain
+   so an audition never ducks the ambient beds, but it is NOT an
+   exception to the unified サウンド switch: playWaterSample
+   refuses to feed it while sound is off */
 sampleGainNode = audioCtx.createGain();
 sampleGainNode.gain.value = 0.9;
 sampleGainNode.connect(audioCtx.destination);
@@ -2312,6 +2384,556 @@ rainPatterGainNode.gain.setTargetAtTime(rainPatterGainForFreq(), audioCtx.curren
 } else if(audioCtx && rainSourceNode){
 ensureRainPatter();
 }
+}
+
+/* ---------------- distant thunder (遠雷) — rain viewing, summer only ----------------
+While the rain viewing is up AND the season is summer, a far-off
+thunderstorm breathes over the pond every so often: the rain
+viewing is all water, edge to edge, so there is no sky to light
+up — instead the WHOLE water surface swells faintly with light
+— never a flash, just distant lightning felt through cloud and
+lying on the pond — sometimes once, sometimes twice with a
+pause between, at a random modest brightness. The glow alone
+is the main event: only on 30% of events does the lightning's
+own channel also lie on the water as a REFLECTION (稲光) —
+the other 70% stay glow-only. When it does appear, the channel
+is never stroked onto
+the screen — it is painted into an offscreen, blurred hard into
+a second offscreen, and transferred onto the water in thin
+horizontal bands that the live ripple field shifts sideways
+band by band, the same transfer the fireworks' reflections use
+(fwBlitReflection), so the outline dissolves into a soft band
+of light the waves sway and tear. There is no sharp core stroke
+anywhere. Two channel shapes are drawn per event at random: the
+single bolt (a trunk zigzagging down with short branches) and a
+wide bolt whose arms spread far left and right across the
+water. Both are driven by the same intensity curve, capped as
+before, so neither is ever a crisp bolt. The rumble follows the light by a
+distance-like 1–3s (shortened or skipped in quick runs — see
+the cadence notes below), low and quiet UNDER the rain loop (which
+keeps playing untouched): one of the three real recordings at
+SOUND_FILES.thunder1/2/3 is picked at random for each rumble,
+and only when none of them could be loaded is the rumble
+synthesized (slow-swell low-passed noise with a long decay plus
+a whisper of sub sine). It follows the サウンド switch like every
+other sound: sound off means light only (the master gain is at
+zero anyway, and the synth is never even scheduled to be heard).
+Gates, all required: rain viewing (raining / viewMode "rain"),
+season summer (manual 夏 or auto Jun–Aug), and the writing /
+diary screen closed. Every other season's rain viewing, normal
+mode, the bonfire and fireworks viewings and the diary screen
+never see or hear it. Cadence is set by the 遠雷の間隔 lever
+in the rain panel (1–90s, default 30): in fixed mode each gap
+is 0.5–1.5× the setting (the old fixed 15–45s at the default),
+drawn fresh each time. The lever's leftmost position is the
+ランダム mode: every gap is drawn from 1–20s, and the storm
+breathes in phases a few minutes long — a quiet phase biased
+to 8–20s and an active phase biased to 1–8s alternate slowly,
+so the distant storm feels like it drifts nearer and farther.
+In BOTH modes a run of three gaps of 5s or less forces the
+next gap to at least 10s, so a burst always settles. The gap
+that led into a flash also shapes it: a flash after 15s or
+more of quiet is a touch stronger and lays the bolt line on
+the water 60% of the time (instead of the usual 30%), while a
+flash in a quick run (previous gap 5s or less) is dimmed to
+about ×0.6 — always under the same alpha caps as before, never
+above them. Each event also picks its own faint tint anywhere
+between white-blue and pale violet, and the whole-surface
+glow, the pool and the bolt all wear that one tint. The
+rumble follows the same rhythm: after a gap of 3s or less it
+is skipped half the time, and when it does sound its delay is
+capped at 0.6× that gap and it never overlaps a rumble still
+rolling. When the gate closes mid-flash the light is cut and
+a pending rumble is invalidated (thunderGen), so nothing
+leaks into another mode or season. */
+var thunderFlash = null; /* {startMs, cx, pulses:[{off, peak, attack, tau}], endMs, strength, reflect, showBolt, reflY, reflPhase, bolt, boltBranches, boltKind, prevGap, tint:[r,g,b]} */
+var thunderNextMs = 0;
+var thunderGen = 0;
+/* cadence bookkeeping (runtime only, never saved): the last
+   scheduled gap, the recent gap history the run-suppression
+   reads, the random mode's current phase and its end, and the
+   moment the current rumble stops rolling */
+var thunderLastGapSec = null;
+var thunderGapHistory = [];
+var thunderPhase = null; /* "quiet" | "active" (random mode) */
+var thunderPhaseEndMs = 0;
+var thunderRumbleUntilMs = 0;
+function thunderTintCss(tint, alpha){
+return "rgba(" + tint[0] + "," + tint[1] + "," + tint[2] + "," + alpha.toFixed(3) + ")";
+}
+/* the bolt's transfer canvases, in the fireworks reflections'
+   manner: the channel is painted into thunderCv, blurred into
+   thunderBlurCv, and only the blurred copy ever reaches the
+   screen, in ripple-shifted horizontal bands (see
+   drawThunderBoltTransfer). Sized to the water canvas (device
+   pixels) and re-synced lazily on every draw. */
+var thunderCv = document.createElement("canvas");
+var thunderCtx = thunderCv.getContext("2d");
+var thunderBlurCv = document.createElement("canvas");
+var thunderBlurCtx = thunderBlurCv.getContext("2d");
+function thunderSyncOffscreens(){
+if(typeof canvas === "undefined" || !canvas.width) return;
+if(thunderCv.width !== canvas.width || thunderCv.height !== canvas.height){
+thunderCv.width = canvas.width; thunderCv.height = canvas.height;
+thunderBlurCv.width = canvas.width; thunderBlurCv.height = canvas.height;
+}
+}
+function thunderShouldShow(){
+return raining && state.viewMode === "rain"
+&& effectiveSeason() === "summer"
+&& !(typeof writeIsOpen === "function" && writeIsOpen())
+&& !document.body.classList.contains("writing");
+}
+function thunderDrawGapSec(now){
+/* one gap, in seconds, before the shared run-suppression:
+   fixed mode centres on the 遠雷の間隔 slider (state.thunderSec,
+   1–90s, default 30) at 0.5–1.5× the setting, so the default
+   reproduces the old fixed 15–45s cadence exactly and moving
+   the lever stretches or tightens the whole range; random
+   mode draws from 1–20s, biased by the storm's current phase
+   — quiet phases (8–20s) and active phases (1–8s) alternate
+   every 2–5 minutes, so the storm swells and settles instead
+   of ticking uniformly */
+if(state.thunderRandom){
+if(!thunderPhase || now >= thunderPhaseEndMs){
+thunderPhase = thunderPhase === "quiet"? "active": thunderPhase === "active"? "quiet": (Math.random() < 0.5? "quiet": "active");
+thunderPhaseEndMs = now + (120 + Math.random() * 180) * 1000;
+}
+if(thunderPhase === "quiet") return 8 + Math.random() * 12;
+return 1 + Math.random() * 7;
+}
+var base = state.thunderSec || 30;
+return base * (0.5 + Math.random());
+}
+function thunderScheduleNext(now){
+var gap = thunderDrawGapSec(now);
+/* run suppression, shared by both modes: three gaps of 5s or
+   less in a row force the next gap to at least 10s (drawn
+   10–20s; a fixed-mode gap that is already longer wins) */
+var h = thunderGapHistory;
+if(h.length >= 3 && h[h.length - 1] <= 5 && h[h.length - 2] <= 5 && h[h.length - 3] <= 5){
+gap = Math.max(gap, 10 + Math.random() * 10);
+}
+thunderGapHistory.push(gap);
+if(thunderGapHistory.length > 3) thunderGapHistory.shift();
+thunderLastGapSec = gap;
+thunderNextMs = now + gap * 1000;
+}
+function thunderStartFlash(now){
+/* the gap that led into this flash shapes it (see the header):
+   15s or more of quiet behind it makes it a touch stronger,
+   a quick run (5s or less) dims it to about ×0.6 — and the
+   peak is clamped to the old 0.21 ceiling either way, so the
+   established faintness caps in the draw are never exceeded */
+var prevGap = thunderLastGapSec;
+var peak = 0.10 + Math.random() * 0.11; /* 控えめ: 0.10–0.21 */
+if(prevGap !== null && prevGap <= 5) peak *= 0.6;
+else if(prevGap !== null && prevGap >= 15) peak = Math.min(0.21, peak * 1.25);
+/* this event's own faint tint, anywhere between white-blue
+   and pale violet at low saturation — one tint per event,
+   worn by the glow, the pool and the bolt alike */
+var tintF = Math.random();
+var tint = [
+Math.round(203 + (219 - 203) * tintF),
+Math.round(224 + (208 - 224) * tintF),
+Math.round(250 + (246 - 250) * tintF)
+];
+var pulses = [];
+var off = 0;
+var np = Math.random() < 0.42? 2: 1; /* 二度光り */
+for(var i = 0; i < np; i++){
+pulses.push({ off: off, peak: peak * (i === 0? 1: 0.55 + Math.random() * 0.3), attack: 0.09 + Math.random() * 0.08, tau: 0.30 + Math.random() * 0.22 });
+off += 0.55 + Math.random() * 0.55;
+}
+var last = pulses[pulses.length - 1];
+var flashCx = 0.18 + Math.random() * 0.64;
+/* the reflected bolt (稲光): a jagged channel generated per
+   event and transferred onto the water in drawDistantThunder
+   (offscreen + hard blur + ripple-shifted bands) from the very
+   same intensity curve, so it breathes with the whole-surface
+   glow, double pulse included. Points are fractions of the
+   screen. The geometry is generated for every event, but it is
+   only DRAWN on the 30% of events whose showBolt flag is set
+   (see the flash object below); among those drawn events, TWO
+   shapes are drawn at random as before:
+   "single" — the channel starts near the top and zigzags down
+   to just past the pool, wandering around cx and narrowing a
+   little as it descends, with one or two short branches forking
+   off on the way down;
+   "wide" — a shorter trunk whose arms run mostly SIDEWAYS:
+   three or four long branches leave the trunk at large left /
+   right angles and step far across the water, and the trunk's
+   foot splits into two more wide arms, so the flash spreads
+   horizontally over the surface instead of falling in one line.
+   Either way the shape is only ever the INPUT to the blurred
+   transfer (see the draw) — it reads as a soft band of lightning
+   light lying on the water, never a crisp bolt, never a nearby
+   strike. */
+var boltKind = Math.random() < 0.5 ? "wide" : "single";
+var boltPts = [[flashCx + (Math.random() - 0.5) * 0.02, 0.05]];
+var boltBranches = [];
+if(boltKind === "wide"){
+var wBotY = 0.36 + Math.random() * 0.12;
+var wSeg = 5 + Math.floor(Math.random() * 3);
+for(var wi = 1; wi <= wSeg; wi++){
+var wf = wi / wSeg;
+boltPts.push([flashCx + (Math.random() - 0.5) * 0.04, 0.05 + (wBotY - 0.05) * wf]);
+}
+/* the wide arms: each leaves the trunk and runs mostly
+   horizontally, alternating sides, stepping 0.045–0.09 of the
+   width at a time with only a slight downward (or faintly
+   upward) drift, so an arm can reach a third of the screen */
+var nArm = 3 + Math.floor(Math.random() * 2);
+var armDir = Math.random() < 0.5 ? -1 : 1;
+for(var wj = 0; wj < nArm; wj++){
+var wFrom = 1 + Math.floor(Math.random() * wSeg);
+var wp0 = boltPts[wFrom];
+var wPts = [wp0];
+var wSteps = 4 + Math.floor(Math.random() * 3);
+var wx = wp0[0], wy = wp0[1];
+for(var wk = 1; wk <= wSteps; wk++){
+wx += armDir * (0.045 + Math.random() * 0.045);
+wy += (Math.random() - 0.28) * 0.045;
+wx = Math.max(0.02, Math.min(0.98, wx));
+wy = Math.max(0.04, Math.min(0.88, wy));
+wPts.push([wx, wy]);
+}
+boltBranches.push(wPts);
+armDir = -armDir;
+}
+/* the trunk's foot splits into two more wide arms, one to
+   each side, angling gently down as they spread */
+var foot = boltPts[boltPts.length - 1];
+for(var wSide = -1; wSide <= 1; wSide += 2){
+var fPts = [foot];
+var fx2 = foot[0], fy2 = foot[1];
+var fSteps = 3 + Math.floor(Math.random() * 3);
+for(var fk = 1; fk <= fSteps; fk++){
+fx2 += wSide * (0.05 + Math.random() * 0.05);
+fy2 += 0.02 + Math.random() * 0.035;
+fx2 = Math.max(0.02, Math.min(0.98, fx2));
+fy2 = Math.max(0.04, Math.min(0.90, fy2));
+fPts.push([fx2, fy2]);
+}
+boltBranches.push(fPts);
+}
+} else {
+var boltBotY = 0.62 + Math.random() * 0.22;
+var nSeg = 8 + Math.floor(Math.random() * 4);
+for(var bi = 1; bi <= nSeg; bi++){
+var bf = bi / nSeg;
+boltPts.push([flashCx + (Math.random() - 0.5) * 0.055 * (1 - bf * 0.35), 0.05 + (boltBotY - 0.05) * bf]);
+}
+var nBr = Math.random() < 0.7? (Math.random() < 0.35? 2: 1): 0;
+for(var bj = 0; bj < nBr; bj++){
+var bFrom = 2 + Math.floor(Math.random() * Math.max(1, nSeg - 3));
+var bDir = Math.random() < 0.5? -1: 1;
+var bp0 = boltPts[bFrom];
+var bPts = [bp0];
+var bLen = 2 + Math.floor(Math.random() * 2);
+for(var bk = 1; bk <= bLen; bk++){
+bPts.push([bp0[0] + bDir * (0.028 + Math.random() * 0.03) * bk, bp0[1] + (0.035 + Math.random() * 0.03) * bk]);
+}
+boltBranches.push(bPts);
+}
+}
+thunderFlash = {
+startMs: now,
+cx: flashCx,
+bolt: boltPts,
+boltBranches: boltBranches,
+boltKind: boltKind,
+pulses: pulses,
+endMs: now + (last.off + last.attack + last.tau * 5) * 1000,
+strength: 0.7 + Math.random() * 0.5,
+/* 30% of events also lay a blurred pool of the lightning's
+   light on the water (drawn in drawDistantThunder from the very
+   same intensity curve, so it breathes in perfect sync with the
+   whole-surface glow, double pulse included): the whole surface
+   still lifts, and around this pool it lifts one step denser.
+   The other 70% stay whole-surface only. reflY is the pool's
+   centre, and the broad wash is centred on the same spot. */
+reflect: Math.random() < 0.30,
+/* the bolt line itself is the exception, not the rule: only
+   30% of events draw it (drawDistantThunder gates the transfer
+   on this flag); the remaining 70% are glow-only — the
+   whole-surface flicker plus, independently, the pool above
+   on its own 30% of events. The one exception to the 30%: a
+   flash that arrives after 15s or more of quiet is the storm's
+   small showpiece, and lays the line 60% of the time */
+showBolt: Math.random() < ((prevGap !== null && prevGap >= 15)? 0.60: 0.30),
+reflY: 0.52 + Math.random() * 0.26, /* pool centre: lower water */
+reflPhase: Math.random() * Math.PI * 2,
+prevGap: prevGap,
+tint: tint
+};
+/* the rumble trails the light by 1–3s, like real distance —
+   unless the flash came in a quick run (previous gap 3s or
+   less): then the rumble is skipped half the time, and when
+   it does sound its delay shrinks to at most 0.6× that gap,
+   so rumbles never pile onto the next flash or each other */
+var gen = thunderGen;
+var strength = thunderFlash.strength;
+var rumbleDelay = 1000 + Math.random() * 2000;
+var skipRumble = false;
+if(prevGap !== null && prevGap <= 3){
+if(Math.random() < 0.5) skipRumble = true;
+else rumbleDelay = Math.min(rumbleDelay, Math.max(120, prevGap * 600));
+}
+if(!skipRumble){
+setTimeout(function(){
+if(gen !== thunderGen) return;
+if(!thunderShouldShow()) return;
+if(performance.now() < thunderRumbleUntilMs) return; /* a rumble is still rolling */
+playDistantThunder(strength);
+}, rumbleDelay);
+}
+}
+function thunderIntensity(now){
+if(!thunderFlash) return 0;
+var t = (now - thunderFlash.startMs) / 1000;
+var a = 0;
+for(var i = 0; i < thunderFlash.pulses.length; i++){
+var p = thunderFlash.pulses[i];
+var lt = t - p.off;
+if(lt < 0) continue;
+if(lt < p.attack) a += p.peak * (lt / p.attack);
+else a += p.peak * Math.exp(-(lt - p.attack) / p.tau);
+}
+return a;
+}
+/* transfer the bolt onto the water the way a firework's
+   reflection is transferred (fwBlitReflection): the channel
+   shape is painted ONCE into an offscreen, blurred hard into a
+   second offscreen, and the blurred copy is composited onto
+   the screen in thin horizontal bands, each band shifted
+   sideways by the live ripple height sampled under it — so the
+   waves sway the light and tear it into choppy segments, and
+   no outline survives to read as a line. The painting itself
+   uses only wide soft strokes with a large shadow smear: there
+   is deliberately NO thin / sharp core stroke, in the offscreen
+   or anywhere else. `a` is the event's shared intensity, and
+   the composite alpha is capped at min(0.20, a * 0.60) —
+   clearly below the old min(0.34, a * 1.05) ceiling — so the
+   band stays faint and breathes in exact sync with the glow.
+   Every painted stroke is at least 30px wide and the blur is
+   stronger than before, so no outline survives at all. */
+function drawThunderBoltTransfer(a, now){
+if(!thunderFlash || !thunderFlash.bolt || !thunderFlash.showBolt) return;
+thunderSyncOffscreens();
+if(!thunderCv.width || !W || !H) return;
+var boltAlpha = Math.min(0.20, a * 0.60);
+if(boltAlpha <= 0.004) return;
+var paths = [thunderFlash.bolt].concat(thunderFlash.boltBranches || []);
+var maxDim = Math.max(W, H);
+/* 1) paint the channel into the offscreen: wide strokes and
+   shadow smear only, at full internal strength — the final
+   brightness is set by the transfer alpha below, not here */
+var g = thunderCtx;
+g.setTransform(DPR, 0, 0, DPR, 0, 0);
+g.globalCompositeOperation = "source-over";
+g.globalAlpha = 1;
+g.clearRect(0, 0, W, H);
+g.lineJoin = "round"; g.lineCap = "round";
+g.shadowColor = thunderTintCss(thunderFlash.tint || [203,224,250], 0.85);
+g.shadowBlur = maxDim * 0.055;
+var passes = [
+[Math.max(56, maxDim * 0.055), 0.20],
+[Math.max(42, maxDim * 0.040), 0.28],
+[Math.max(30, maxDim * 0.028), 0.36]
+];
+for(var pi = 0; pi < passes.length; pi++){
+g.lineWidth = passes[pi][0];
+g.strokeStyle = thunderTintCss(thunderFlash.tint || [203,224,250], passes[pi][1]);
+for(var qi = 0; qi < paths.length; qi++){
+var pts = paths[qi];
+g.beginPath();
+for(var si = 0; si < pts.length; si++){
+var px = pts[si][0] * W, py = pts[si][1] * H;
+if(si === 0) g.moveTo(px, py); else g.lineTo(px, py);
+}
+g.stroke();
+}
+}
+g.shadowBlur = 0;
+/* 2) blur it hard into the second offscreen: two filtered
+   passes of the painted channel, so the zigzag's edges melt
+   into a continuous glow before anything reaches the screen.
+   Where ctx.filter is unavailable the wide strokes and shadow
+   smear above still keep the shape soft, and the band transfer
+   below still breaks it up. */
+var bg = thunderBlurCtx;
+bg.setTransform(1, 0, 0, 1, 0, 0);
+bg.globalCompositeOperation = "source-over";
+bg.globalAlpha = 1;
+bg.clearRect(0, 0, thunderBlurCv.width, thunderBlurCv.height);
+var blurPx = Math.max(16, Math.min(38, maxDim * 0.030)) * DPR;
+try{ bg.filter = "blur(" + blurPx.toFixed(1) + "px)"; }catch(e){}
+bg.drawImage(thunderCv, 0, 0);
+bg.globalAlpha = 0.55;
+bg.drawImage(thunderCv, 0, 0);
+try{ bg.filter = "none"; }catch(e){}
+bg.globalAlpha = 1;
+/* 3) transfer onto the water in thin horizontal bands: each
+   band's sideways shift is the live ripple height at that
+   height of the surface (the same sampleHSmooth shift the
+   transferred firework reflections and the normal-mode
+   reflection grains use, a touch stronger so the bolt visibly
+   chops), plus the old slow sway on the pool's phase. Drawn in
+   device pixels under an identity transform, additively, at
+   the capped alpha — the screen only ever receives the
+   blurred, band-torn copy. */
+var bSway = reduceMotion ? 0 : Math.sin(now * 0.0013 + thunderFlash.reflPhase * 1.3) * W * 0.004 + Math.sin(now * 0.0031 + thunderFlash.reflPhase) * W * 0.0018;
+var Wd = thunderBlurCv.width;
+var bandCss = 16;
+var bands = Math.max(1, Math.ceil(H / bandCss));
+ctx.save();
+ctx.setTransform(1, 0, 0, 1, 0, 0);
+ctx.globalCompositeOperation = "lighter";
+ctx.globalAlpha = boltAlpha;
+for(var b = 0; b < bands; b++){
+var syCss = b * bandCss;
+var shCss = Math.min(bandCss, H - syCss);
+if(shCss <= 0) break;
+var midY = syCss + shCss * 0.5;
+var rip = 0;
+try{ rip = reduceMotion ? 0 : Math.max(-9, Math.min(9, sampleHSmooth(thunderFlash.cx * W, midY) * 0.045)); }catch(e){ rip = 0; }
+ctx.drawImage(thunderBlurCv, 0, syCss * DPR, Wd, shCss * DPR, (bSway + rip) * DPR, syCss * DPR, Wd, shCss * DPR);
+}
+ctx.restore();
+}
+function drawDistantThunder(now){
+if(!thunderShouldShow()){
+if(thunderFlash || thunderNextMs){ thunderFlash = null; thunderNextMs = 0; thunderGen++; }
+return;
+}
+if(!thunderNextMs) thunderScheduleNext(now);
+if(!thunderFlash && now >= thunderNextMs){
+thunderStartFlash(now);
+thunderScheduleNext(now);
+}
+if(!thunderFlash) return;
+if(now > thunderFlash.endMs){ thunderFlash = null; return; }
+var a = thunderIntensity(now);
+if(a <= 0.004) return;
+if(reduceMotion) a *= 0.6;
+/* the whole surface breathes: the rain viewing is all water,
+   so the lightning's light lies on the pond itself, edge to
+   edge — a faint even lift over the FULL screen first, then a
+   broad edgeless wash centred on the event's pool spot, so the
+   glow is gently uneven (a little stronger around the flash's
+   place, never a band at the top, no hard shape in the glow
+   itself, nothing that reads as a flash up close — the bolt
+   line is drawn separately, below, and just as blurred) */
+var cx = thunderFlash.cx * W;
+var wy = thunderFlash.reflY * H;
+var tint = thunderFlash.tint || [203,224,250];
+ctx.fillStyle = thunderTintCss(tint, Math.min(0.30, a * 0.30));
+ctx.fillRect(0, 0, W, H);
+var R = Math.max(W, H) * 1.05;
+var rg = ctx.createRadialGradient(cx, wy, 0, cx, wy, R);
+rg.addColorStop(0, thunderTintCss(tint, Math.min(0.30, a * 0.20)));
+rg.addColorStop(0.55, thunderTintCss(tint, Math.min(0.30, a * 0.10)));
+rg.addColorStop(1, thunderTintCss(tint, 0));
+ctx.fillStyle = rg;
+ctx.fillRect(0, 0, W, H);
+/* the pool (30% of events only): not the bolt's shape but a
+   blurred pool of light on the water at the flash's place — a
+   soft radial wash stretched a little vertically, swaying
+   faintly with the ripples, one step denser than the glow
+   around it. It is
+   driven by the SAME intensity value `a` computed above, so it
+   swells and settles in exact sync with the whole-surface
+   glow, second pulse included */
+if(thunderFlash.reflect){
+var rSway = reduceMotion? 0: Math.sin(now * 0.0011 + thunderFlash.reflPhase) * W * 0.006 + Math.sin(now * 0.0027 + thunderFlash.reflPhase * 1.7) * W * 0.0025;
+var rBob = reduceMotion? 0: Math.cos(now * 0.0009 + thunderFlash.reflPhase) * H * 0.004;
+var rStretch = reduceMotion? 1.55: 1.55 + 0.09 * Math.sin(now * 0.0016 + thunderFlash.reflPhase * 2.3);
+var rR = Math.max(W, H) * 0.17;
+ctx.save();
+ctx.translate(cx + rSway, thunderFlash.reflY * H + rBob);
+ctx.scale(1, rStretch);
+var rgr = ctx.createRadialGradient(0, 0, 0, 0, 0, rR);
+rgr.addColorStop(0, thunderTintCss(tint, Math.min(0.30, a * 0.5)));
+rgr.addColorStop(0.5, thunderTintCss(tint, Math.min(0.30, a * 0.22)));
+rgr.addColorStop(1, thunderTintCss(tint, 0));
+ctx.fillStyle = rgr;
+ctx.fillRect(-rR, -rR, rR * 2, rR * 2);
+ctx.restore();
+}
+/* the reflected bolt (稲光), on 30% of events only — the
+   other 70% end with the glow (and pool) above, so the flicker
+   alone is the main distant-thunder picture. When it does
+   appear, the SAME intensity `a` drives it, so it swells and
+   settles in exact sync with the whole-surface glow and the
+   pool, second pulse included. It is NOT stroked onto the
+   screen: drawThunderBoltTransfer paints the channel into an
+   offscreen with strokes at least 30px wide, blurs it harder
+   than before, and transfers it onto the water in
+   ripple-shifted horizontal bands — the fireworks reflections'
+   manner — so what reaches the eye is a soft, faint band of
+   light with its outline fully dissolved (the transfer alpha
+   follows `a`, itself only 0.10–0.21, under the lowered
+   min(0.20, a * 0.60) cap), so it stays distant lightning felt
+   on the water, never a sharp strike. */
+if(thunderFlash.bolt && thunderFlash.showBolt){
+drawThunderBoltTransfer(a, now);
+}
+}
+function playDistantThunder(strength){
+if(!state.soundOn || !audioCtx) return;
+/* pick one of the loaded thunder recordings at random (uniform);
+   files that failed to load are not in the pool, and an empty
+   pool falls through to the synthesized rumble */
+var pool = [];
+for(var ti = 0; ti < thunderBufs.length; ti++){ if(thunderBufs[ti]) pool.push(thunderBufs[ti]); }
+if(pool.length){
+try{
+var buf = pool[Math.floor(Math.random() * pool.length)];
+var rate = 0.92 + Math.random() * 0.12;
+playBuffer(buf, masterGain, 0.20 * strength, rate);
+thunderRumbleUntilMs = performance.now() + (buf.duration / rate) * 1000;
+}catch(e){}
+return;
+}
+playThunderSynth(strength);
+}
+function playThunderSynth(strength){
+if(!state.soundOn || !audioCtx) return;
+try{
+var t0 = audioCtx.currentTime + 0.02;
+var dur = 2.8 + Math.random() * 1.6; /* 2.8–4.4s of rumble */
+thunderRumbleUntilMs = performance.now() + dur * 1000;
+/* the body: slowed noise through a deep lowpass — it swells in
+   slowly (never a crack), rolls once or twice as distant
+   thunder does, then decays away over seconds. Peak ≈0.13,
+   well under the rain loop's level, so it sits behind the rain */
+var src = audioCtx.createBufferSource(); src.buffer = makeNoiseBuffer(audioCtx); src.loop = true;
+src.playbackRate.value = 0.32 + Math.random() * 0.08;
+var lp = audioCtx.createBiquadFilter(); lp.type = "lowpass"; lp.Q.value = 0.6;
+lp.frequency.setValueAtTime(150, t0);
+lp.frequency.linearRampToValueAtTime(95, t0 + dur);
+var g = audioCtx.createGain();
+var peak = 0.13 * strength;
+g.gain.setValueAtTime(0.0001, t0);
+g.gain.exponentialRampToValueAtTime(peak * 0.55, t0 + 0.5 + Math.random() * 0.4);
+var rollT = t0 + 0.9 + Math.random() * 0.7;
+g.gain.exponentialRampToValueAtTime(peak, rollT);
+g.gain.exponentialRampToValueAtTime(peak * 0.45, rollT + 0.7 + Math.random() * 0.5);
+g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+src.connect(lp); lp.connect(g); g.connect(masterGain);
+src.start(t0); src.stop(t0 + dur + 0.1);
+/* a whisper of sub body underneath, felt more than heard */
+var osc = audioCtx.createOscillator(); osc.type = "sine";
+osc.frequency.setValueAtTime(52, t0);
+osc.frequency.exponentialRampToValueAtTime(38, t0 + dur * 0.8);
+var og = audioCtx.createGain();
+og.gain.setValueAtTime(0.0001, t0);
+og.gain.exponentialRampToValueAtTime(0.035 * strength, t0 + 0.7);
+og.gain.exponentialRampToValueAtTime(0.001, t0 + dur * 0.9);
+osc.connect(og); og.connect(masterGain);
+osc.start(t0); osc.stop(t0 + dur);
+}catch(e){}
 }
 function playDropSound(big){
 if(!state.soundOn || !audioCtx) return;
@@ -2471,6 +3093,9 @@ src.connect(flt); flt.connect(g); g.connect(sampleGainNode);
 src.start(t0, Math.random() * 1.2); src.stop(t0 + o.dur + 0.05);
 }
 function playWaterSample(n){
+/* the audition follows the one unified サウンド switch like
+   every other sound in the app: off means no audition either */
+if(!state.soundOn) return 0;
 if(!ensureAudio() || !sampleGainNode) return 600;
 try{
 if(n === 1 && dropBuf){ playBuffer(dropBuf, sampleGainNode, 0.85, 1); return 3400; }
@@ -2487,8 +3112,48 @@ src.connect(g); g.connect(sampleGainNode);
 src.start(t0, 0, 7.1);
 return 7000;
 }
+if(n >= 4 && n <= 6 && thunderBufs[n - 4]){
+playBuffer(thunderBufs[n - 4], sampleGainNode, 0.85, 1);
+return Math.round(thunderBufs[n - 4].duration * 1000) + 200;
+}
+if(n >= 4 && n <= 6){ return playThunderSampleSynth(); }
 }catch(e){}
 return playSynthSample(n === 3? 5: n === 2? 3: 1);
+}
+function playThunderSampleSynth(){
+/* audition fallback for the thunder samples: the same slow-swell
+   rumble as playThunderSynth, but on the audition bus and a
+   little louder so it can actually be judged in the settings */
+if(!ensureAudio() || !sampleGainNode) return 600;
+try{
+var t0 = audioCtx.currentTime + 0.02;
+var dur = 2.8 + Math.random() * 1.6;
+var src = audioCtx.createBufferSource(); src.buffer = makeNoiseBuffer(audioCtx); src.loop = true;
+src.playbackRate.value = 0.32 + Math.random() * 0.08;
+var lp = audioCtx.createBiquadFilter(); lp.type = "lowpass"; lp.Q.value = 0.6;
+lp.frequency.setValueAtTime(150, t0);
+lp.frequency.linearRampToValueAtTime(95, t0 + dur);
+var g = audioCtx.createGain();
+var peak = 0.30;
+g.gain.setValueAtTime(0.0001, t0);
+g.gain.exponentialRampToValueAtTime(peak * 0.55, t0 + 0.5 + Math.random() * 0.4);
+var rollT = t0 + 0.9 + Math.random() * 0.7;
+g.gain.exponentialRampToValueAtTime(peak, rollT);
+g.gain.exponentialRampToValueAtTime(peak * 0.45, rollT + 0.7 + Math.random() * 0.5);
+g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+src.connect(lp); lp.connect(g); g.connect(sampleGainNode);
+src.start(t0); src.stop(t0 + dur + 0.1);
+var osc = audioCtx.createOscillator(); osc.type = "sine";
+osc.frequency.setValueAtTime(52, t0);
+osc.frequency.exponentialRampToValueAtTime(38, t0 + dur * 0.8);
+var og = audioCtx.createGain();
+og.gain.setValueAtTime(0.0001, t0);
+og.gain.exponentialRampToValueAtTime(0.08, t0 + 0.7);
+og.gain.exponentialRampToValueAtTime(0.001, t0 + dur * 0.9);
+osc.connect(og); og.connect(sampleGainNode);
+osc.start(t0); osc.stop(t0 + dur);
+return Math.round(dur * 1000) + 200;
+}catch(e){ return 600; }
 }
 function playSynthSample(n){
 if(!ensureAudio() || !sampleGainNode) return;
@@ -2827,6 +3492,23 @@ var moonGlints = [];
 for(var msi = 0; msi < 88; msi++){
 moonGlints.push({ v: Math.pow(moonRand(), 0.75), u: moonRand() * 2 - 1, rx: 7 + moonRand() * 15, ratio: 0.16 + moonRand() * 0.13, ph: moonRand() * Math.PI * 2, sp: 0.5 + moonRand() * 1.1, ox: 0, oy: 0 });
 }
+/* ---- star reflections (normal mode / rain viewing) ----
+   starField above now belongs ONLY to the bonfire and fireworks
+   skies, which keep their own two-layer worlds and are not
+   touched by this. Everywhere else the screen is all water, so
+   the night stars are reflections ON the surface: a separate
+   field spread over the FULL height of the screen (y 0..1, not
+   the sky's upper band), each grain smaller and paler than a sky
+   star. A grain carries no twinkle clock of its own (no ph / sp):
+   its brightness and its sway are sampled from the live wave
+   field at its own position in drawWater, so the flicker is the
+   water's own phase travelling across the whole surface. ox/oy
+   are the low-passed sway offsets, trailed like the moon
+   road's ellipses. */
+var reflStarField = [];
+for(var rsi = 0; rsi < 150; rsi++){
+reflStarField.push({ x: moonRand(), y: moonRand(), r: 0.4 + moonRand() * 0.75, ox: 0, oy: 0 });
+}
 /* ---- seasons (季節の水辺) ----
    The season follows the calendar by default — Mar–May spring,
    Jun–Aug summer, Sep–Nov autumn, Dec–Feb winter — and can be
@@ -3119,7 +3801,13 @@ if(season === "summer"){
    sunflower disc) is retired and launchFirework no longer
    exists, so fwBursts stays empty in every mode and season.
    Any stale burst is dropped here as a belt-and-braces guard.
-   Spring petals and autumn maples above are unchanged. */
+   Spring petals and autumn maples above are unchanged.
+   (Summer DOES get fireworks on the normal pond now, but as
+   a separate system — nmFwBursts, drawn by
+   drawNormalFireworks as reflections that open in place at
+   random positions on the water, several at a time per
+   event, with no sky burst at all. That system never
+   touches fwBursts or this function.) */
 fwBursts = [];
 return;
 }
@@ -3223,6 +3911,13 @@ var stirEnergy = 0;
 var raining = false, rainTimer = 0, rainHighlightTimer = 0, ambientTimer = 90;
 /* rain showcase: all cards close, then one card at a time surfaces in random order */
 var showcaseActive = false;
+/* カード全非表示トグル (統合ピルのシート内): state.cardsHidden に
+   保存され、次回開いたときも同じ表示で始まる (復元は init で
+   setCardsHidden を通す)。鑑賞モードへの出入りでは一切切り替わ
+   らない: ユーザーが選んだ状態がそのまま継続し、保存値も変わら
+   ない。オンの間は鑑賞モードの1枚表示も出ない (floatLayer ごと
+   隠れる CSS が鑑賞中も効く) */
+var cardsHidden = !!state.cardsHidden;
 var showcaseOrder = [];
 var showcaseIdx = -1;
 var showcaseCurrentId = null;
@@ -3267,13 +3962,76 @@ var hanabiAmt = 0;
    evening / night fire profiles only — in morning and day
    the sky is too bright for fireworks to read. One burst at
    a time, on a sparse random clock (roughly every 6–13s),
-   launched from the shoreline away from the fire's centre
-   (bursts open over the left or right sky, never directly
-   above the bonfire). No firework sound is added. */
+   launched from just above the sand's top edge — behind the
+   far shore, on the sky side — away from the fire's centre,
+   so the rise and its dotted trail stay inside the sky and
+   never cross the sand or the water (bursts open over the
+   left or right sky, never directly above the bonfire). No
+   firework sound is added. */
 var bfFwBursts = [], bfFwTimer = 2.8;
 function bfFwShouldShow(){
 return bonfireActive && !writeFireActive && effectiveSeason() === "summer"
 && (state.theme === "night" || state.theme === "evening");
+}
+/* ---- normal-mode summer: small firework REFLECTIONS on
+   the water (通常モード・夏の水面花火) ----
+   A THIRD, separate system, for the plain pond only: season
+   summer (manual 夏 or auto Jun–Aug), NO viewing mode up
+   (state.viewMode "none" — 雨・焚き火・花火の鑑賞 are all
+   excluded, and so is the diary / writing screen), the whole
+   screen water. NO shell is launched and NO sky burst is
+   drawn here at all: a distant firework is present ONLY as
+   its reflection — a point-firework reflection that
+   opens in place at a RANDOM position anywhere on the water
+   (wide spread in both axes, not huddled near the top) and
+   fades where it opened, the way a far-off show glitters on
+   a pond. (An earlier build drew one big burst above the
+   top edge and stretched its transferred reflection down
+   the whole pond; that read as a long smeared band, so the
+   stretch transfer is gone from this system entirely.)
+   The reflection's stars are the CURRENT point fireworks'
+   own (単一タイムライン・点のみ・バリエーション込み, via
+   fwPickShellVar + fwBuildPointVariation, variant A) at a
+   much smaller radius, stepped by the same fwStepStars, and
+   drawn MIRRORED (a sky star's downward fall becomes an
+   upward gather in the reflection) and vertically squashed
+   (0.58, the established reflection squash), at reflection
+   brightness (FW_REFL_BRIGHT ≈ 0.45), each star swaying on
+   the live ripple field. SIZE and SHAPE are drawn fresh for
+   every appearance: fwPickShellVar picks the colour (6種),
+   mono/gradient, structure (通常・芯入り・二重丸・点滅) and
+   size tier per burst. Appearances come as EVENTS: each
+   event picks ONE of four size classes by rate
+   (NMFW_CLASSES — 小さめ 37.5% 倍率0.75–1.15 を3–6個 /
+   ふつう 37.5% 1.55–3.00 を2–6個 / おおきめ 15%
+   4.00–6.00 を1–4個 / 特大 10% 8.00–12.00 を1–2個) and
+   that many reflections appear, each with its own position,
+   its own multiplier inside the class range (applied to the
+   base radius, 基礎半径 18–58px) and its own shape draw, so
+   no two reflections open alike. Multi-reflection events
+   usually open all at once, but 20% of them (count ≥ 2)
+   open SEQUENTIALLY, one every 0.3–0.8s (one interval drawn
+   per event). A large radius pulls its centre
+   inward, so a big disc stays mostly on the water. The
+   retired old-generation seasonal water firework
+   (16方向×7ドット, fwBursts in drawSeasonal) is NOT
+   revived — fwBursts stays empty forever. Cadence stays
+   sparse: one EVENT every ~6–13s, and the shared grain
+   budget (FW_GRAIN_CAP / fwMakeRoom) still bounds how
+   many grains an event may add. No firework sound is
+   added. The reflection is drawn on the water canvas
+   itself, so it always lies under the floating cards (DOM)
+   — never over them. Spring petals, autumn maples, cards
+   and the water sounds are untouched. */
+var nmFwBursts = [], nmFwTimer = 3.2, lastNmFwMs = 0;
+var nmFwSeqQueue = [], nmFwSeqTimer = 0, nmFwSeqInterval = 0.5; /* 逐次出現の待ち行列: 残りの個・次の出現までの残り時間・このイベントの間隔 (秒) */
+function nmFwShouldShow(){
+return effectiveSeason() === "summer"
+&& state.viewMode === "none"
+&& !bonfireActive && !hanabiActive && !showcaseActive
+&& !writeFireActive
+&& !(typeof writeIsOpen === "function" && writeIsOpen())
+&& !document.body.classList.contains("writing");
 }
 /* the burst's fall-phase clock, shared by BOTH firework systems
    (the bonfire's summer shells and the 花火モード show): the
@@ -3984,6 +4742,23 @@ rctx.globalCompositeOperation = "source-over";
 rctx.globalAlpha = 1;
 rctx.clearRect(0, 0, Wd, Hd);
 var k = 0.58; /* the established vertical squash of a reflection */
+/* each band is flipped WITHIN itself, not just placed in
+   flipped order: a source row y lands at exactly
+   waterY + (horizonY − y) * k, continuously across band
+   boundaries. (Bands used to be drawn upright inside their
+   flipped slots, so inside every band the mapping ran the
+   wrong way: a rising shell's reflected head and dotted
+   trail drifted UP toward the waterline within the band and
+   only teleported down at band crossings — in the water the
+   ascent read as rising bottom-to-top, the mirror image of
+   the truth. Now the higher the shell climbs in the sky,
+   the deeper its reflection's tip reaches below the
+   waterline, monotonically: the reflection extends
+   top-to-bottom while the shell rises bottom-to-top. The
+   burst / fall geometry is the same mapping as before at
+   every band edge — falling grains' reflections still
+   gather up toward the waterline — only the within-band
+   inversion is gone.) */
 var srcH = Math.max(1, Math.round(horizonY * DPR));
 var bands = 6;
 for(var b = 0; b < bands; b++){
@@ -3993,7 +4768,11 @@ var dh = (sy1 - sy0) * k;
 var dyTop = (waterY + (horizonY - sy1 / DPR) * k) * DPR;
 var midY = dyTop / DPR + (dh / DPR) * 0.5;
 var dxCss = Math.max(-6, Math.min(6, sampleHSmooth(W * 0.5, midY) * 0.030));
-rctx.drawImage(fwSkyCv, 0, sy0, Wd, sy1 - sy0, dxCss * DPR, dyTop, Wd, dh);
+rctx.save();
+rctx.translate(0, dyTop + dh);
+rctx.scale(1, -1);
+rctx.drawImage(fwSkyCv, 0, sy0, Wd, sy1 - sy0, dxCss * DPR, 0, Wd, dh);
+rctx.restore();
 }
 var wy = Math.round(waterY * DPR);
 var fg = rctx.createLinearGradient(0, wy, 0, Hd);
@@ -4067,6 +4846,7 @@ function fwGrainTotal(){
 var n = 0, i;
 for(i = 0; i < bfFwBursts.length; i++) n += bfFwBursts[i].rays.length;
 for(i = 0; i < hbBursts.length; i++) n += hbBursts[i].rays.length;
+for(i = 0; i < nmFwBursts.length; i++) n += nmFwBursts[i].rays.length;
 return n;
 }
 /* make room for `need` more grains: at the cap, retire the
@@ -4818,7 +5598,9 @@ return stars;
    centre value, unchanged from before. */
 function fwDotShade(frac){ return 1 - 0.55 * Math.max(0, Math.min(1, frac)); }
 /* ---- the rising shell (打ち上げ) ----
-   Starts as a small light point just below the waterline. Both
+   Starts as a small light point just below the waterline
+   (花火モード) or just above the sand's top
+   edge, behind the far shore (焚き火). Both
    systems rise on easeOut (fast launch, decelerating toward
    the apex) — 1.1s, unified — then hold 0.10s at the apex
    before the burst. The tail is a chain of DOTS along the last
@@ -4917,12 +5699,23 @@ var ty = Math.max(H * (0.09 + Math.random() * 0.16), R * 0.55);
 var kind = sv.kind;
 var rays = fwBuildPointVariation("B", sv);
 if(!fwMakeRoom(bfFwBursts, rays.length)) return;
+/* the launch point sits just ABOVE the sand's top edge — behind
+   the far shore, on the sky side: the settled sand top edge is
+   groundTop at fireAmt 1 (H*0.40) less the ground base's 12px
+   overhang, and the shell starts a little above that, so the
+   whole rise — head and dotted trail alike — travels inside
+   the sky region only and never crosses the sand or the water
+   (it used to start at the waterline, horizonY + 4, and the
+   trail grew straight out of the water). The settled geometry
+   is used so the point stays above the sand's edge at every
+   fireAmt on the way in, not just the launch frame's. */
+var launchY = H * 0.40 - 12 - Math.max(10, H * 0.02);
 bfFwBursts.push({
 phase: reduceMotion ? "burst" : "rise",
 riseT: 0, riseDur: fxB.shell.riseMin + Math.random() * (fxB.shell.riseMax - fxB.shell.riseMin), /* 1.1s, unified */
 holdT: 0, holdDur: fxB.shell.burstDelay, /* 0.10s apex pause, unified */
 variant: "B", windDir: Math.random() < 0.5 ? -1 : 1,
-sx: tx + (Math.random() - 0.5) * 36, sy: horizonY + 4, /* starts just below the skyline */
+sx: tx + (Math.random() - 0.5) * 36, sy: launchY, /* starts just above the sand's top edge, in the sky */
 x: tx, y: ty, kind: kind, grad: HBFW_GRADS[kind], col: HBFW_COLS[kind], R: R, life: 0, ttl: rays.ttlMax, /* = the Stars' Lifetime Max (拡散0.5+ため0.45+星ごとの落下開始ずれ+落下2.6, 内殻の遅れ込み) */
 seed: Math.random() * 997, rays: rays, shape: "dots", fwType: fwType,
 fwStruct: sv.structure, sizeTier: sv.sizeTier, mono: !!sv.mono, strongStrobe: sv.structure === "strobe"
@@ -5437,19 +6230,57 @@ var rg = ctx.createRadialGradient(gx, gy, 10, gx, gy, Math.max(W,H)*0.55);
 rg.addColorStop(0, "rgba("+pal.glow+",0.16)"); rg.addColorStop(1, "rgba("+pal.glow+",0)");
 ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
 
+/* distant thunder (遠雷): the whole water surface faintly
+   brightens now and then — rain viewing in summer only, gated
+   inside the function (no-op in every other mode and season) */
+drawDistantThunder(now);
+
 /* ---- the moon, its stars and its road of light (night only) ---- */
 if(moonAmt > 0.01){
 var mg2 = moonGeoNow;
-/* stars: small, slow-twinking, fading toward the horizon */
-for(var sxi = 0; sxi < starField.length; sxi++){
-var st = starField[sxi];
-var stw = reduceMotion? 0.78: 0.55 + 0.45 * Math.sin(t * st.sp * 1.6 + st.ph);
-var sa = moonAmt * 0.52 * stw * (1 - st.y * 0.55);
-if(sa <= 0.015) continue;
+/* stars: not a sky any more — outside the bonfire and
+   fireworks viewings the whole screen is water, so these are
+   star REFLECTIONS lying on the surface, spread over the full
+   height (reflStarField). No grain has a twinkle clock: its
+   brightness is read off the water itself at its own position —
+   the signed height is the wave's phase (a crest lifts the
+   reflection into the light, a trough lets it sink) and the
+   slope adds the glint — so the flicker travels with the
+   ripples and the whole surface seems to blink as one sheet.
+   Each grain is also carried a little by the slope, trailing
+   through a low-pass like the moon road's ellipses, and both
+   the sway and the grain grow toward the viewer (screen
+   bottom). Brightness is capped low (0.34) so the surface
+   behind the floating words never gets busy. The bonfire and
+   fireworks scenes draw their own skies from starField,
+   untouched, so this runs only while neither is active. */
+if(!hanabiActive && !isFireSceneActive()){
+for(var sxi = 0; sxi < reflStarField.length; sxi++){
+var st = reflStarField[sxi];
+var sx0 = st.x * W, sy0 = st.y * H;
+var sH = sampleHSmooth(sx0, sy0);
+var sG = sampleGrad(sx0, sy0);
+var sDepth = 0.45 + st.y * 1.15; /* sway grows toward the viewer */
+var swTX = Math.max(-13, Math.min(13, -sG[0] * 0.20)) * sDepth;
+var swTY = Math.max(-7, Math.min(7, -sG[1] * 0.12)) * sDepth + Math.max(-5, Math.min(5, sH * 0.024)) * sDepth;
+if(reduceMotion){ st.ox = swTX; st.oy = swTY; }
+else { st.ox += (swTX - st.ox) * 0.09; st.oy += (swTY - st.oy) * 0.09; }
+var sPh = (sH * 0.016) / (1 + Math.abs(sH * 0.016)); /* the wave's phase, -1..1 */
+var sGlint = Math.min(1, Math.abs(sH) * 0.011 + (Math.abs(sG[0]) + Math.abs(sG[1])) * 0.009);
+var sGlow = 0.30 + 0.30 * sPh + 0.55 * sGlint;
+if(sGlow > 1) sGlow = 1;
+var sa = moonAmt * 0.34 * sGlow;
+if(sa <= 0.012) continue;
+var sr = st.r * (0.78 + st.y * 0.55); /* a touch larger toward the viewer */
+ctx.save();
+ctx.translate(sx0 + st.ox, sy0 + st.oy);
+ctx.scale(1, 1.3); /* a reflection smears a little vertically */
 ctx.beginPath();
-ctx.arc(st.x * W, st.y * H, st.r, 0, Math.PI * 2);
+ctx.arc(0, 0, sr, 0, Math.PI * 2);
 ctx.fillStyle = "rgba(219,238,252," + sa.toFixed(3) + ")";
 ctx.fill();
+ctx.restore();
+}
 }
 /* the moon's road: seeded glowing ellipses down the widening
    path (they used to be short line dashes). Each ellipse is
@@ -5539,6 +6370,14 @@ ctx.fillRect(mgx - mgr * 0.85, mgy - mgr * 0.85, mgr * 1.7, mgr * 1.7);
 
 /* the season's water: petals, fireworks' reflections, maple leaves */
 drawSeasonal(now);
+
+/* normal mode, summer only: firework reflections that
+   open in place at random positions on this water, several
+   at a time per event — drawn here, on the water layer, so
+   a reflection always lies under the floating cards. Gated
+   inside the function (no-op in every other season and
+   every viewing mode). */
+drawNormalFireworks(now);
 
 /* rain: drops striking the surface, each one a real round ripple */
 if(raining){
@@ -6958,7 +7797,8 @@ halo2.addColorStop(0, "rgba(216,238,251," + (0.30 * fProf.moonAlpha).toFixed(3) 
 ctx.fillStyle = halo2; ctx.fillRect(mgx2 - 150, mgy2 - 150, 300, 300);
 }
 /* bonfire summer fireworks in the sky: a shell rises from
-   the shoreline (a bright head with a short fading trail),
+   just above the sand's top edge (a bright head with a
+   short fading trail, wholly inside the sky region),
    then opens as the CURRENT FWsim burst (案B) — the same
    Stars/Tails machinery as the fireworks show, drawn by
    the loop below: the grains fly out on the shared
@@ -7716,6 +8556,205 @@ ctx.globalCompositeOperation = "source-over";
 }
 }
 
+/* ---------------- normal-mode summer: firework reflections
+   on the water (通常モード・夏) ----------------
+No shell, no sky burst: reflections appear at random places
+on the water, open in place on the point fireworks' own
+timeline (the same fwStepStars phases) and fade where they
+opened — a distant show seen only in the pond. Appearances
+are EVENTS (launchNormalReflection): one of the four
+NMFW_CLASSES is drawn per event and that class's count of
+reflections opens at once, each with its own position, its
+own multiplier within the class range and its own shape
+draw. The burst machinery is the shared current one
+(fwPickShellVar / fwBuildPointVariation / fwStepStars /
+bfFwEnv / bfFwTwinkle / fwGlowSprite), variant A — the same
+point fireworks as the 花火モード show, variations
+included. The drawing is a reflection, not a burst: star
+offsets are mirrored vertically (in the sky the fall sinks;
+in the water it gathers back up) and squashed to 0.58, the
+whole apparition rides at FW_REFL_BRIGHT (0.45), and every
+star sways a little on the live ripple field. Positions are
+drawn from the water's full extent — x anywhere across the
+width, y anywhere from the upper water to the lower water —
+so successive reflections turn up all over the pond instead
+of clustering under the top edge; only a large radius pulls
+its own centre inward so the disc stays on the water. No
+sound is added. */
+var NMFW_SQUASH = 0.58; /* the established reflection squash, shared with fwBlitReflection */
+/* 出現イベントの4クラス: イベントごとに1クラスを出現率つきで選び、
+   そのクラスの個数だけ反射を出す。各個の倍率はクラス範囲内で
+   個別に抽選し、従来どおり基礎半径 (段階倍率込みで 18–58px) に掛ける。
+   出現率: 小さめ 37.5% / ふつう 37.5% / おおきめ 15% / 特大 10% (合計100%)。
+   旧方式 (追加倍率 小さめ0.50–0.75 / ふつう0.75–1.15 / やや大きめ
+   1.15–1.55 ＋同時1発) はこの4クラス方式に置き換えた */
+var NMFW_CLASSES = [
+{ name: "small",  label: "小さめ", rate: 0.375, mulMin: 0.75, mulMax: 1.15,  countMin: 3, countMax: 6 },
+{ name: "normal", label: "ふつう", rate: 0.375, mulMin: 1.55, mulMax: 3.00,  countMin: 2, countMax: 6 },
+{ name: "large",  label: "おおきめ", rate: 0.15,  mulMin: 4.00, mulMax: 6.00,  countMin: 1, countMax: 4 },
+{ name: "huge",   label: "特大",   rate: 0.10,  mulMin: 8.00, mulMax: 12.00, countMin: 1, countMax: 2 }
+];
+var NMFW_SEQ_RATE = 0.20; /* 複数個イベントで逐次出現になる確率 */
+var NMFW_SEQ_INTERVAL_MIN = 0.3, NMFW_SEQ_INTERVAL_MAX = 0.8; /* 逐次出現の間隔 (秒): イベントごとにこの範囲で1つ抽選 */
+function nmFwPickClass(){
+var nmR = Math.random(), nmAcc = 0;
+for(var nmPi = 0; nmPi < NMFW_CLASSES.length; nmPi++){ nmAcc += NMFW_CLASSES[nmPi].rate; if(nmR < nmAcc) return NMFW_CLASSES[nmPi]; }
+return NMFW_CLASSES[NMFW_CLASSES.length - 1];
+} /* 出現率つき抽選: 小さめ37.5% / ふつう37.5% / おおきめ15% / 特大10% */
+function nmFwPickSeqInterval(){ return NMFW_SEQ_INTERVAL_MIN + Math.random() * (NMFW_SEQ_INTERVAL_MAX - NMFW_SEQ_INTERVAL_MIN); } /* 0.3–0.8秒 */
+function nmFwUseSeq(nmCount){ return nmCount >= 2 && Math.random() < NMFW_SEQ_RATE; } /* 個数2以上で20%だけ逐次 */
+function nmFwClassCount(nmCls){ return nmCls.countMin + Math.floor(Math.random() * (nmCls.countMax - nmCls.countMin + 1)); } /* 個数: クラス範囲内の一様な整数 */
+function nmFwClassMul(nmCls){ return nmCls.mulMin + Math.random() * (nmCls.mulMax - nmCls.mulMin); } /* 倍率: クラス範囲内の一様な実数 (各個ごとに抽選) */
+function launchNormalReflectionOne(nmCls, nmMul){
+var sv = fwPickShellVar(); /* 点のバリエーションだけ (線・柳は引退済みで選ばれない): 色6種・単色系/グラデーション・構造 (通常/芯入り/二重丸/点滅)・大きさ段階を1個ごとに抽選する */
+var mul = (typeof nmMul === "number") ? nmMul : nmFwClassMul(nmCls);
+var baseR = (26 + Math.random() * 18) * (FW_SIZE_MUL[sv.sizeTier] || 1); /* 基礎半径: 段階倍率込みで 18–58px */
+var R = baseR * mul; /* 半径 = 基礎半径 × クラス倍率 (旧 12–92px クランプは廃止: 倍率の実効範囲をそのまま保つ) */
+var tx = W * 0.5;
+if(W > R * 2.04) tx = R * 1.02 + Math.random() * (W - R * 2.04); /* 左右の広い範囲から一様に。半径が大きいほど中心は内側に寄る */
+var ty = H * (0.10 + Math.random() * 0.78); /* 上下も広く (画面の10%〜88%): 上の方に偏らない */
+var vR = R * NMFW_SQUASH; /* 反射の縦半径 (0.58に圧縮した後の半径) */
+if(H > vR * 2.04) ty = Math.max(vR * 1.02, Math.min(H - vR * 1.02, ty)); else ty = H * 0.5; /* 縦も大きな反射は中心を内側へ寄せ、はみ出しすぎないようにする */
+var kind = sv.kind;
+var rays = fwBuildPointVariation("A", sv);
+if(!fwMakeRoom(nmFwBursts, rays.length)) return false; /* 粒上限 (適応品質込み) に収まらなければこの1個は出さない */
+nmFwBursts.push({
+phase: "burst", /* 反射だけがその場で開く: 上昇・頂点のためは無い */
+variant: "A", windDir: Math.random() < 0.5 ? -1 : 1,
+x: tx, y: ty, kind: kind, grad: HBFW_GRADS[kind], col: HBFW_COLS[kind],
+R: R, life: 0, ttl: rays.ttlMax, /* = the Stars' Lifetime Max (拡散0.5+ため0.45+星ごとの落下開始ずれ+落下2.6, 内殻の遅れ込み) */
+seed: Math.random() * 997, rays: rays, shape: "dots", fwType: sv.fwType,
+fwStruct: sv.structure, sizeTier: sv.sizeTier, mono: !!sv.mono, strongStrobe: sv.structure === "strobe",
+nmClass: nmCls ? nmCls.name : null, nmMul: mul, nmBaseR: baseR /* 検証用: この1個のクラス・倍率・基礎半径 */
+});
+return true;
+}
+function launchNormalReflection(){
+/* 1イベント: クラスを1つ選び、そのクラスの個数だけ出現させる。
+   各個は位置・倍率・形を個別に抽選する (launchNormalReflectionOne)。
+   通常 (80%) は全個同時。ただし個数が2個以上のイベントでは20%の
+   確率で逐次出現になり、1個目だけ即時出現、残りはイベントごとに
+   抽選した 0.3–0.8秒間隔で1個ずつ順に出現する (nmFwTickSeq が
+   待ち行列を進める)。粒上限に達した時点でそのイベントは打ち止めにする */
+var nmCls = nmFwPickClass();
+var nmCount = nmFwClassCount(nmCls);
+var launched = 0;
+if(nmFwUseSeq(nmCount)){
+if(!launchNormalReflectionOne(nmCls, nmFwClassMul(nmCls))) return 0;
+launched = 1;
+nmFwSeqInterval = nmFwPickSeqInterval();
+nmFwSeqQueue = [];
+for(var nsq = 1; nsq < nmCount; nsq++) nmFwSeqQueue.push({ cls: nmCls, mul: nmFwClassMul(nmCls) });
+nmFwSeqTimer = nmFwSeqInterval;
+return launched;
+}
+nmFwSeqQueue = []; nmFwSeqTimer = 0;
+for(var nci = 0; nci < nmCount; nci++){
+if(!launchNormalReflectionOne(nmCls, nmFwClassMul(nmCls))) break;
+launched++;
+}
+return launched;
+}
+function nmFwTickSeq(dt){
+/* 逐次出現の待ち行列を進める: 間隔が来たら1個だけ出現させ、
+   次の間隔を再びセットする。粒上限で出せなければ残りは打ち止め */
+if(!nmFwSeqQueue.length) return;
+nmFwSeqTimer -= dt;
+if(nmFwSeqTimer > 0) return;
+var nmQ = nmFwSeqQueue.shift();
+if(!launchNormalReflectionOne(nmQ.cls, nmQ.mul)){ nmFwSeqQueue = []; nmFwSeqTimer = 0; return; }
+nmFwSeqTimer = nmFwSeqQueue.length ? nmFwSeqInterval : 0;
+}
+function drawNormalFireworks(now){
+var dtN = lastNmFwMs ? Math.min(0.05, Math.max(0.001, (now - lastNmFwMs) / 1000)) : 0.016;
+lastNmFwMs = now;
+if(!nmFwShouldShow()){
+/* any gate closed (season left summer, a viewing mode came
+   up, the writing screen opened): clear at once and re-arm,
+   so the next eligible stretch starts a few seconds in,
+   never instantly — the bonfire shells' established pattern */
+if(nmFwBursts.length || nmFwTimer !== 3.2){ nmFwBursts = []; nmFwTimer = 3.2; nmFwSeqQueue = []; nmFwSeqTimer = 0; }
+return;
+}
+/* ---- clock & lives: no rise, no hold — the reflection is
+   simply born open at its place on the water ---- */
+nmFwTickSeq(dtN); /* 逐次出現の残りがあれば間隔どおりに1個ずつ出す */
+for(var nu = nmFwBursts.length - 1; nu >= 0; nu--){
+var nb = nmFwBursts[nu];
+nb.life += dtN;
+fwStepStars(nb, dtN); /* per-star ballistics, in step with life */
+if(nb.life >= nb.ttl) nmFwBursts.splice(nu, 1);
+}
+nmFwTimer -= dtN;
+if(nmFwTimer <= 0){
+if(nmFwBursts.length === 0 && !nmFwSeqQueue.length){
+launchNormalReflection(); /* 1イベント分 (同時出現、または逐次出現の1個目+待ち行列)。イベント間隔は開始時点基準 */
+nmFwTimer = (reduceMotion ? 10 : 6) + Math.random() * 7; /* イベント間隔は約6–13秒: 鑑賞モードより間隔を長く、控えめに */
+} else {
+nmFwTimer = 2; /* 前のイベント (逐次出現の残りを含む) が残っている間は次を出さない: 消えた頃にまた様子を見る */
+}
+}
+if(!nmFwBursts.length) return;
+for(var nbi = 0; nbi < nmFwBursts.length; nbi++){
+drawNormalReflectionOne(nmFwBursts[nbi]); /* イベントで同時に出た反射を全部描く */
+}
+}
+function drawNormalReflectionOne(fb){
+/* ---- the reflection itself, drawn straight onto the water
+   canvas (under the cards): the burst's own stars, mirrored
+   and squashed, at reflection brightness, swaying on the
+   live ripple field ---- */
+var nEnv = bfFwEnv(fb);
+if(nEnv <= 0.01) return;
+ctx.save();
+ctx.globalCompositeOperation = "lighter";
+var nR = bfFwRadius(fb);
+var nExpand = reduceMotion ? 1 : Math.min(1, fb.life / BFFW_EXPAND);
+var nFallP = bfFwFallP(fb);
+var nCol = fb.col[0] + "," + fb.col[1] + "," + fb.col[2];
+/* the centre's soft heart of light, squashed like everything
+   else in a reflection, and gone by 0.4s like the sky's */
+var ncgR = Math.max(8, nR * 0.55);
+var ncgA = 0.30 * nEnv * (1 - nExpand * 0.45) * (1 - nFallP * 0.85) * fwCoreFade(fb) * FW_REFL_BRIGHT;
+if(ncgA > 0.01){
+var ncgSpr = fwGlowSprite(nCol, nCol);
+var ncgGA = ctx.globalAlpha;
+ctx.globalAlpha = ncgGA * Math.min(1, ncgA);
+ctx.drawImage(ncgSpr, fb.x - ncgR, fb.y - ncgR * NMFW_SQUASH, ncgR * 2, ncgR * 2 * NMFW_SQUASH);
+ctx.globalAlpha = ncgGA;
+}
+ctx.beginPath(); ctx.ellipse(fb.x, fb.y, 2.4, 2.4 * NMFW_SQUASH, 0, 0, Math.PI * 2);
+ctx.fillStyle = "rgba(255,252,240," + (0.85 * nEnv * fwCoreFade(fb) * FW_REFL_BRIGHT).toFixed(3) + ")";
+ctx.fill();
+/* 点の型は尾を描かない。粒はグロー付きの点だけ — ただし反射
+   として: 縦は鏡像 (空で沈む落下は水面では上へ寄る) に反転
+   して 0.58 に圧縮し、粒ごとに実波紋の揺れを乗せる */
+for(var nri = 0; nri < fb.rays.length; nri++){
+var nray = fb.rays[nri];
+if(nray.unborn || (nray.bornDelay && fb.life < nray.bornDelay)) continue; /* 芯入り・二重丸の内側の星は生まれるまで描かない */
+for(var ndi = 0; ndi < nray.dots; ndi++){
+var nFrac = Math.min(1, Math.max(0.08, nray.len));
+var ndx = fb.x + (nray.px || 0);
+var ndy = fb.y - (nray.py || 0) * NMFW_SQUASH; /* 鏡像: py (空での下向き) を上向きへ */
+ndx += Math.max(-6, Math.min(6, sampleHSmooth(ndx, ndy) * 0.030)); /* 波紋の揺れ (転写反射の帯シフトと同じ量) */
+var nHead = ndi === nray.dots - 1;
+var nDotR = fwGrainSize(fb, nri, ndi, false);
+var nDotA = nEnv * (nHead ? 0.95 : 0.18 + nFrac * 0.58) * fwDotShade(nFrac) * bfFwTwinkle(fb, nri, ndi) * FW_REFL_BRIGHT;
+if(nDotA <= 0.02) continue;
+var nKindK = nray.coreKind || fb.kind; /* 芯入りの内玉は補色系 (coreKind)、他は玉の色 */
+var nColF = fb.mono ? 0.52 + 0.48 * nFrac : nFrac; /* 単色系玉: 色の幅を外周側に絞る */
+var nGrainCol = fwGrainColQ(nKindK, nColF, false);
+var nSpr = fwGlowSprite(nGrainCol, fwGrainColQ(nKindK, nColF, true));
+var nSprS = nDotR * 4.3;
+var nGA = ctx.globalAlpha;
+ctx.globalAlpha = nGA * Math.min(1, nDotA);
+ctx.drawImage(nSpr, ndx - nSprS / 2, ndy - nSprS * NMFW_SQUASH / 2, nSprS, nSprS * NMFW_SQUASH);
+ctx.globalAlpha = nGA;
+}
+}
+ctx.restore();
+}
+
 /* ---------------- fireworks scene (花火の鑑賞) ----------------
 The bonfire scene with the fire and the sand removed: a night
 sky over the pond's own water, split at a waterline ~55% down
@@ -7901,7 +8940,7 @@ random gaps, chattering bursts of 2–6 ticks, deliberate silent
 beats and rare big pops; a brown-noise rumble bed and a high
 hiss underneath both wander randomly every 1.2–3.4s; and a soft
 whoosh swells every few seconds. It rides みぎわメモ's shared
-master gain, so 水音 off silences the fire too, and the water
+master gain, so サウンド off silences the fire too, and the water
 ambience stays underneath throughout. */
 var fireAudioObj = null, fireAudioOn = false;
 function buildFireAudio(){
@@ -8128,7 +9167,7 @@ if(m.fy < topMinFy()) m.fy = topMinFy(); /* no word starts under the top buttons
 var outer = document.createElement("div");
 outer.className = "memo" + (m.pinned? " pinned": "") + (isSunk(m)? " sunk": "")
 + (m.id === todayPickId? " today-pick": "") + (anniversaryIds[m.id]? " anniversary": "");
-if(emergeAll || m.id === submergeId) outer.classList.add("submerged");
+if((emergeAll || m.id === submergeId) && !cardsHidden) outer.classList.add("submerged");
 outer.dataset.type = m.type; outer.dataset.id = m.id;
 outer.setAttribute("role", "button"); outer.setAttribute("tabindex", "0");
 outer.setAttribute("aria-label", typeLabel(m.type) + "：" + m.text.slice(0, 40));
@@ -8161,14 +9200,14 @@ memoEls[m.id] = { outer: outer, vx: 0, vy: 0, bobSeed: Math.random()*10, sH: nul
   dx: m.fx * W, dy: m.fy * H, tx: m.fx * W, ty: m.fy * H,
   svx: 0, svy: 0, sgx: 0, sgy: 0 };
 positionMemo(m);
-if(emergeAll && !showcaseActive){
+if(emergeAll && !showcaseActive && !cardsHidden){
 /* words surface in a left-to-right flow, delayed by x position */
 var delay = reduceMotion? 0: Math.round(m.fx * 900) + idx * 60;
 setTimeout(function(){ emergeMemo(m.id);}, delay);
 }
 });
 if(showcaseActive) applyShowcaseVisibility();
-emptyHint.hidden = visList.length > 0;
+emptyHint.hidden = visList.length > 0 || cardsHidden;
 renderList();
 updateSurfaceBar();
 requestAnimationFrame(resolveOverlaps);
@@ -8180,6 +9219,7 @@ requestAnimationFrame(resolveOverlaps);
 function updateSurfaceBar(){
 var bar = document.getElementById("surfaceBar");
 if(!bar) return;
+if(cardsHidden){ bar.hidden = true; return; }
 var total = floatingMemos().length;
 var shown = Object.keys(memoEls).length;
 if(showcaseActive || !total || (total <= shown && surfaceOffset === 0)){ bar.hidden = true; return; }
@@ -8190,6 +9230,29 @@ var more = document.getElementById("surfaceMoreBtn");
 if(more) more.hidden = total <= shown;
 var reset = document.getElementById("surfaceResetBtn");
 if(reset) reset.hidden = surfaceOffset === 0;
+}
+/* カード全非表示トグル (統合ピルのシート内チップ): メモのデータ
+   には一切触れず、浮かぶカードのレイヤーと案内と件数バーを見え
+   なくするだけ。隠す時は浮上途中の状態を解除してアニメーション
+   を止め、戻す時も沈んだままにならず、カードは元の姿でそのまま
+   見える。表示状態は state.cardsHidden に保存され、次回開いた
+   ときに復元される。鑑賞モードへの出入りでは呼ばれず、設定は
+   そのまま継続する。 */
+function setCardsHidden(on){
+cardsHidden = !!on;
+state.cardsHidden = cardsHidden; save();
+document.body.classList.toggle("cards-hidden", cardsHidden);
+var btn = document.getElementById("hideCardsBtn");
+if(btn){
+btn.setAttribute("aria-pressed", cardsHidden ? "true" : "false");
+btn.textContent = cardsHidden ? "カードを表示する" : "カードを全て隠す";
+}
+Object.keys(memoEls).forEach(function(id){
+var rec = memoEls[id];
+if(rec && rec.outer){ rec.outer.classList.remove("submerged"); rec.outer.classList.remove("emerging"); }
+});
+if(emptyHint) emptyHint.hidden = cardsHidden ? true : (visibleMemos().length > 0);
+updateSurfaceBar();
 }
 var surfaceMoreBtn = document.getElementById("surfaceMoreBtn");
 if(surfaceMoreBtn){
@@ -8286,6 +9349,7 @@ rec.tx = m.fx * W; rec.ty = m.fy * H;
 if(rec.dx === undefined || rec.dx === null){ rec.dx = rec.tx; rec.dy = rec.ty; }
 }
 function emergeMemo(id){
+if(cardsHidden) return; /* 全非表示の間は浮上アニメーションも波紋も起こさない */
 var rec = memoEls[id]; if(!rec) return;
 var m = findMemo(id); if(!m) return;
 /* a ripple breaks the surface first, then the words rise up through it */
@@ -8722,7 +9786,7 @@ function writeIsOpen(){ return writeScreen && !writeScreen.hidden; }
    screen draws (drawBonfireScene reads writeFireActive through
    isFireSceneActive / activeFireProfile), with the sheet warmed
    by the .fire-bg CSS. The crackle crossfades in over the water
-   bed exactly as in the viewing mode, under the shared 水音
+   bed exactly as in the viewing mode, under the shared サウンド
    switch; the water bed itself never stops. The choice is saved
    (state.writeBg) and restored next time; the default is 水面.
    Typing ripples are untouched: they are struck into the same
@@ -9254,7 +10318,7 @@ helpBody.hidden = !open;
 helpToggle.setAttribute("aria-expanded", open? "true": "false");
 });
 }
-/* 設定 at the bottom of the drawer: アニメーション・水音のオンオフと
+/* 設定 at the bottom of the drawer: アニメーション・サウンドのオンオフと
    音サンプルはこのボタンの中に折りたたんで収納する */
 var settingsToggle = document.getElementById("settingsToggle");
 var settingsBody = document.getElementById("settingsBody");
@@ -9938,6 +11002,11 @@ function toggleViewSheet(){ toggleSelectorMenu(); }
 if(viewPillBtn) viewPillBtn.addEventListener("click", function(e){ e.stopPropagation(); toggleViewSheet(); if(typeof wakeUI === "function") wakeUI(); });
 if(viewSheet) viewSheet.addEventListener("click", function(e){ e.stopPropagation(); });
 if(viewBackdrop) viewBackdrop.addEventListener("pointerdown", function(){ closeSelectorMenus(); });
+var hideCardsBtn = document.getElementById("hideCardsBtn");
+if(hideCardsBtn) hideCardsBtn.addEventListener("click", function(){
+setCardsHidden(!cardsHidden);
+toast(cardsHidden ? "カードを全て隠しました。水面だけを眺められます" : "カードを表示しました");
+});
 document.addEventListener("click", function(e){
 var t = e.target;
 if(t && t.closest && (t.closest(".view-settings-wrap"))) return;
@@ -9967,6 +11036,10 @@ if(bobAmpRange) bobAmpRange.value = String(state.bobAmp);
 if(rainFreqVal) rainFreqVal.textContent = rainFreqLabel(state.rainFreq) + "（" + state.rainFreq + "/10）";
 if(showcaseSecVal) showcaseSecVal.textContent = state.showcaseSec + "秒ごと";
 if(bobAmpVal) bobAmpVal.textContent = bobLabel(state.bobAmp) + "（" + state.bobAmp + "/10）";
+var thRange = document.getElementById("thunderRange");
+var thVal = document.getElementById("thunderVal");
+if(thRange) thRange.value = String(state.thunderRandom? 0: state.thunderSec);
+if(thVal) thVal.textContent = state.thunderRandom? "ランダム（1〜20秒）": "約" + state.thunderSec + "秒ごと";
 var rsv = document.getElementById("rainSoundVal");
 if(rsv) rsv.textContent = "雨音 約" + rainSoundPercent() + "%" + (state.rainFreq >= 7 ? "（ざーっという層あり）" : state.rainFreq >= 4 ? "" : "（滴りのみ）");
 var fpRange = document.getElementById("firePowerRange");
@@ -10069,6 +11142,28 @@ save(); syncRainControls();
    so the card on show starts riding higher or flatter at once */
 });
 }
+var thunderRange = document.getElementById("thunderRange");
+if(thunderRange){
+thunderRange.addEventListener("input", function(){
+/* the lever's leftmost position (0) is the ランダム mode, not
+   a seconds value: the fixed seconds keep their last value, so
+   sliding back right restores the cadence the user left */
+var v = parseInt(thunderRange.value, 10);
+if(isNaN(v)) v = 30;
+if(v <= 0){ state.thunderRandom = true; }
+else{ state.thunderRandom = false; state.thunderSec = Math.min(90, Math.max(1, v)); }
+save(); syncRainControls();
+/* take effect at once: clearing the schedule makes
+   drawDistantThunder re-time the next flash from now on the
+   new cadence (a flash already in progress is left to finish;
+   outside summer rain viewing this simply stays inert).
+   The storm's phase and gap history restart too, so the new
+   mode begins from a clean rhythm */
+thunderNextMs = 0;
+thunderPhase = null; thunderPhaseEndMs = 0;
+thunderGapHistory = []; thunderLastGapSec = null;
+});
+}
 var firePowerRange = document.getElementById("firePowerRange");
 if(firePowerRange){
 firePowerRange.addEventListener("input", function(){
@@ -10137,10 +11232,15 @@ var wrap = input.parentElement; /* .lever */
 var dropEl = wrap.querySelector(".lever-drop");
 var min = parseFloat(input.min), max = parseFloat(input.max);
 var fillFrac = 0.5;
-/* the droplet's home: the px centre the current value says it sits on */
+/* the droplet's home: the px centre the current value says it sits on.
+   The .lever box carries 13px of side padding (one droplet radius)
+   and the input's own thumb travel insets another 13px at each end,
+   so the centre runs 26 .. w-26 — the same formula the .lever-drop
+   parking calc and the .rain-scale labels use, so the droplet and
+   the scale labels always agree. */
 function targetX(){
 var w = wrap.clientWidth || 0;
-return 13 + fillFrac * Math.max(0, w - 26);
+return 26 + fillFrac * Math.max(0, w - 52);
 }
 var dragging = false;
 var posX = 0, posVel = 0, posInit = false, posW = -1; /* the droplet's actual centre, px — spring-driven; posW = track width posX was last snapped under */
@@ -10259,7 +11359,7 @@ pushSample(now, e.clientX);
 if(now - lastRipple > 130){
 lastRipple = now;
 var r = input.getBoundingClientRect();
-dropAt(r.left + fillFrac * r.width, r.bottom + 16, 15, 44);
+dropAt(r.left + 13 + fillFrac * Math.max(0, r.width - 26), r.bottom + 16, 15, 44);
 }
 });
 function endDrag(){
@@ -10291,6 +11391,7 @@ window.addEventListener("pointerup", endDrag);
 waterizeRange(rainFreqRange);
 waterizeRange(showcaseSecRange);
 waterizeRange(bobAmpRange);
+waterizeRange(thunderRange);
 waterizeRange(firePowerRange);
 waterizeRange(surgeRange);
 waterizeRange(hanabiFreqRange);
@@ -10329,7 +11430,7 @@ var viewIconHanabi = document.getElementById("viewIconHanabi");
 var viewPanelTitle = document.getElementById("viewPanelTitle");
 var viewPanelNote = document.getElementById("viewPanelNote");
 var RAIN_PANEL_NOTE = viewPanelNote? viewPanelNote.textContent: "";
-var FIRE_PANEL_NOTE = "炎の勢いを上げても、炎は白一色にはなりません：明るさには上限があり、色は深い橙〜赤のまま、量と高さで勢いを表します。大燃えは間隔ごとに一度、炎が大きく膨らんで火の粉が舞い、その瞬間にカードが明るくなって次のカードへ交代します。音は水音の下にパチパチが重なります（間隔・大きさ・高さは毎回ランダムです）。スライダーはすぐに反映され、設定はこの端末に保存されます。「画面を消灯しない」では、鑑賞中に端末の自動ロックを無視して画面を点けたままにする時間を選べます（初期設定は10分、画面に触れるたび数え直します）。";
+var FIRE_PANEL_NOTE = "炎の勢いを上げても、炎は白一色にはなりません：明るさには上限があり、色は深い橙〜赤のまま、量と高さで勢いを表します。大燃えは間隔ごとに一度、炎が大きく膨らんで火の粉が舞い、その瞬間にカードが明るくなって次のカードへ交代します。サウンドがオンのとき、パチパチ音が水の音に重なって鳴ります（間隔・大きさ・高さは毎回ランダムです）。スライダーはすぐに反映され、設定はこの端末に保存されます。「画面を消灯しない」では、鑑賞中に端末の自動ロックを無視して画面を点けたままにする時間を選べます（初期設定は10分、画面に触れるたび数え直します）。";
 var HANABI_PANEL_NOTE = "花火は夜空のショーです：時間の設定が朝や昼でも、花火の鑑賞の間だけ空は夜になります（モードを抜ければ元の時間に戻ります）。「打ち上げの頻度」は次の弾までの間隔、「花火の大きさ」は開く円の大きさ、「一斉打ち上げの量」は時々起きる一斉打ち上げの回数と発数を変えます。色は中心の白金から外周の赤金へ変わる金系が中心で、時々赤・青・緑・紫の色玉が混ざります。花火には、全ての粒が中心から飛ぶ点の型と、独立した細い線が開いて全体で落ち、最後は点になって消える線の型があり、玉ごとにランダムに選ばれます。花火モードはキレのある案Aの動き、焚き火の夏花火はゆっくりした案Bの動きです。花火の音はしません（水の環境音はそのままです）。スライダーはすぐに反映され、設定はこの端末に保存されます。「画面を消灯しない」では、鑑賞中に端末の自動ロックを無視して画面を点けたままにする時間を選べます（初期設定は10分、画面に触れるたび数え直します）。";
 function syncViewingPill(){
 var mode = state.viewMode;
@@ -10365,6 +11466,8 @@ var rfc = document.getElementById("rainFreqControl");
 if(rfc) rfc.hidden = mode !== "rain";
 var bc = document.getElementById("bobControl");
 if(bc) bc.hidden = mode !== "rain";
+var thc = document.getElementById("thunderControl");
+if(thc) thc.hidden = mode !== "rain";
 var fpc = document.getElementById("firePowerControl");
 if(fpc) fpc.hidden = mode !== "fire";
 var sgc = document.getElementById("surgeControl");
@@ -10648,6 +11751,9 @@ function applyViewMode(next, restoring){
 var prev = state.viewMode;
 if(prev === next && !restoring) return;
 state.viewMode = next; save();
+/* カード全非表示は鑑賞モードでも継続する: ここでは一切触らない。
+   オンなら floatLayer ごと隠れる CSS が鑑賞中も効くので、ショー
+   ケースの1枚表示も出ない。オフなら従来どおりショーケースが浮かぶ */
 raining = next === "rain";
 var wasFire = bonfireActive;
 bonfireActive = next === "fire";
@@ -10731,7 +11837,11 @@ var next = state.viewMode === "none"? "rain": state.viewMode === "rain"? "fire":
 applyViewMode(next, false);
 });
 syncViewingPill();
-/* water sound toggle */
+/* サウンド toggle: the ONE switch for every sound in the app —
+   tap drops, the big wave, the ambient bed, the rain loop and
+   plinks, the bonfire's crackle and sizzle, the distant thunder
+   and the settings auditions all read state.soundOn (directly,
+   or through the master gain it drives) */
 var soundBtn = document.getElementById("soundBtn");
 function syncSoundBtn(){ if(soundBtn){ soundBtn.setAttribute("aria-pressed", state.soundOn? "true": "false"); soundBtn.textContent = state.soundOn? "オン": "オフ"; } }
 syncSoundBtn();
@@ -10744,18 +11854,19 @@ if(masterGain && audioCtx) masterGain.gain.setTargetAtTime(0.9, audioCtx.current
 if(raining) startRainAudio();
 if(isFireSceneActive()) startFireAudio();
 playDropSound(false);
-toast("水音をオンにしました。タップの波紋や雨に音が付きます");
+toast("サウンドをオンにしました。タップの水滴から雨・焚き火・遠雷まで、すべての音が鳴ります");
 } else {
 if(masterGain && audioCtx) masterGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.15);
-toast("水音をオフにしました");
+toast("サウンドをオフにしました。すべての音が止まります");
 }
 });
 }
-/* water sound samples: the audition list now lives in the drawer's
-   settings, under the 水音 switch — the buttons still play even while
-   the ambient 水音 toggle is off */
+/* water sound samples: the audition list lives in the drawer's
+   settings, under the サウンド switch — and follows it: with
+   sound off the buttons explain instead of playing */
 Array.prototype.forEach.call(document.querySelectorAll("[data-sample]"), function(btn){
 btn.addEventListener("click", function(){
+if(!state.soundOn){ toast("サウンドがオフです。上の「サウンド」をオンにすると試聴できます"); return; }
 var ms = playWaterSample(parseInt(btn.dataset.sample, 10) || 1) || 600;
 btn.classList.add("playing");
 setTimeout(function(){ btn.classList.remove("playing"); }, ms);
@@ -11006,8 +12117,15 @@ if(state.memos.length){
 state.memos.forEach(function(m){ m.surfacedAt = Math.max(m.surfacedAt||0, Date.now() - 1000*60*60*24*4);});
 }
 renderMemos(true);
+/* 保存されたカード全非表示を復元する (水面モード state.surfaceMode
+   は load の検証と syncSurfaceUI で既に復元済みで、renderMemos も
+   それに従って描いている)。隠す状態のときだけ setCardsHidden を
+   通して body クラスとボタンの表示を揃える */
+if(cardsHidden) setCardsHidden(true);
 /* a saved viewing mode (雨 or 焚き火) comes back on open, with
-   its showcase — sound waits for the first tap, as always */
+   its showcase — sound waits for the first tap, as always.
+   カード全非表示がオンで保存されていた場合は、その状態のまま
+   鑑賞が復元される (applyViewMode は隠す設定に触らない) */
 if(state.viewMode !== "none") applyViewMode(state.viewMode, true);
 setTimeout(function(){ if(!showcaseActive) featureTodayPick(); }, reduceMotion? 150: 1150);
 /* a few opening ripples, so the surface is alive from the first second */
