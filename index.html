@@ -303,6 +303,33 @@
         border-color:rgba(160,85,20,.55);
         box-shadow:0 0 0 1px rgba(200,120,40,.5), 0 4px 14px rgba(95,50,10,.24), inset 0 1px 1px rgba(255,255,255,.9), inset 0 -5px 9px rgba(180,95,25,.28);
       }
+      /* 花火の鑑賞: deep violet night slab — the same water-slab
+         material turned to a night-sky violet with a warm rim, so
+         the pill's colour alone says 花火 (雨 = 薄藍, 焚き火 = 琥珀,
+         花火 = 夜紫, なし = quiet) */
+      .pill-hanabi{
+        background:linear-gradient(158deg, rgba(240,234,253,.68) 0%, rgba(203,188,244,.54) 55%, rgba(156,134,224,.58) 100%);
+        color:#33205c;
+        box-shadow:0 0 0 1px rgba(130,105,205,.36), 0 4px 12px rgba(45,30,95,.17), inset 0 1px 1px rgba(255,255,255,.85), inset 0 -5px 9px rgba(105,80,190,.20);
+        transition:border-color .25s ease, box-shadow .25s ease;
+      }
+      .pill-hanabi[aria-pressed="true"]{
+        color:#2a1850;
+        border-color:rgba(105,75,180,.55);
+        box-shadow:0 0 0 1px rgba(140,110,220,.5), 0 4px 14px rgba(45,30,95,.24), inset 0 1px 1px rgba(255,255,255,.9), inset 0 -5px 9px rgba(95,70,180,.28);
+      }
+      /* while 花火 viewing is on, the pill's rising motes turn to
+         gold-violet sparks (the same .btn-embers motes the fire
+         uses, recoloured) */
+      .pill-btn[data-view="hanabi"] .btn-embers i{
+        background:radial-gradient(circle at 40% 40%, #fff6d8, #f2b93c 55%, #8a5fd0 100%);
+        box-shadow:0 0 5px rgba(190,150,255,.75);
+        animation:pillEmberRise 2.1s ease-in infinite;
+      }
+      .pill-btn[data-view="hanabi"] .btn-embers i:nth-child(2){animation-delay:.5s; animation-duration:2.5s;}
+      .pill-btn[data-view="hanabi"] .btn-embers i:nth-child(3){animation-delay:1.0s; animation-duration:1.9s;}
+      .pill-btn[data-view="hanabi"] .btn-embers i:nth-child(4){animation-delay:1.45s; animation-duration:2.3s;}
+      .pill-btn[data-view="hanabi"] .btn-embers i:nth-child(5){animation-delay:.75s; animation-duration:2.7s;}
       /* 鑑賞オフ: the pill rests in a quiet, desaturated blue-grey */
       .pill-view-off{
         background:linear-gradient(158deg, rgba(232,238,240,.58) 0%, rgba(196,210,216,.46) 55%, rgba(158,178,190,.48) 100%);
@@ -396,10 +423,15 @@
       #viewIndicator svg{width:16px; height:16px; flex:none;}
       #viewIndicator .ind-fire{color:#c96a1e;}
       #viewIndicator .ind-rain{color:#2b4a8f;}
+      #viewIndicator .ind-hanabi{color:#8a5fd0;}
       /* the card on show by the fire: its upper rim catches the
          firelight, and a surge flash brightens it before it swaps */
       body.fire-view .memo-card{border-top-color:rgba(255,170,84,.92);}
       body.fire-view .memo .memo-card{box-shadow:var(--shadow), 0 -7px 20px rgba(255,122,40,.28);}
+      /* the card on show under the fireworks: its upper rim catches
+         a cool starlight-violet instead of firelight */
+      body.hanabi-view .memo-card{border-top-color:rgba(198,172,255,.92);}
+      body.hanabi-view .memo .memo-card{box-shadow:var(--shadow), 0 -7px 20px rgba(140,110,255,.26);}
       .memo.surge-lit .memo-card{filter:brightness(1.22) saturate(1.12); border-top-color:rgba(255,196,110,1);}
       .view-control[hidden]{display:none !important;}
       /* タグの渦: pale turquoise slab with a spiral mark. The spiral
@@ -1600,12 +1632,13 @@
         </button>
       </div>
       <div class="top-actions">
-        <button type="button" class="pill-btn pill-color pill-view-off" id="rainBtn" aria-pressed="false" data-view="none" aria-label="鑑賞モードの切り替え（なし・雨の鑑賞・焚き火の鑑賞）">
+        <button type="button" class="pill-btn pill-color pill-view-off" id="rainBtn" aria-pressed="false" data-view="none" aria-label="鑑賞モードの切り替え（なし・雨の鑑賞・焚き火の鑑賞・花火の鑑賞）">
           <span class="btn-rain" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
           <span class="btn-embers" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
           <svg id="viewIconEye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
           <svg id="viewIconRain" style="display:none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 15.5a4.5 4.5 0 0 0-1.6-8.7 6 6 0 0 0-11.6 1.6A4 4 0 0 0 7 16.4"/><path d="M8 19.5c-.5 1-.5 1.5 0 2.5M12.5 19.5c-.5 1-.5 1.5 0 2.5M17 19.5c-.5 1-.5 1.5 0 2.5"/></svg>
           <svg id="viewIconFire" style="display:none" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.6 2.8c.3 3.1-1.2 4.9-2.5 6.6C9 10.8 8.2 12.1 8.2 13.7a4.9 4.9 0 0 0 9.8 0c0-1.9-1.1-3.4-2.2-4.9-.3 1-.9 1.8-1.8 2.3.3-2.9-.3-5.9-1.4-8.3zM12 21.4a3.2 3.2 0 0 1-3.2-3.2c0-1.4.9-2.4 1.7-3.4.5-.7 1-1.3 1.3-2.1.9 1 2.4 2.7 2.4 4.5a3.2 3.2 0 0 1-3.2 3.2z" fill-rule="evenodd"/></svg>
+          <svg id="viewIconHanabi" style="display:none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><path d="M12 2.8v3.1M12 18.1v3.1M2.8 12h3.1M18.1 12h3.1M5.5 5.5l2.2 2.2M16.3 16.3l2.2 2.2M18.5 5.5l-2.2 2.2M7.7 16.3l-2.2 2.2"/></svg>
           <span id="viewLabel">鑑賞</span>
         </button>
         <button type="button" class="pill-btn pill-color pill-view-off pill-adjust" id="adjustBtn" hidden aria-expanded="false" aria-controls="rainPanel" aria-label="鑑賞の調整パネルを開く">
@@ -1625,6 +1658,7 @@
     <button type="button" id="viewIndicator" aria-label="鑑賞中 — タップで操作ボタンを表示">
       <svg id="indicatorFire" class="ind-fire" style="display:none" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.6 2.8c.3 3.1-1.2 4.9-2.5 6.6C9 10.8 8.2 12.1 8.2 13.7a4.9 4.9 0 0 0 9.8 0c0-1.9-1.1-3.4-2.2-4.9-.3 1-.9 1.8-1.8 2.3.3-2.9-.3-5.9-1.4-8.3zM12 21.4a3.2 3.2 0 0 1-3.2-3.2c0-1.4.9-2.4 1.7-3.4.5-.7 1-1.3 1.3-2.1.9 1 2.4 2.7 2.4 4.5a3.2 3.2 0 0 1-3.2 3.2z" fill-rule="evenodd"/></svg>
       <svg id="indicatorRain" class="ind-rain" style="display:none" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8c3.6 4.4 6.2 7.9 6.2 10.9a6.2 6.2 0 0 1-12.4 0C5.8 10.7 8.4 7.2 12 2.8z"/></svg>
+      <svg id="indicatorHanabi" class="ind-hanabi" style="display:none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><path d="M12 2.8v3.1M12 18.1v3.1M2.8 12h3.1M18.1 12h3.1M5.5 5.5l2.2 2.2M16.3 16.3l2.2 2.2M18.5 5.5l-2.2 2.2M7.7 16.3l-2.2 2.2"/></svg>
     </button>
 
     <div class="rain-panel" id="rainPanel" hidden aria-label="雨の鑑賞の調整">
@@ -1662,6 +1696,22 @@
         <div class="lever"><input type="range" id="surgeRange" min="8" max="30" step="1" value="15" aria-label="大燃えの間隔（秒）" /><span class="lever-drop" aria-hidden="true"></span></div>
         <div class="rain-hint"><span>8秒（頻繁）</span><span>30秒（ゆったり）</span></div>
         <p class="rain-hint" style="margin-top:4px;"><span>大燃えの瞬間、カードが炎に照らされて明るくなり、次のカードへ交代します</span></p>
+      </div>
+      <div class="rain-control view-control" id="hanabiFreqControl" hidden>
+        <label for="hanabiFreqRange">打ち上げの頻度 <output id="hanabiFreqVal" for="hanabiFreqRange">ふつう</output></label>
+        <div class="lever"><input type="range" id="hanabiFreqRange" min="1" max="10" step="1" value="5" aria-label="打ち上げの頻度" /><span class="lever-drop" aria-hidden="true"></span></div>
+        <div class="rain-hint"><span>少ない</span><span>ふつう</span><span>ひっきりなし</span></div>
+      </div>
+      <div class="rain-control view-control" id="hanabiSizeControl" hidden>
+        <label for="hanabiSizeRange">花火の大きさ <output id="hanabiSizeVal" for="hanabiSizeRange">ふつう</output></label>
+        <div class="lever"><input type="range" id="hanabiSizeRange" min="1" max="10" step="1" value="5" aria-label="花火の大きさ" /><span class="lever-drop" aria-hidden="true"></span></div>
+        <div class="rain-hint"><span>小さめ</span><span>ふつう</span><span>特大</span></div>
+      </div>
+      <div class="rain-control view-control" id="hanabiVolleyControl" hidden>
+        <label for="hanabiVolleyRange">一斉打ち上げの量 <output id="hanabiVolleyVal" for="hanabiVolleyRange">ふつう</output></label>
+        <div class="lever"><input type="range" id="hanabiVolleyRange" min="1" max="10" step="1" value="5" aria-label="一斉打ち上げの量" /><span class="lever-drop" aria-hidden="true"></span></div>
+        <div class="rain-hint"><span>少なめ</span><span>ふつう</span><span>最大</span></div>
+        <p class="rain-hint" style="margin-top:4px;"><span>時々、数発が横に並んでほぼ同時に開きます。量を上げるほど回数も発数も増えます</span></p>
       </div>
       <div class="rain-control" id="wakeLockControl">
         <label>画面を消灯しない <output id="wakeLockVal">10分間</output></label>
@@ -1834,7 +1884,7 @@
           <p>水面をなでると波紋が広がって近くの言葉を押し流し、沈んでいた記憶も浮かび上がります</p>
           <p>大波はダブルクリック（ダブルタップ）のときだけ来ます（自動では来ません）</p>
           <p>同じタグの言葉は「タグの渦」で近くに寄り合い、時間・季節・水面は左上の統合ピル（いまの状態が「夜・秋・言葉」のように表示されます）から変えられます。ピルを押すと真下にシートが開き、時間［自動・朝・昼・夕・夜］／季節［自動・春・夏・秋・冬］／水面［言葉・名言のみ・今日のメモ・言葉＋メモ］の3行をその場で切り替えられます。選ぶとすぐに画面へ反映され、シートは開いたままなので3行まとめて変更できます。閉じるのはピルをもう一度押すか、シートの外を押します（時間の「自動」では時刻に合わせて変わります）</p>
-          <p>季節は日付で自動で変わります：春は桜の花びらが舞い、夏は花火が水面に映り、秋は紅葉が漂います。統合ピルのシートで手動でも切り替えられます（「自動」のときピルには「自動・冬」のように現在の季節も表示されます）</p>
+          <p>季節は日付で自動で変わります：春は桜の花びらが舞い、秋は紅葉が漂います。統合ピルのシートで手動でも切り替えられます（「自動」のときピルには「自動・冬」のように現在の季節も表示されます）</p>
           <p>水面の項目は統合ピルのシートで切り替えます。「言葉」は名言・記憶、「名言のみ」では出典のある名言だけが浮かび記憶は浮かびません。メモは日付（その日）の分だけが「今日のメモ」に浮かびます</p>
           <p>日記のつもりで記憶に書いてしまったときは、その記憶の詳細（カードや汀リストから開く画面）の下にある小さな「日記へ移動」で日記に移せます。本文・日付・タグはそのまま残ります</p>
           <p>汀リストの検索欄では、本文・出典・タグを横断して探せます。種類の絞り込みやタグのチップと組み合わせることもでき、検索中はヒット件数が出ます（✕で解除）。記憶とメモには「浮かべる日」を予約できます：詳細画面か記入画面で日付を指定すると、その日まで水面に出ずに眠り、当日に浮かび上がって「今日の一枚」の候補になります。過ぎれば通常の浮かび方に戻ります</p>
@@ -1842,10 +1892,11 @@
           <p>水面に一度に出る言葉は数に限りがあります：ブイで固定したものと今日の一枚・記念日の記憶は常に浮かび、残りは新しい順に上限までです。待っている言葉は汀リストに残り、一覧から選ぶと水面に浮かび上がります。水面の下のボタンで古い言葉へ入れ替えることもできます。上限は「設定」の「水面に出す数」で変えられます</p>
           <p>「記入」を開くと、水面だけを背景にした大画面で書けます。名言・記憶・メモ・日記はすべて同じ画面で、書いている間はボタンも浮かぶ言葉も隠れて、水面だけが見えます。日記は水面には浮かばず、汀リストの「日記」に残ります。書きかけの日記は下書きとして自動で残ります</p>
           <p>「読み込む」では、person-memo形式のJSON（records／peopleを持つファイル）も取り込めます。名言（kotono）は本文末尾の発言者名と作品タグから出典を作り、日付もそのまま記録します（日付はカード表面には出ず、詳細と汀リストで見られます）。hobby／workは記憶、quickは日記として取り込み、peopleIdsの人物名はタグに入るので名前でも探せます</p>
-          <p>「鑑賞」ボタンは押すたびに 雨の鑑賞 → 焚き火の鑑賞 → なし と切り替わります。どちらも言葉がひとつずつ交代で浮かび上がる鑑賞モードで、焚き火では画面の下の水面に炎の映り込みが伸び、大燃えのたびに次のカードへ替わります。調整（雨の頻度／炎の勢い／入れ替わり／大燃えの間隔）は、鑑賞ピルの横にある小さなスライダーのアイコンを押したときだけ開くパネルで行え、設定はこの端末に保存されます。アイコンをもう一度押すか、パネルの外を押すと閉じます。同じパネルの「画面を消灯しない」では、鑑賞中に端末の自動ロックを無視して画面を点けたままにする時間を しない／5分／10分／30分／鑑賞中ずっと から選べます（初期設定は10分）。鑑賞を始めたときから数え、画面に触れるたびに数え直します。時間が過ぎたり鑑賞を終えたりすると、端末の設定に戻ります。対応していないブラウザでは効きません</p>
-          <p>鑑賞中は、5秒さわらないでいると上のボタン類（統合ピルと「記入」も含みます）がゆっくり薄くなって消え、景色だけになります。画面を押せばボタンは戻り、また5秒で消えます。ボタンが消えている間も、右上の小さな印（焚き火なら炎、雨なら雫）が鑑賞中の合図として薄く残り、押せばボタンを呼び戻せます。統合ピルのシートや調整パネルを開いている間はボタンは消えません。鑑賞を終えるときは、ボタンを呼び戻してから「鑑賞」ピルを押します</p>
+          <p>「鑑賞」ボタンは押すたびに 雨の鑑賞 → 焚き火の鑑賞 → 花火の鑑賞 → なし と切り替わります。どれも言葉がひとつずつ交代で浮かび上がる鑑賞モードで、焚き火では画面の下の水面に炎の映り込みが伸び、大燃えのたびに次のカードへ替わります。調整（雨の頻度／炎の勢い／入れ替わり／大燃えの間隔／打ち上げの頻度／花火の大きさ／一斉打ち上げの量）は、鑑賞ピルの横にある小さなスライダーのアイコンを押したときだけ開くパネルで行え、設定はこの端末に保存されます。アイコンをもう一度押すか、パネルの外を押すと閉じます。同じパネルの「画面を消灯しない」では、鑑賞中に端末の自動ロックを無視して画面を点けたままにする時間を しない／5分／10分／30分／鑑賞中ずっと から選べます（初期設定は10分）。鑑賞を始めたときから数え、画面に触れるたびに数え直します。時間が過ぎたり鑑賞を終えたりすると、端末の設定に戻ります。対応していないブラウザでは効きません</p>
+          <p>鑑賞中は、5秒さわらないでいると上のボタン類（統合ピルと「記入」も含みます）がゆっくり薄くなって消え、景色だけになります。画面を押せばボタンは戻り、また5秒で消えます。ボタンが消えている間も、右上の小さな印（焚き火なら炎、雨なら雫、花火なら花火の印）が鑑賞中の合図として薄く残り、押せばボタンを呼び戻せます。統合ピルのシートや調整パネルを開いている間はボタンは消えません。鑑賞を終えるときは、ボタンを呼び戻してから「鑑賞」ピルを押します</p>
+          <p>花火の鑑賞では、焚き火と砂地がなくなり、画面が星空の夜空（上）と水面（下）に分かれます（水際は画面の55%あたり）。時間の設定が朝や昼でも、花火の間だけ空は夜空になり、抜ければ元の時間に戻ります。花火はランダムな間隔で何発も上がり、時々3〜6発が横に並び、少しずつずれて上がる一斉打ち上げもあります。色は金系が中心で、赤・青・緑・紫・白銀の色玉も混ざります（中心から外周へ同系色に変わる玉と、単色系の玉があります）。花火は点が広がる玉が基本で、大きさは小・中・大、内側にもう一玉開く「芯入り」、外と内が少し時間差で開く「二重丸」、落ちながら強く点滅する「点滅」といったバリエーションがあります。花火は水際の少し下から小さい光点で上がり、頂点で一瞬止まってから開きます。花火モードの玉はキレのある動き（案A）で、焚き火の夏花火はゆっくり幻想的な動き（案B）です。点の花火は全ての粒が中心の1点から飛び出して円盤全体に広がり（真ん中にも粒が分布します）、開いたあとは粒ごとに別々の弧を描いて崩れながら、バラバラに点滅して消えていきます（輪の形のまま全体で落ちることはありません）。一斉打ち上げは同時ではなく少しずつずらして上がります。開いた花火は水面にも映り、波に揺れながら、粒が落ちるにつれて水際へ寄って伸び、淡くなって消えます。花火の音はしません。カードは水面の下寄り・端寄りに1枚だけ浮かびます</p>
           <p>「今日の一枚」の知らせは、1日に1回だけ（その日最初に開いたとき）、画面の下のほうに小さく出て、数秒でひとりでに消えます。その間、今日の一枚のカード自体も軽く光ります。知らせがカードの操作を妨げることはありません</p>
-          <p>焚き火の鑑賞は統合ピルの「時間」に連動します：夜は星空の場面、夕は夕焼けに炎が映える色調、朝は明け方の淡い光の中で炎の明かりが弱く柔らかく、昼は明るい砂浜で炎の光だまりがほぼ消え、煙がゆらぎます。鑑賞中でも時間を切り替えると、その場で場面が変わります</p>
+          <p>焚き火の鑑賞は統合ピルの「時間」に連動します：夜は星空の場面、夕は夕焼けに炎が映える色調、朝は明け方の淡い光の中で炎の明かりが弱く柔らかく、昼は明るい砂浜で炎の光だまりがほぼ消え、煙がゆらぎます。鑑賞中でも時間を切り替えると、その場で場面が変わります。季節が夏のときは、夕と夜の焚き火の空に花火が上がります：焚き火の左右の空で開き、手前の水面にも波に揺れながら映ります（朝と昼は空が明るいので上がりません。音はしません）</p>
           <p>焚き火の鑑賞中は、焚き火そのものを押すと薪をくべられます。くべると薪が1本増えて炎が勢いづき、火の粉とパチパチがはじけます。くべた薪はだんだん炭になって縮み、やがて元の焚き火に戻ります。立て続けにくべすぎると煙が増えて少し燻ります。昇った火の粉の一部は手前の水面へ落ち、小さな音と白い蒸気とごく小さな波紋を残して消えます</p>
           <p>日記を書く画面では、隅の「背景」で水面と焚き火を切り替えられます。焚き火では星空と焚き火のある夜の場面がシートの後ろに流れ、シートが炎の色にほんのり染まります。水音がオンならパチパチ音も重なります。選んだ背景はこの端末に保存されます</p>
         </div>
@@ -1945,16 +1996,25 @@ state.showcaseSec = Math.min(20, Math.max(3, Math.round(state.showcaseSec)));
 if(typeof state.bobAmp !== "number" || isNaN(state.bobAmp)) state.bobAmp = 5;
 state.bobAmp = Math.min(10, Math.max(0, Math.round(state.bobAmp)));
 if(typeof state.rainPanelCollapsed !== "boolean") state.rainPanelCollapsed = false;
-/* viewing mode (鑑賞): "none" | "rain" | "fire" — one exclusive
-   three-state cycle on the single 鑑賞 pill, saved on the device
-   like the rain settings. The bonfire side carries its own two
-   sliders: 炎の勢い (firePower 1–10) and 大燃えの間隔 (surgeSec
-   8–30s); カードの入れ替わり (showcaseSec) is shared. */
-if(["none","rain","fire"].indexOf(state.viewMode) === -1) state.viewMode = "none";
+/* viewing mode (鑑賞): "none" | "rain" | "fire" | "hanabi" — one
+   exclusive four-state cycle on the single 鑑賞 pill, saved on the
+   device like the rain settings. The bonfire side carries its own
+   two sliders: 炎の勢い (firePower 1–10) and 大燃えの間隔 (surgeSec
+   8–30s); the fireworks side carries its own three: 打ち上げの頻度
+   (hanabiFreq 1–10), 花火の大きさ (hanabiSize 1–10) and 一斉打ち上げ
+   の量 (hanabiVolley 1–10); カードの入れ替わり (showcaseSec) is
+   shared by every viewing mode. */
+if(["none","rain","fire","hanabi"].indexOf(state.viewMode) === -1) state.viewMode = "none";
 if(typeof state.firePower !== "number" || isNaN(state.firePower)) state.firePower = 5;
 state.firePower = Math.min(10, Math.max(1, Math.round(state.firePower)));
 if(typeof state.surgeSec !== "number" || isNaN(state.surgeSec)) state.surgeSec = 15;
 state.surgeSec = Math.min(30, Math.max(8, Math.round(state.surgeSec)));
+if(typeof state.hanabiFreq !== "number" || isNaN(state.hanabiFreq)) state.hanabiFreq = 5;
+state.hanabiFreq = Math.min(10, Math.max(1, Math.round(state.hanabiFreq)));
+if(typeof state.hanabiSize !== "number" || isNaN(state.hanabiSize)) state.hanabiSize = 5;
+state.hanabiSize = Math.min(10, Math.max(1, Math.round(state.hanabiSize)));
+if(typeof state.hanabiVolley !== "number" || isNaN(state.hanabiVolley)) state.hanabiVolley = 5;
+state.hanabiVolley = Math.min(10, Math.max(1, Math.round(state.hanabiVolley)));
 /* screen wake lock while viewing (鑑賞中に消灯しない時間):
    0 = しない / 5 / 10 / 30 = minutes / -1 = 鑑賞中ずっと.
    Default is 10 minutes, as chosen. Saved on the device like
@@ -2623,10 +2683,11 @@ injects a round bump that spreads as a real circular ripple.
 Slopes catch the light, so the surface reads as real water. */
 var W = 0, H = 0, DPR = 1;
 function resize(){
-DPR = Math.min(window.devicePixelRatio || 1, 2);
+DPR = Math.min(window.devicePixelRatio || 1, 2) * ((typeof fwDprScale === "function") ? fwDprScale() : 1); /* capped at 2, scaled toward 1.5 by the fireworks' adaptive quality */
 W = window.innerWidth; H = window.innerHeight;
 canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
 ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+if(typeof fwSyncOffscreens === "function") fwSyncOffscreens();
 measureTopbar();
 if(typeof hCur !== "undefined" && hCur) initField();
 }
@@ -2678,6 +2739,7 @@ else { fromPal = curPal; curPal = target; palT = 0;}
    settings already give the right colour on first paint. */
 function sceneTopColor(){
 try{
+if(typeof hanabiActive !== "undefined" && hanabiActive) return "#060f1e"; /* 花火の鑑賞: the fixed night sky's top */
 if(typeof isFireSceneActive === "function" && isFireSceneActive()){
 if(typeof activeFireProfile === "function"){
 var prof = activeFireProfile();
@@ -2771,11 +2833,8 @@ moonGlints.push({ v: Math.pow(moonRand(), 0.75), u: moonRand() * 2 - 1, rx: 7 + 
    pinned by hand from the 季節 control under 汀リスト, so spring,
    summer and autumn can be checked on a winter's day too.
    spring: cherry petals dance down, land, and drift a while.
-   summer: fireworks surface on the water — dotted rays spread
-           slowly outward from the centre, floating up as they
-           open, their heads coming to lie on an expanding
-           circle; a tap ripple passing through sways the dots
-           as it passes.
+   summer: the pond as it is (the old water-surface fireworks
+           were retired — see the note at fwBursts).
    autumn: maple leaves ride the surface, bobbing and tilting
            with the actual waves under them.
    winter: the pond as it has always been (moon, rain, ripples). */
@@ -2818,31 +2877,16 @@ var season = effectiveSeason();
 if(season === "spring"){ var np = reduceMotion ? 12 : 26; for(var i = 0; i < np; i++) petals.push(spawnPetal(false)); }
 if(season === "autumn"){ var nm = reduceMotion ? 9 : 18; for(var j = 0; j < nm; j++){ var lf = spawnMaple(false); if(j % 3 !== 0){ lf.mode = "float"; lf.floatT = Math.random() * 14; } maples.push(lf); } }
 }
-/* a firework surfaces on the water: from its centre, dotted
-   rays spread slowly outward in every direction and float up
-   as they open, their heads coming to lie on one expanding
-   circle. Each ray is a trail of dots (not a solid line); the
-   head dot is brightest, the trail behind it thins and fades.
-   The burst makes no ripple of its own, and once fully opened
-   the circle lingers, still rising gently, swaying only where
-   a real tap ripple passes through it, then fades. */
-function launchFirework(){
-if(fwBursts.length >= 3) return;
-var cx = W * (0.18 + Math.random() * 0.64), cy = H * (0.18 + Math.random() * 0.38);
-var col = FW_COLORS[Math.floor(Math.random() * FW_COLORS.length)];
-var rays = [];
-var rayCount = 16;
-var baseA = Math.random() * Math.PI * 2;
-for(var i = 0; i < rayCount; i++){
-rays.push({
-a: baseA + (i / rayCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.06,
-len: 0.97 + Math.random() * 0.06,
-dots: 7,
-ox: 0, oy: 0
-});
-}
-fwBursts.push({ x: cx, y: cy, col: col, R: 58 + Math.random() * 36, life: 0, ttl: 5.4 + Math.random() * 1.2, rays: rays });
-}
+/* the seasonal water firework is RETIRED: the old-generation
+   burst that surfaced on the summer water — 16 dotted rays
+   whose dots sat on a polar grid, aligned on concentric rings
+   AND radial spokes at once (the dense sunflower / 的-shaped
+   disc) — no longer exists. launchFirework is gone and
+   nothing ever pushes into fwBursts, so that shape cannot
+   appear in any mode or season. The sky fireworks (花火の鑑賞
+   and the bonfire's summer shells) are a different, newer
+   system (fwBuildStars) and are untouched, as are the spring
+   petals and autumn maples. */
 /* the maple outline is an iroha-momiji (Acer palmatum): seven
    lobes splitting palmately from the single point where the
    blade meets the petiole — there is no hub. The sinuses cut
@@ -3070,84 +3114,14 @@ var t = (now - startTime) / 1000;
 if(season === "spring"){ if(!petals.length) resetSeasonParticles(); updateDrifters(petals, t, dt, true); return; }
 if(season === "autumn"){ if(!maples.length) resetSeasonParticles(); updateDrifters(maples, t, dt, false); return; }
 if(season === "summer"){
-if(fireAmt > 0.01) return; /* the bonfire shore takes the sky while it burns */
-/* fireworks: dotted rays surfacing from the centre and
-   spreading slowly in every direction. Each burst fades in as
-   a soft point of light, then 16 rays — each a trail of 7 dots,
-   never a solid line — unfold outward over ~2.6s with a gentle
-   ease, and the whole burst floats slowly upward as it opens,
-   like a reflection rising to the surface. The heads of the
-   rays land on one expanding radius, so as the dotted lines
-   lengthen they trace out a growing circle, which is clearest
-   at full expansion. After opening, the circle hangs a while,
-   still drifting up, and fades. A real tap ripple passing
-   through still sways the dots (sampled height offsets each
-   dot, scaled by its distance along the ray), so the burst
-   sits IN the water rather than printed on top of it. */
-var nightBoost = (state.theme === "night" || state.theme === "evening") ? 1 : 0.68;
-fwTimer -= dt;
-if(fwTimer <= 0){ launchFirework(); fwTimer = (reduceMotion ? 7.5 : 4.6) + Math.random() * 3.0; }
-ctx.save();
-ctx.globalCompositeOperation = "lighter";
-for(var bi2 = fwBursts.length - 1; bi2 >= 0; bi2--){
-var fb = fwBursts[bi2]; fb.life += dt;
-if(fb.life >= fb.ttl){ fwBursts.splice(bi2, 1); continue; }
-if(!reduceMotion) fb.y -= dt * 4.2; /* the slow float upward as it opens */
-var lt2 = fb.life / fb.ttl;
-var fadeIn = Math.min(1, fb.life / 0.9);
-var fadeOut = lt2 > 0.58 ? Math.max(0, 1 - (lt2 - 0.58) / 0.42) : 1;
-var env = fadeIn * fadeOut * nightBoost;
-if(env <= 0.01) continue;
-var expandT = reduceMotion ? 1 : Math.min(1, fb.life / 2.6);
-var easeOut = 1 - Math.pow(1 - expandT, 2);
-var fR = Math.max(2, fb.R * easeOut);
-var fcol = fb.col[0] + "," + fb.col[1] + "," + fb.col[2];
-/* soft heart of light at the centre, strongest while bursting */
-var cgR = Math.max(10, fR * 0.55);
-var cg = ctx.createRadialGradient(fb.x, fb.y, 1, fb.x, fb.y, cgR);
-cg.addColorStop(0, "rgba(" + fcol + "," + (0.20 * env * (1 - expandT * 0.45)).toFixed(3) + ")");
-cg.addColorStop(1, "rgba(" + fcol + ",0)");
-ctx.fillStyle = cg;
-ctx.beginPath(); ctx.arc(fb.x, fb.y, cgR, 0, Math.PI * 2); ctx.fill();
-/* centre spark */
-ctx.beginPath(); ctx.arc(fb.x, fb.y, 2.4, 0, Math.PI * 2);
-ctx.fillStyle = "rgba(255,252,240," + (0.85 * env).toFixed(3) + ")";
-ctx.fill();
-/* the dotted rays */
-for(var ri2 = 0; ri2 < fb.rays.length; ri2++){
-var ray = fb.rays[ri2];
-var cosA = Math.cos(ray.a), sinA = Math.sin(ray.a);
-var rayR = fR * ray.len;
-for(var di = 0; di < ray.dots; di++){
-var frac = (di + 1) / ray.dots; /* 1/7 … 1 — head is frac 1 */
-var rr = rayR * frac;
-var bx3 = fb.x + cosA * rr, by3 = fb.y + sinA * rr;
-/* sway from a real wave under this dot, growing along the ray */
-var hh3 = sampleHSmooth(bx3, by3);
-var swayX = hh3 * 0.020 * frac, swayY = hh3 * 0.013 * frac;
-var dx3 = bx3 + swayX, dy3 = by3 + swayY;
-/* trail dots thin and fade toward the centre; the head is largest and brightest */
-var isHead = di === ray.dots - 1;
-var dotR = isHead ? 2.9 : 1.1 + frac * 1.35;
-var dotA = env * (isHead ? 0.95 : 0.18 + frac * 0.58);
-if(dotA <= 0.02) continue;
-/* soft halo around each dot */
-ctx.beginPath(); ctx.arc(dx3, dy3, dotR * 2.15, 0, Math.PI * 2);
-ctx.fillStyle = "rgba(" + fcol + "," + (dotA * 0.32).toFixed(3) + ")";
-ctx.fill();
-/* the dot itself */
-ctx.beginPath(); ctx.arc(dx3, dy3, dotR, 0, Math.PI * 2);
-ctx.fillStyle = "rgba(" + fcol + "," + dotA.toFixed(3) + ")";
-ctx.fill();
-if(isHead){
-ctx.beginPath(); ctx.arc(dx3, dy3, dotR * 0.48, 0, Math.PI * 2);
-ctx.fillStyle = "rgba(255,252,240," + Math.min(0.95, dotA).toFixed(3) + ")";
-ctx.fill();
-}
-}
-}
-}
-ctx.restore();
+/* summer draws no seasonal particles: the old-generation
+   water firework (16 dotted rays on a polar grid — the dense
+   sunflower disc) is retired and launchFirework no longer
+   exists, so fwBursts stays empty in every mode and season.
+   Any stale burst is dropped here as a belt-and-braces guard.
+   Spring petals and autumn maples above are unchanged. */
+fwBursts = [];
+return;
 }
 }
 function moonGeom(){
@@ -3266,6 +3240,1827 @@ var SHOWCASE_SINK_MS = 700;
    out the flame dies first and the smoke takes its place. */
 var bonfireActive = false;
 var fireAmt = 0, flameAmt = 0, fireDelay = 0;
+/* ---- fireworks viewing (花火の鑑賞) ----
+   The fourth state on the same 鑑賞 pill: the bonfire scene with
+   the fire and the sand taken away — the screen splits into a
+   starry night sky (upper ~55%) and the pond's water (lower
+   ~45%) at a waterline around 55% of the height, and a full
+   fireworks show plays over it. hanabiAmt eases the scene in
+   and out exactly like fireAmt does for the shore; while it is
+   up the sky is night whatever the 時間 selector says (the
+   water palette is pulled to night in drawWater and the moon
+   rises), and leaving the mode hands the hour back to the
+   selector untouched — nothing about the saved theme changes. */
+var hanabiActive = false;
+var hanabiAmt = 0;
+/* ---- bonfire × summer fireworks (焚き火の夏の花火) ----
+   While the bonfire viewing is up AND the season is summer,
+   real fireworks rise into the shore scene's sky and open
+   there, and the opened burst is reflected on the water below.
+   This is a SEPARATE system from the normal mode's summer
+   fireworks (fwBursts in drawSeasonal, which surface on the
+   pond itself): that system is untouched, and it stays
+   suppressed while any fire scene is up, exactly as before.
+   Gates, all required: bonfire viewing only (the diary's
+   bonfire background, writeFireActive, never gets them),
+   season summer (manual 夏 or auto in Jun–Aug), and the
+   evening / night fire profiles only — in morning and day
+   the sky is too bright for fireworks to read. One burst at
+   a time, on a sparse random clock (roughly every 6–13s),
+   launched from the shoreline away from the fire's centre
+   (bursts open over the left or right sky, never directly
+   above the bonfire). No firework sound is added. */
+var bfFwBursts = [], bfFwTimer = 2.8;
+function bfFwShouldShow(){
+return bonfireActive && !writeFireActive && effectiveSeason() === "summer"
+&& (state.theme === "night" || state.theme === "evening");
+}
+/* the burst's fall-phase clock, shared by BOTH firework systems
+   (the bonfire's summer shells and the 花火モード show): the
+   nominal expansion (BFFW_EXPAND) plus a 0.1s hold gives
+   BFFW_FALL_START, and bfFwFallT / bfFwFallP below measure how
+   far past it a burst is — the centre glow's fade still rides
+   on that progress. The stars' MOTION no longer derives from
+   this clock at all: fwStepStars integrates each star's own
+   trajectory from the burst instant, and the reflection is a
+   transfer of the captured sky, so the two can never drift
+   out of sync. */
+var BFFW_EXPAND = 0.5;
+var BFFW_FALL_START = 0.95; /* diffusion 0.5 + tame 0.45 (unified timeline) */
+/* ================= FWsim方式の部品構成 (Shell / Explosion / Stars / Tails) =================
+   花火1発は、FWsim の Effect Editor と同じ部品構成で作る (外部ツール
+   やライブラリは入れず、パラメータ構造だけを借りた再実装):
+   - Shell (玉): caliber = 大きさの基準、riseMin/riseMax = 打ち上げの
+     所要時間、burstDelay = 頂点のタメ (開花までの遅延)。
+   - Explosion (破裂): energy = 星が飛ぶ速さの基準 (= 広がり)、flash =
+     破裂の閃光の長さ。開き切るまでの時間 (expDur) は Stars 側に持つ。
+   - Stars (星 = 粒): count、mode は部品の種類で表す
+     (point = 点の星 / spark = 火花の星)、size、gravity と
+     gravityVariance、distribution (分布)、
+     relSpeed (破裂に対する相対速度) と speedVariance (速度ばらつき:
+     小さいほど形が精密に出て、大きいほど実物のように崩れる)、
+     lifetime の Min/Max (燃焼時間の範囲)、strobe (色の点滅の開始
+     割合と速さ)。色は従来どおり半径グラデーション (中心 = 白金 →
+     外周 = 金・琥珀・赤金、色玉は色別の同じ形の表) で、明るさは
+     brightness カーブ (明るさの時間変化) が決める。
+   - distribution (分布): リング別の星数配分 (fwBuildStars)。
+     点・柳は中心から外へ 0.16/0.33/0.50/0.67/0.84/1.00 の6帯域に
+     星数を配る。柳は従来どおり各リング等角度間隔・リング間は
+     半ステップずらし・ランダムなし (speedVar / angJitter は
+     全定義で 0) で、最大の瞬間は幾何学的に綺麗な円になる。
+     点の型は内側の幾何だけ意図的に崩す: 最内の 0.16 帯は
+     リングをやめて半径 0.02–0.22 に散らす中心充填に替え
+     (明るい内輪＋中心の暗い穴 = 的状の見た目を消し、中心まで
+     埋まった円盤にする)、0.33–0.84 帯は星ごとに角度
+     (±0.38ステップ) と半径 (三角分布 ±0.065) の揺らぎを
+     入れて輪として読めなくする。外殻だけは点でも従来どおり
+     正確 (等角度・目標半径ちょうど・ばらつき0) に保ち、
+     最大時の円の輪郭は維持する。火花の星は
+     外殻1リングのみで、全星が同じ半径・等角度。
+     点の型はさらに間引きする: 確定したリング別星数を各リング
+     半分に落とし (等角度・外殻 len=1.00 は維持)、総数は従来の
+     概ね半分、外殻の配分も shellFrac 0.36 に絞り、最外殻は
+     さらに半分 (案Aで約46個→約23個) に間引いて、点線の円が
+     輪郭としてつながって見えない密度にした。濃淡は
+     中心が最も濃く外へ薄くなる勾配 (fwDotShade の反転と
+     fwGrainSize の半径係数) で、最外殻の縁取りが一番薄い —
+     ベタの濃い円には見えない。柳は間引きしない。
+   - Tails (尾): 星とは別の部品。density (尾を出す星の割合)、
+     width、alpha、histSec (星が覚えている経路履歴の秒数)。
+     尾を持つのは線 (spark) と柳だけ: 点の型は尾を一切描かず
+     (density 0、fwDrawTails も点では即 return)、点はグロー付き
+     の丸だけで飛ぶ — 中心から細い線が伸びて見える描画は廃止。
+     線の尾は経路履歴ではなく解析曲線
+     (fwSparkLinePoints / fwSparkPoint): 中心の1点を起点に、
+     先端の現在の倒れ込みを frac^1.5 で根元から先端まで滑らかに
+     分布させて先端ちょうどまで伸びる。倒れ込みは2モデルの
+     ブレンドで、真上から±90°より外は従来の角度回転 (最短回転の
+     55%)、真上±30°以内は「手前への倒れ込み」(中心を通る水平軸
+     まわりに手前へ倒し、先端が頂上を越えて球の手前の面を
+     中心寄りに回り込みながら下りる) が担い、その間は smoothstep
+     でつなぐ — 最短回転だけだと真上を挟む2本が
+     左右逆向きに倒れて上部がハート型にぱかっと割れるため。
+     ブレンドは±90°まで伸ばし、45–90°の肩では角度回転の係数
+     自体も緩めた (fwSparkSideG): 肩の上半分は手前寄りで先端が
+     球の手前の面を撫でるように滑り下り、下半分は横へ緩やかな
+     弧を描く — 横方向と手前方向への分かれ方は角度で連続に
+     変わるので、隣り合う線同士で割れ目にならない。曲がり始め
+     は最大形の保持が終わってからさらに0.5秒遅らせ (fwSparkClock)、
+     最大の回転は従来比で10°手前に止め、その時点からは曲げずに
+     点滅・減細・沈下の燃え尽きへ移る。
+     線の濃度配分は穏やか
+     (内側α約0.30→先端約0.39、太さもほぼ均一) で、開き終わった
+     後は中心20px以内が距離の smoothstep で透けて収束点が見え
+     なくなる (fwDrawTails の中心マスク、開いている間は無効。
+     マスクはαだけを変えるので境界で線は折れない)。
+     柳の尾は従来どおり
+     経路履歴の折れ線で、崩れでは重力で自然に下向きに曲がる。
+     線の型では中心の大きなグロー (もや) も描かない: 残るのは
+     fwCoreFade の小さな核だけで、破裂後0.2秒で消える。
+   形は「リング配置そのもの」で決める: 開花直後の形の精密さは
+   規則配置が担保し、崩れは lifetime のばらつきと
+   gravityVariance で終盤にだけ出す。落下開始時刻や
+   個別重力に大きなバラつきを混ぜて形は作らない。
+   点の玉の時間設計 (単一タイムライン、両システム共通):
+   合計約4.75秒 = 上昇1.1秒 (easeOutで減速、頂点のため0.10秒、
+   尾は残像0.2秒の点の連なり・明るさ従来の1.3倍) ＋拡散0.50秒
+   (fwBloomEase: 0.25秒で半径70%、残り30%をゆっくり。速度比
+   約1.4倍 fwBloomT) ＋ため0.45秒 (半径100%→103%へぬるっと
+   広がり、粒は1–2px外側へ漂いながら明滅) ＋落下2.6秒 (全色・
+   全構造で統一。外側の粒から先に始まり、落下1.5秒以降は
+   周期0.18秒で明滅、最後0.3秒は縮小フェード)。粒ごとに
+   0.06–0.12秒のタイミングのバラつき (jitter) を移行に付け、
+   全員同時の停止・落下を避ける。中心の白い塊は0.4秒で消える
+   (fwCoreFade)。同時存在は最大2発、3発目は0.6秒ずらす。
+   運動は3フェーズ (fwStepStars): (1) 開花 — 星ごとに
+   fwBloomT の所要時間で自分の目標半径へ進む (最外の星が
+   expDur ちょうどで到達し、内側は先に届いて保持に入る。
+   開き切った時点では全星が目標半径上に揃う)。この間、重力は
+   一切効かない。(2) 最大形の保持 — peakHold (点は0.6秒) の間、
+   全星が目標半径上に静止し、外殻の円の輪郭＋内側の充填で
+   「円盤としての円」が成立して保たれる。(3) 崩れ — 保持が終わって初めて、
+   星ごとの弾道 (空気抵抗 dragK/dragQ × 星ごとの dragVariance、
+   重力 × 星ごとの gravityVariance) が始まり、上の星は弧を描いて
+   から落ち、横の星は滑り落ち、下の星は垂れる、と軌道が星ごとに
+   分かれる。ただし線の型だけは弾道を使わない: 先端が
+   smoothstep で滑らかに倒れていく解析モデル (fwSparkPoint:
+   横〜下は真下への最短回転 (fwBendMax) の55%までの角度回転、
+   真上±30°以内は左右へ分かれず手前へ倒れ込んで先端が
+   中心寄りに回り込み、30–90°の肩は手前への滑りと横への弧の
+   連続ブレンドで緩やかに曲がる) で、開花・保持・落下・
+   フェードの全フェーズを通して線は1本の滑らかな弧のまま
+   (星ごとの弾道差を形にした経路履歴ポリラインは、消える
+   段階で中心付近に星型に折れる逆戻りがあったため廃止)。玉の中心は落とさない (共通の平行移動で輪のまま
+   落とす落下は廃止済み)。消え方は lifetime によるフェードが主。
+   玉の型も同じ部品構成のパラメータ違いで表す: 牡丹 = point の
+   Stars (単色系・密な円盤・中くらいの尾・中心の核の光)、菊 =
+   spark の Stars (放射状の細い筋が全面に出る)、柳 = willow の
+   Stars (金一色・大きな星・長寿命・弱い抵抗と強い重力で最大形の
+   あとに先端が垂れ、尾は最長)。色は玉ごとに単色系を基本とし、
+   半径グラデーションは同系色の範囲で付ける (柳は常に金)。
+   花火モード = 案A (キレ重視: speedVariance 小さめ・寿命
+   短め)、焚き火の夏花火 = 案B (幻想・ゆっくり: 滞留長め・寿命
+   長め) の性格差も、同じ構成のパラメータ差で表す。
+   FW_PROF は打ち上げの描画 (fwRisePos / drawShellRise) が使う
+   旧プロファイル (風・尾の残像) だけを残したもの。 */
+var FW_PROF = {
+A: { riseMin: 1.1, riseMax: 1.1, hold: 0.10, wind: 3, tailResid: 0.2,
+     lineN: [24, 32], lineExp: 0.45, flashLine: 0.08, spdVar: 0.18, angVar: 0.0524,
+     lineHold: 0.4, grav: 180, tilt: 0.122, lineFade: 0.8, lineFadeDur: 1.15, ptGrav: 260, ptDur: 1.0, lineTTL: 1.8,
+     dotN: [60, 90], dotExp: 0.5, dotFlash: 0.09, dotHold: 0.3, deform: 0.8, dotGrav: 280, dotFade: 1.0, dotTTL: 3.6 },
+B: { riseMin: 1.1, riseMax: 1.1, hold: 0.10, wind: 5, tailResid: 0.2,
+     lineN: [28, 36], lineExp: 0.7, flashLine: 0.12, spdVar: 0.12, angVar: 0.0349,
+     lineHold: 0.6, grav: 120, tilt: 0.07, lineFade: 1.4, lineFadeDur: 1.0, ptGrav: 160, ptDur: 1.8, lineTTL: 2.6,
+     dotN: [80, 120], dotExp: 0.7, dotFlash: 0.09, dotHold: 0.3, deform: 1.2, dotGrav: 170, dotFade: 1.8, dotTTL: 5.2 }
+};
+/* 反射の明るさ係数 (転写方式の反射にそのまま使う) と、尾の経路
+   履歴のサンプリング間隔 (秒): 履歴点数の上限は histSec / この
+   間隔で決まり、適応品質の低い Tier では短くなる (fwRecordHist) */
+var FW_REFL_BRIGHT = 0.45;
+var FW_HIST_DT = 0.03;
+/* ================= FWsim エフェクト定義 =================
+   1発の花火の全パラメータはここに集約する。A = 花火モード
+   (キレ重視)、B = 焚き火の夏花火 (幻想・ゆっくり)。 */
+var FW_EFFECTS = {
+A: {
+  shell: { caliber: 1, riseMin: 1.1, riseMax: 1.1, burstDelay: 0.10, wind: 3, tailResid: 0.2 },
+  explosion: { energy: 1, flash: 0.09 },
+  stars: {
+    point: { count: [230, 280], size: [2.8, 3.8], expDur: 0.5, peakHold: 0.45,
+             gravity: 58, gravityVar: 0.14, relSpeed: 1,
+             shellFrac: 0.36, fillMin: 0.14, fillMax: 0.96, fillPow: 1.35, fillSpeedVar: 0,
+             dragK: 2.6, dragQ: 0.005, dragVar: 0.26, vBoost: 1.38,
+             speedVar: 0, angJitter: 0,
+             lifetime: [3.55, 3.55], strobeStart: 0.55, strobeRate: 5.5556 },
+    spark: { count: [48, 64], size: [1.2, 1.6], expDur: 0.5, peakHold: 0.3,
+             gravity: 52, gravityVar: 0.06, relSpeed: 1,
+             dragK: 2.9, dragQ: 0.005, dragVar: 0.26, vBoost: 1.38,
+             speedVar: 0, angJitter: 0,
+             lifetime: [3.5, 3.8], strobeStart: 0.7, strobeRate: 7 },
+    willow: { count: [190, 230], size: [3.0, 4.2], expDur: 0.7, peakHold: 0.3,
+             gravity: 100, gravityVar: 0.07, relSpeed: 1,
+             shellFrac: 0.46, fillMin: 0.18, fillMax: 0.95, fillPow: 1.3, fillSpeedVar: 0,
+             dragK: 1.5, dragQ: 0.003, dragVar: 0.22, vBoost: 1.38,
+             speedVar: 0, angJitter: 0,
+             lifetime: [6.4, 7.8], strobeStart: 0.78, strobeRate: 7 }
+  },
+  tails: {
+    point: { density: 0, width: 1.0, alpha: 0, histSec: 0, histVar: 0 },
+    spark: { density: 1, width: 1.1, alpha: 1, histSec: 1.2, histVar: 0.05 },
+    willow: { density: 1, width: 1.25, alpha: 1, histSec: 0.8, histVar: 0.18 }
+  },
+  brightness: [[0, 0.85], [0.12, 1], [0.7, 1], [1, 0]]
+},
+B: {
+  shell: { caliber: 1, riseMin: 1.1, riseMax: 1.1, burstDelay: 0.10, wind: 5, tailResid: 0.2 },
+  explosion: { energy: 1, flash: 0.09 },
+  stars: {
+    point: { count: [240, 300], size: [2.8, 3.8], expDur: 0.5, peakHold: 0.45,
+             gravity: 30, gravityVar: 0.14, relSpeed: 1,
+             shellFrac: 0.36, fillMin: 0.14, fillMax: 0.96, fillPow: 1.35, fillSpeedVar: 0,
+             dragK: 1.9, dragQ: 0.004, dragVar: 0.26, vBoost: 1.35,
+             speedVar: 0, angJitter: 0,
+             lifetime: [3.55, 3.55], strobeStart: 0.6, strobeRate: 5.5556 },
+    spark: { count: [56, 72], size: [1.2, 1.6], expDur: 0.7, peakHold: 0.4,
+             gravity: 28, gravityVar: 0.07, relSpeed: 1,
+             dragK: 2.1, dragQ: 0.004, dragVar: 0.26, vBoost: 1.35,
+             speedVar: 0, angJitter: 0,
+             lifetime: [4.3, 4.6], strobeStart: 0.75, strobeRate: 6 },
+    willow: { count: [200, 240], size: [3.0, 4.2], expDur: 0.85, peakHold: 0.45,
+             gravity: 62, gravityVar: 0.07, relSpeed: 1,
+             shellFrac: 0.46, fillMin: 0.18, fillMax: 0.95, fillPow: 1.3, fillSpeedVar: 0,
+             dragK: 1.25, dragQ: 0.003, dragVar: 0.22, vBoost: 1.35,
+             speedVar: 0, angJitter: 0,
+             lifetime: [7.6, 9.2], strobeStart: 0.8, strobeRate: 6 }
+  },
+  tails: {
+    point: { density: 0, width: 1.0, alpha: 0, histSec: 0, histVar: 0 },
+    spark: { density: 1, width: 1.1, alpha: 1, histSec: 1.4, histVar: 0.05 },
+    willow: { density: 1, width: 1.25, alpha: 1, histSec: 0.9, histVar: 0.18 }
+  },
+  brightness: [[0, 0.85], [0.12, 1], [0.72, 1], [1, 0]]
+}
+};
+function fwFx(fb){ return FW_EFFECTS[(fb && fb.variant) || "A"] || FW_EFFECTS.A; }
+/* the burst's component mode: 柳 (willow) is its own Stars/Tails
+   entry; 牡丹 (peony) the point entry — the type lives on the
+   burst as fb.fwType, set at launch. The line type (線) is
+   retired: no launch ever sets shape "lines", so every
+   non-willow burst is the point mode and this function carries
+   no spark branch at all. (The spark entry remains in the
+   FW_EFFECTS definitions only, as an unused record.) */
+function fwModeOf(fb){
+if(fb && fb.fwType === "willow") return "willow";
+return "point";
+}
+function fwStarCfg(fb){ return fwFx(fb).stars[fwModeOf(fb)]; }
+function fwTailCfg(fb){ return fwFx(fb).tails[fwModeOf(fb)]; }
+/* Brightness Curve: 星の寿命に対する割合 p (0→1) での明るさ。
+   立ち上がって、しばらく保ち、最後に消える。 */
+function fwBrightnessCurve(fx, p){
+var tab = fx.brightness;
+if(p <= tab[0][0]) return tab[0][1];
+for(var i = 1; i < tab.length; i++){
+if(p <= tab[i][0]){
+var a = tab[i - 1], b = tab[i];
+return a[1] + (b[1] - a[1]) * ((p - a[0]) / Math.max(0.001, b[0] - a[0]));
+}
+}
+return tab[tab.length - 1][1];
+}
+function fwProf(fb){ return FW_PROF[(fb && fb.variant) || "A"] || FW_PROF.A; }
+function fwDotFallStart(fb){ var S = fwStarCfg(fb); return S.expDur + (S.peakHold || 0); } /* 崩れの名目起点 = 拡散 (expDur 0.5) + ため (peakHold 0.45)。実際の落下開始は星ごとに fallDelay (外側ほど小さく、jitter込み) だけ後ろへずれ、fwStepStars が星ごとに判定する */
+function fwFallStartOf(st, S){ return (S ? S.expDur + (S.peakHold || 0) : 0.95) + (st.fallDelay || 0); } /* 星ごとの落下開始 (ローカル時間): 外側の粒ほど早く始まる */
+function bfFwEnv(fb){
+var fadeIn = Math.min(1, fb.life / 0.25);
+var remain = fb.ttl - fb.life;
+if(remain <= 0) return 0;
+return fadeIn * Math.min(1, remain / 0.45);
+}
+function bfFwFallT(fb){
+return Math.max(0, fb.life - fwDotFallStart(fb));
+}
+function bfFwFallP(fb){
+return Math.min(1, bfFwFallT(fb) / Math.max(0.1, fb.ttl - fwDotFallStart(fb)));
+}
+/* deterministic per-grain hash (kept for any pass that needs a
+   stable per-grain value within one frame) */
+function bfFwHash(n){
+var s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+return s - Math.floor(s);
+}
+/* ================= 開花の同期 → 最大形の保持 → 星ごとの弾道 =================
+   A burst now runs in three phases, so the CIRCLE exists before
+   it collapses (the previous build integrated gravity from the
+   burst instant, so the shape was already sagging while it
+   opened and no frame ever showed the completed circle):
+   (1) EXPANSION (life < expDur): every star rides the shared
+       easeOutCubic curve on its OWN clock (fwBloomT): the
+       star's speed is proportional to its target radius with
+       the outermost star exactly 1.4× the innermost one's
+       speed factor, the outermost reaches its target at
+       exactly t = expDur, and inner stars arrive earlier and
+       hold — so by t = expDur every star sits on its target
+       radius and the disc is complete, and gravity does not
+       act at all yet, so nothing droops mid-opening. The
+       velocity is the curve's analytic derivative (radial;
+       exactly 0 at the peak), which is what the Tails
+       component draws along.
+   (2) PEAK HOLD (expDur ≤ life < expDur + peakHold): every star
+       sits exactly on its target radius, velocity 0. The outer
+       shell (stratified angles, len = 1 ± speedVariance) draws
+       the circle's rim and the fill group fills the disc — the
+       completed circle is HELD, briefly, before anything falls.
+   (3) COLLAPSE (life ≥ expDur + peakHold): each star is handed
+       to its own ballistics at its peak position, with only a
+       small residual outward drift: drag (linear dragK +
+       quadratic dragQ·|v|,
+       scaled by the star's own dragF = 1 ± dragVariance) and
+       gravity (Stars.gravity × the star's gravF) integrate per
+       star, so trajectories separate on their own — the disc
+       loosens, bows and empties star by star. The burst centre
+       itself NEVER moves: there is no shared fall offset, so
+       the circle cannot sink as a rigid hoop, and the ending is
+       the lifetime fade (bfFwTwinkle), not a plunge. */
+/* ---- the tail's path history (尾の経路履歴) ----
+   Every star remembers where it has actually been: a flat
+   [x0,y0,x1,y1,…] list of burst-centre offsets, sampled every
+   FW_HIST_DT seconds and only once the star has moved ≥0.6px
+   from the last sample (so a star sitting out the peak hold spends no
+   slots, and its expansion streak survives the hold). The list
+   is CAPPED at the star's own histSec worth of samples, scaled
+   down by the adaptive-quality tier (fwTailTierScale) — a heavy
+   device shortens every tail instead of dropping frames. The
+   draw pass (fwDrawTails) strokes this polyline, so the tail IS
+   the trajectory: radial while the star flies out, curving
+   downward on its own once gravity bends the flight — never a
+   straight afterimage bar along the velocity vector. */
+function fwTailTierScale(){ return fwQualityTier === 0 ? 1 : fwQualityTier === 1 ? 0.65 : 0.4; }
+function fwRecordHist(st, dt){
+if(!st.hasTail || !st.hist) return;
+if(st.spark) return; /* 線の型: the line is an analytic curve (fwSparkLinePoints) — no path history is kept or needed */
+st.histAcc = (st.histAcc || 0) + dt;
+if(st.histAcc < FW_HIST_DT) return;
+st.histAcc = 0;
+var hx = st.hist, n = hx.length;
+if(n >= 2){
+var mdx = st.px - hx[n - 2], mdy = st.py - hx[n - 1];
+if(mdx * mdx + mdy * mdy < 0.36) return; /* <0.6px of travel: not worth a slot */
+}
+hx.push(st.px, st.py);
+var cap = Math.max(4, Math.round((st.histSec || 0.4) / FW_HIST_DT * fwTailTierScale())) * 2;
+while(hx.length > cap) hx.splice(0, 2);
+}
+/* ---- 開花の星ごとの所要時間 (点の玉の速度設計) ----
+   開花では、星の速さが目標半径に比例しつつ、最外の星と
+   最内の星の速度比が約1.4倍に収まるようにする: 速度係数
+   spdF(len) = 1/1.4 + (1 - 1/1.4) × len (len = 目標半径の
+   割合 0..1) と置き、星ごとの開花時間は T = expDur × len /
+   spdF(len)。最外 (len 1) はちょうど expDur で到達し、
+   内側ほど絶対速度は遅い (ただし進む距離も短いので expDur
+   より早く目標に届き、そのまま保持に入る) — 開花の途中は
+   内側が先に埋まり外周が追いつく膨らみ方になり、平らな
+   リングの拡大には見えない。開き切った時点 (expDur) では
+   全星が目標半径上に揃い、従来どおり円盤が成立する。
+   線の型 (len = 1 のみ) では T = expDur で従来と同一。 */
+function fwBloomT(S, st){
+var lenN = Math.max(0.015, Math.min(1, st.len / (S.relSpeed || 1)));
+var spdF = (1 / 1.4) + (1 - 1 / 1.4) * lenN;
+return S.expDur * lenN / spdF;
+}
+/* 拡散の2段イージング: 0–0.25秒で半径70%まで一気に、0.25–0.50秒で
+   残り30%をゆっくり。単一の冪曲線 e = 1-(1-u)^n (n = log(0.3)/log(0.5)
+   ≒ 1.737) は u=0.5 でちょうど 0.70 を通り、導関数は単調減少なので
+   境目で引っかからず「速く開いてゆっくり止まる」形になる */
+var FW_BLOOM_N = Math.log(0.3) / Math.log(0.5);
+function fwBloomEase(u){
+if(u <= 0) return 0;
+if(u >= 1) return 1;
+return 1 - Math.pow(1 - u, FW_BLOOM_N);
+}
+function fwBloomEaseDeriv(u, bT){
+if(u <= 0 || u >= 1) return 0;
+return FW_BLOOM_N * Math.pow(1 - u, FW_BLOOM_N - 1) / Math.max(0.01, bT);
+}
+function fwStepStars(fb, dt){
+if(!fb || !fb.rays || dt <= 0) return;
+var S = fwStarCfg(fb);
+var peakT = S.expDur + (S.peakHold || 0);
+var gScale = reduceMotion ? 0.6 : 1;
+var sub = Math.max(1, Math.min(6, Math.ceil(dt / (1 / 180))));
+var h = dt / sub;
+for(var si = 0; si < fb.rays.length; si++){
+var st = fb.rays[si];
+var ca = Math.cos(st.a), sa = Math.sin(st.a);
+var target = st.len * fb.R;
+var isPt = !st.spark && fwModeOf(fb) === "point";
+var blifeP = fb.life - (st.bornDelay || 0);
+var fallStartP = isPt ? fwFallStartOf(st, S) : peakT;
+if(isPt ? (blifeP < fallStartP) : (fb.life < peakT)){
+/* phases (1)+(2): diffusion, then the tame — position is a pure
+   function of the star's local life. Point stars use the 2-stage
+   diffusion easing (fwBloomEase: 70% of the radius in the first
+   half), then, once every star has arrived (local life past
+   expDur), the tame: the radius creeps 100% -> 103% over
+   peakHold (0.45s) on a smoothstep while each star drifts its
+   own 1-2px further outward — never a dead stop. The phase
+   ends at this star's OWN fall start (fallStartP: nominal
+   peakT + fallDelay, outer stars first, jitter included), so
+   no two stars leave the tame at quite the same instant.
+   Non-point stars keep the established easeOutCubic path. */
+var blife = blifeP; /* 芯入り・二重丸の内側の星は bornDelay だけ遅れて生まれる (通常の星は 0 で従来どおり) */
+st.unborn = blife < 0;
+var bT = fwBloomT(S, st); /* 星ごとの開花時間: 外側ほど速く内側ほど遅い (速度比 約1.4倍) */
+var u = reduceMotion ? (st.unborn ? 0 : 1) : Math.min(1, Math.max(0, blife / bT));
+var e, de;
+if(isPt){
+e = fwBloomEase(u);
+de = (u >= 1 || reduceMotion) ? 0 : fwBloomEaseDeriv(u, bT);
+} else {
+e = 1 - Math.pow(1 - u, 3); /* easeOutCubic */
+de = (u >= 1 || reduceMotion) ? 0 : (3 * (1 - u) * (1 - u) / bT); /* d(ease)/dt */
+}
+var radP = target * e, velP = target * de;
+var driftX = 0, driftY = 0, driftVX = 0, driftVY = 0;
+if(isPt && u >= 1 && blife > S.expDur){
+var tameP = Math.min(1, Math.max(0, (blife - S.expDur) / Math.max(0.01, S.peakHold || 0.45)));
+var tameS = tameP * tameP * (3 - 2 * tameP); /* smoothstep: ぬるっと広がる */
+var tameD = (6 * tameP * (1 - tameP)) / Math.max(0.01, S.peakHold || 0.45);
+/* 半径そのものは 100% -> 103% へ (検証はこの半径で測る)。漂いは
+   星ごとに違う方向への 1–2px の揺れとして別に足すので、玉の
+   半径は 103% に保たれたまま粒だけが外へ漂って見える */
+radP = target * (1 + 0.03 * tameS);
+velP = target * 0.03 * tameD;
+var dA = (st.driftAng !== undefined) ? st.driftAng : st.a;
+driftX = Math.cos(dA) * (st.driftPx || 1.5) * tameS;
+driftY = Math.sin(dA) * (st.driftPx || 1.5) * tameS;
+driftVX = Math.cos(dA) * (st.driftPx || 1.5) * tameD;
+driftVY = Math.sin(dA) * (st.driftPx || 1.5) * tameD;
+if(reduceMotion){ radP = target * 1.03; velP = 0; driftVX = 0; driftVY = 0; }
+}
+st.px = ca * radP + driftX; st.py = sa * radP + driftY;
+st.vx = ca * velP + driftVX; st.vy = sa * velP + driftVY;
+st.free = false;
+st.bend = 0; /* 線の型: no bend while the burst opens or holds — the line is dead radial */
+if(st.spark){ st.fallP = 0; st.burnP = 0; st.dropY = 0; st.reach = target * e; } /* 線の型: fwSparkPoint's basis — the head's current radial reach, so the drawn line tracks the expansion exactly */
+fwRecordHist(st, dt); /* the expansion streak is history too */
+continue;
+}
+/* phase (3) for 線の型 (spark): NO per-star ballistics — the
+   blended fall model of fwSparkPoint owns the fall. Outside
+   the top sector the established angle rotation applies: the
+   head's angle turns toward straight down by the SHORTEST
+   rotation (st.bendMax, precomputed in fwBuildStars), eased
+   by a smoothstep of the burst-common fall progress, only
+   55% of it, so the side and lower tips sweep down and
+   outward and never converge on the bottom point or on each
+   other. But around the top that shortest rotation splits
+   the two lines flanking straight-up in OPPOSITE directions
+   (the left one rolls over the left, the right one over the
+   right), which emptied the top into a heart-shaped notch —
+   the ぱかっと割れる split. So within ±30° of straight up
+   fwSparkPoint instead tips the line
+   FORWARD, toward the viewer: the projected point rotates
+   about the horizontal axis through the centre, its x barely
+   pulling inward while its height folds down the front face
+   of the sphere, so the top lines curl over the crown and
+   slide down the front — tips drawing toward the centre,
+   never splitting sideways, never crossing a neighbour. And
+   the blend now runs all the way out to ±90°, with the side
+   rotation itself eased down through the 45–90° shoulder
+   (fwSparkSideG), so the shoulder divides smoothly into
+   front-sliding lines above and gentle sideways arcs below
+   instead of cracking open along the old ±70° seam. The
+   drawn line (fwSparkLinePoints) evaluates this same
+   function along its length (the deflection distributed by
+   frac^1.5), so head and line are one curve by construction
+   in every phase, and the fade (alpha-only) never moves a
+   point. (The path-history polyline this family of models
+   replaced folded into a star/asterisk near the centre while
+   fading, because each star's own ballistic divergence
+   became the line's shape; that regression is what this
+   restores against.) */
+if(st.spark){
+st.free = true;
+/* the fall clock is BURST-common (fwSparkClock: the bend
+   starts 0.5s after the peak hold ends, never per-star),
+   so every line turns by the same amount at the same
+   instant and neighbouring tips keep their launch
+   ordering — they can never converge on, or cross, each
+   other. Past the clock's burn-out point the shape stops
+   turning and the head instead sinks rigidly (dropY,
+   quadratic in burnP) while the draw passes strobe and
+   thin the line away */
+var ckS = fwSparkClock(fb);
+var feS = ckS.fe;
+st.bend = (st.bendMax || 0) * 0.55 * feS; /* kept as the side model's bend, for the record */
+st.fallP = feS;
+st.burnP = ckS.burnP;
+st.dropY = target * 0.16 * ckS.burnP * ckS.burnP;
+st.reach = target;
+var hpS = fwSparkPoint(st.a, target, feS, 1, st.dropY);
+st.px = hpS[0];
+st.py = hpS[1];
+st.vx = 0; st.vy = 0;
+continue;
+}
+if(st.bornDelay && fwModeOf(fb) !== "point" && fb.life < peakT + st.bornDelay){
+/* 芯入り・二重丸の内側の星: 玉全体の保持が終わっても、
+   自分の開花 (bornDelay + expDur) と保持が終わるまでは
+   弾道に入らない — 内側だけが少し遅れて開いて保たれる。
+   bornDelay の無い星はこの分岐を通らない (従来どおり)。 */
+var llD = fb.life - st.bornDelay;
+if(llD < fwBloomT(S, st)){
+var uD = reduceMotion ? 1 : Math.min(1, Math.max(0, llD / fwBloomT(S, st)));
+var eD = 1 - Math.pow(1 - uD, 3);
+st.px = ca * target * eD; st.py = sa * target * eD;
+} else { st.px = ca * target; st.py = sa * target; }
+st.vx = 0; st.vy = 0; st.free = false;
+continue;
+}
+/* phase (3): per-star ballistics from the peak position —
+   for point stars that is the tame-end position (103% of the
+   target plus the star's 1-2px drift), reached at the star's
+   own fall start, outer stars first */
+if(!st.free){
+st.free = true;
+if(fwModeOf(fb) === "point" && !st.spark){
+var tameEndR = target * 1.03;
+var dA2 = (st.driftAng !== undefined) ? st.driftAng : st.a;
+st.px = ca * tameEndR + Math.cos(dA2) * (st.driftPx || 1.5);
+st.py = sa * tameEndR + Math.sin(dA2) * (st.driftPx || 1.5);
+} else {
+st.px = ca * target; st.py = sa * target;
+}
+/* a small residual outward drift (extra travel ≈ 8% of the
+   target radius before drag eats it), so the collapse keeps
+   the old trajectory separation: upper stars arc over, side
+   stars slide, lower stars droop — instead of every star
+   dropping plumb from a dead stop */
+var vr = target * S.dragK * 0.08;
+st.vx = ca * vr; st.vy = sa * vr;
+}
+for(var k = 0; k < sub; k++){
+var sp = Math.sqrt(st.vx * st.vx + st.vy * st.vy);
+var drag = (S.dragK + S.dragQ * sp) * (st.dragF || 1);
+st.vx += -drag * st.vx * h;
+st.vy += (-drag * st.vy + S.gravity * (st.gravF || 1) * gScale) * h;
+st.px += st.vx * h; st.py += st.vy * h;
+}
+fwRecordHist(st, dt); /* semi-implicit Euler (velocity first, then position, as in the particle-system core loop), then the tail remembers the new point */
+}
+}
+/* Color & Strobe + Brightness Curve, per star: a star's light
+   is its effect's brightness curve over its OWN lifetime
+   (Lifetime Min/Max gives every star its own lifeS, so the
+   burst empties star by star at the end — the end-of-life
+   scatter comes from the lifetime range, never from moving
+   the fall's start). Past strobeStart of its life the star
+   strobes on its own phase at the effect's strobe rate. A
+   star whose lifetime has run out returns exactly 0. */
+function bfFwTwinkle(fb, ri, di){
+var ray = fb.rays[ri];
+if(!ray || !ray.lifeS) return 1;
+if(fb.life >= ray.lifeS) return 0;
+var S = fwStarCfg(fb);
+var p = fb.life / ray.lifeS;
+var b = fwBrightnessCurve(fwFx(fb), p);
+/* 線の型: the strobe belongs to the burn-out, so it starts
+   when the bend stops (fwSparkClock's burnP turns positive)
+   rather than at a fixed share of the star's own life —
+   the established burn-out, begun at the 10°-short point.
+   点・柳 keep the lifetime-share strobe below, untouched. */
+if(!ray.spark && fwModeOf(fb) === "point"){
+/* 点の玉: 明滅は星ごとの時間軸で決める。ための間 (拡散の
+   終わりから自分の落下開始まで) は漂いながら穏やかに明滅し、
+   落下開始から1.5秒以降は周期0.18秒で明滅する。内殻の星は
+   bornDelay と fallDelay 分だけ自分の時計が遅れるので、
+   その分ずらして数える。柳は従来の寿命割合ストロボのまま (下)。 */
+var localTw = fb.life - (ray.bornDelay || 0);
+var fallTw = localTw - fwFallStartOf(ray, S);
+if(localTw >= S.expDur && fallTw < 0){
+var tmw = 0.5 + 0.5 * Math.sin(localTw * Math.PI * 2 / 0.36 + (ray.ph || 0));
+b *= 0.78 + 0.22 * tmw;
+}
+if(fallTw >= 1.5){
+var stw = 0.5 + 0.5 * Math.sin(fallTw * Math.PI * 2 / 0.18 + (ray.ph || 0));
+b *= 0.25 + 0.75 * stw;
+}
+} else {
+var strobeOn = ray.spark ? (fwSparkClock(fb).burnP > 0) : (p >= S.strobeStart);
+if(strobeOn){
+var st = 0.5 + 0.5 * Math.sin(fb.life * Math.PI * 2 * S.strobeRate + (ray.ph || 0));
+b *= 0.3 + 0.7 * st;
+}
+}
+/* 点滅型 (strobe バリエーション): 落ちながら強く点滅する。
+   寿命の3割を過ぎたら、周期0.18秒で深く (ほぼ消灯まで
+   落とす) 明滅させる。strongStrobe の無い玉はこの分岐を
+   通らない。 */
+if(fb.strongStrobe && !ray.spark && p >= 0.30){
+var stb = Math.sin(fb.life * Math.PI * 2 / 0.18 + (ray.ph || 0));
+b *= stb > 0 ? 1 : 0.06;
+}
+return b;
+}
+function bfFwExpandDur(fb){ return fwStarCfg(fb).expDur; }
+function bfFwRadius(fb){
+var et = reduceMotion ? 1 : Math.min(1, fb.life / bfFwExpandDur(fb));
+var e = fwBloomEase(et); /* the diffusion easing: 70% at the halfway point */
+if(!reduceMotion && fb.life > bfFwExpandDur(fb)){
+var tpR = Math.min(1, (fb.life - bfFwExpandDur(fb)) / Math.max(0.01, fwStarCfg(fb).peakHold || 0.45));
+e = 1 + 0.03 * (tpR * tpR * (3 - 2 * tpR)); /* the tame creep, to 103% */
+}
+return Math.max(2, fb.R * e);
+}
+/* FWsim stars all ignite at the burst instant: there is no
+   per-angle ignition delay any more (it was one of the
+   scatters that broke the sphere's shape). Kept as a stub
+   because older call sites still ask for it. */
+function fwDotDelay(fb, ri){ return 0; }
+/* one star's radius NOW: the length of its integrated offset
+   from the burst centre (fwStepStars owns the motion now —
+   there is no analytic radius curve any more). Before the
+   first step lands it falls back to the nominal envelope. */
+function fwParticleRadius(fb, ri, di, fallback){
+var ray = fb.rays[ri];
+if(!ray) return fallback;
+if(ray.px === undefined) return fallback;
+return Math.sqrt(ray.px * ray.px + ray.py * ray.py);
+}
+function fwGrainSize(fb, ri, di, refl){
+var ray = fb.rays[ri];
+var sz = (ray && ray.sz) ? ray.sz : 3.0;
+var S = fwStarCfg(fb);
+var pp = Math.min(1, Math.max(0, fb.life) / S.expDur);
+var szNow = 1 + (sz - 1) * pp; /* grows 1px -> its Stars Size while flying out */
+/* size gradient (point): grains grow toward the rim —
+   outer stars slightly larger, inner stars slightly smaller
+   (factor ~0.87 at the centre fill to ~1.16 at the rim), so
+   no two rings share one size. The ALPHA gradient stays
+   centre-strong (fwDotShade), unchanged. Non-point modes
+   keep the established centre-strong size falloff. */
+var rFrac = ray ? Math.max(0, Math.min(1, ray.len || 0)) : 0;
+var szGrad = (ray && !ray.spark && fwModeOf(fb) === "point") ? (0.84 + 0.32 * rFrac) : (1.16 - 0.34 * rFrac);
+var szOut = szNow * szGrad * (refl ? 0.92 : 1);
+/* 点の玉: 最後の0.3秒は小さくなりながらフェードする。星
+   ごとの残り寿命 (lifeS - life) で縮小率を決めるので、
+   消える順番どおりに1粒ずつ縮んでいく。柳・線は対象外 */
+if(ray && ray.lifeS && fwModeOf(fb) === "point"){
+var remainS = ray.lifeS - fb.life;
+if(remainS < 0.3) szOut *= Math.max(0, remainS / 0.3);
+}
+return szOut;
+}
+function fwCoreFade(fb){
+/* 中心の白い塊 (破裂の閃光／核): 開花開始から0.4秒で消す。
+   残し続けると芯が開いていないように見えるため、0.4秒の
+   時点で完全に0になる直線フェードにする。中心の大きな
+   グロー (描画側の bcgA / hcgA) もこの同じ係数を掛けて
+   0.4秒で消す */
+if(fb.life >= 0.4) return 0;
+return Math.max(0, 1 - fb.life / 0.4);
+}
+/* ================= 形と軽さの土台 =================
+   Four changes share this block, for BOTH firework systems
+   (花火モード 案A and the bonfire's summer shells 案B):
+   (1) CAPTURE + TRANSFER REFLECTION: the sky bursts are drawn
+       into an offscreen capture canvas (fwCaptureBegin swaps
+       the global ctx; fwCaptureEnd composites the capture back
+       onto the screen), and the water reflection is ONE flipped,
+       vertically squashed (0.58) copy of that capture, faded
+       with depth on the offscreen itself — never per grain,
+       and no ctx.filter blur anywhere. The reflected shape is
+       therefore the sky's shape exactly, born and gone at the
+       same instant as its burst; all that remains of the old
+       per-grain ripple sway is a thin per-band sideways shift
+       sampled from the live ripple field.
+   (2) GLOW SPRITES: a grain's glow (core + body + halo) is
+       baked ONCE into a small offscreen sprite per colour and
+       pasted with drawImage + globalAlpha — no radial gradient
+       and no colour string is built per grain per frame.
+       Grain colours are quantised to 12 radius steps and
+       memoised, so same-step grains share one string and one
+       sprite.
+   (3) GRAIN BUDGET + ADAPTIVE QUALITY: the whole screen's
+       grain total is capped (FW_GRAIN_CAP, scaled by the
+       quality tier); at the cap the oldest open burst is
+       retired so its grains are reused by the new shell. If
+       frame times stay heavy, the quality tier drops (fewer
+       grains per shell, smaller volleys, DPR scaled toward
+       1.5); it recovers when frames run light again. */
+var fwSkyCv = document.createElement("canvas");
+var fwSkyCtx = fwSkyCv.getContext("2d");
+var fwCaptureFresh = false; /* a transfer may only consume THIS frame's capture */
+var fwReflCv = document.createElement("canvas");
+var fwReflCtx = fwReflCv.getContext("2d");
+function fwSyncOffscreens(){
+if(!fwSkyCv || typeof canvas === "undefined" || !canvas.width) return;
+if(fwSkyCv.width !== canvas.width || fwSkyCv.height !== canvas.height){
+fwSkyCv.width = canvas.width; fwSkyCv.height = canvas.height;
+fwReflCv.width = canvas.width; fwReflCv.height = canvas.height;
+}
+}
+/* begin drawing the sky bursts into the capture canvas:
+   returns the real ctx, to hand back to fwCaptureEnd */
+function fwCaptureBegin(){
+fwSyncOffscreens();
+fwSkyCtx.setTransform(1, 0, 0, 1, 0, 0);
+fwSkyCtx.globalCompositeOperation = "source-over";
+fwSkyCtx.globalAlpha = 1;
+fwSkyCtx.clearRect(0, 0, fwSkyCv.width, fwSkyCv.height);
+fwSkyCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
+fwCaptureFresh = true;
+var main = ctx;
+ctx = fwSkyCtx;
+return main;
+}
+/* composite the capture back onto the screen, additively.
+   alphaMul multiplies the caller's current globalAlpha (the
+   bonfire pass already rides on fireAmt there; the hanabi
+   pass bakes hanabiAmt into the capture itself) */
+function fwCaptureEnd(mainCtx, alphaMul){
+ctx = mainCtx;
+ctx.save();
+ctx.globalCompositeOperation = "lighter";
+if(alphaMul !== 1) ctx.globalAlpha = ctx.globalAlpha * alphaMul;
+ctx.drawImage(fwSkyCv, 0, 0, W, H);
+ctx.restore();
+}
+/* the reflection, by transfer: the captured sky flipped around
+   the waterline, squashed to 0.58 vertically, in 6 horizontal
+   bands whose sideways shift is the live ripple field's whisper,
+   then depth-faded with destination-out ON THE OFFSCREEN (the
+   screen itself is never erased), and composited once,
+   additively, at the caller's alpha (FW_REFL_BRIGHT folded in
+   by the caller, as before) */
+function fwBlitReflection(waterY, horizonY, alpha){
+if(alpha <= 0.01 || !fwSkyCv.width || !fwCaptureFresh) return;
+fwCaptureFresh = false;
+var rctx = fwReflCtx;
+var Wd = fwReflCv.width, Hd = fwReflCv.height;
+rctx.setTransform(1, 0, 0, 1, 0, 0);
+rctx.globalCompositeOperation = "source-over";
+rctx.globalAlpha = 1;
+rctx.clearRect(0, 0, Wd, Hd);
+var k = 0.58; /* the established vertical squash of a reflection */
+var srcH = Math.max(1, Math.round(horizonY * DPR));
+var bands = 6;
+for(var b = 0; b < bands; b++){
+var sy0 = Math.floor(srcH * b / bands), sy1 = Math.floor(srcH * (b + 1) / bands);
+if(sy1 <= sy0) continue;
+var dh = (sy1 - sy0) * k;
+var dyTop = (waterY + (horizonY - sy1 / DPR) * k) * DPR;
+var midY = dyTop / DPR + (dh / DPR) * 0.5;
+var dxCss = Math.max(-6, Math.min(6, sampleHSmooth(W * 0.5, midY) * 0.030));
+rctx.drawImage(fwSkyCv, 0, sy0, Wd, sy1 - sy0, dxCss * DPR, dyTop, Wd, dh);
+}
+var wy = Math.round(waterY * DPR);
+var fg = rctx.createLinearGradient(0, wy, 0, Hd);
+fg.addColorStop(0, "rgba(0,0,0,0.30)"); /* faintest right at the waterline */
+fg.addColorStop(0.12, "rgba(0,0,0,0.04)");
+fg.addColorStop(1, "rgba(0,0,0,0.55)"); /* and paling with depth */
+rctx.globalCompositeOperation = "destination-out";
+rctx.fillStyle = fg;
+rctx.fillRect(0, wy, Wd, Math.max(0, Hd - wy));
+rctx.globalCompositeOperation = "source-over";
+ctx.save();
+ctx.globalCompositeOperation = "lighter";
+ctx.globalAlpha = alpha;
+ctx.setTransform(1, 0, 0, 1, 0, 0);
+ctx.drawImage(fwReflCv, 0, 0);
+ctx.restore();
+}
+/* one grain's glow, pre-rendered: bright core at the centre,
+   the grain colour through the body (radius fraction 0.465 of
+   the sprite = the old body's edge inside its 2.15x halo),
+   then the halo fading out. Pasted at 4.3x the grain radius. */
+var fwSpriteCache = {};
+function fwGlowSprite(colStr, coreStr){
+var key = colStr + "|" + coreStr;
+var spr = fwSpriteCache[key];
+if(spr) return spr;
+var c = document.createElement("canvas"); c.width = 64; c.height = 64;
+var g2 = c.getContext("2d");
+var gr = g2.createRadialGradient(32, 32, 0, 32, 32, 32);
+gr.addColorStop(0, "rgba(" + coreStr + ",1)");
+gr.addColorStop(0.30, "rgba(" + colStr + ",0.95)");
+gr.addColorStop(0.465, "rgba(" + colStr + ",0.85)");
+gr.addColorStop(0.72, "rgba(" + colStr + ",0.16)");
+gr.addColorStop(1, "rgba(" + colStr + ",0)");
+g2.fillStyle = gr; g2.fillRect(0, 0, 64, 64);
+if(Object.keys(fwSpriteCache).length > 240) fwSpriteCache = {};
+fwSpriteCache[key] = c;
+return c;
+}
+/* grain colours quantised to 12 radius steps and memoised:
+   kindKey is "gold" (both systems' gold family — the bonfire
+   shells always colour their grains from BFFW_GRAD) or a
+   hanabi colour kind ("red" / "blue" / "green" / "purple") */
+var fwColCache = {};
+function fwGrainColQ(kindKey, frac, core){
+var step = Math.max(0, Math.min(12, Math.round(frac * 12)));
+var key = kindKey + ":" + step + (core ? "c" : "");
+var v = fwColCache[key];
+if(v) return v;
+var f = step / 12;
+if(kindKey === "gold"){
+v = core ? bfFwGrainCoreColor(f) : bfFwGrainColor(f);
+} else {
+var base = hbGradColor(HBFW_GRADS[kindKey], f);
+if(core){
+var gp = base.split(",");
+v = Math.round(+gp[0] + (255 - +gp[0]) * 0.45) + "," + Math.round(+gp[1] + (252 - +gp[1]) * 0.45) + "," + Math.round(+gp[2] + (244 - +gp[2]) * 0.45);
+} else v = base;
+}
+if(Object.keys(fwColCache).length > 300) fwColCache = {};
+fwColCache[key] = v;
+return v;
+}
+/* ---- grain budget + adaptive quality ---- */
+var FW_GRAIN_CAP = 900; /* whole-screen grain budget at full quality */
+var fwQualityTier = 0; /* 0 = full, 1 = reduced, 2 = low */
+var fwFrameEma = 16.7, fwLastFrameMs = 0, fwSlowStreak = 0, fwFastStreak = 0;
+function fwQualityScale(){ return fwQualityTier === 0 ? 1 : fwQualityTier === 1 ? 0.7 : 0.45; }
+function fwDprScale(){ return fwQualityTier === 0 ? 1 : fwQualityTier === 1 ? 0.85 : 0.75; }
+function fwGrainTotal(){
+var n = 0, i;
+for(i = 0; i < bfFwBursts.length; i++) n += bfFwBursts[i].rays.length;
+for(i = 0; i < hbBursts.length; i++) n += hbBursts[i].rays.length;
+return n;
+}
+/* make room for `need` more grains: at the cap, retire the
+   MOST COLLAPSED open burst of the caller's own system (the
+   one deepest into its fall, whose remaining stars are mostly
+   spent) so its grains are reused by the new shell. A burst
+   that is still expanding or holding its peak circle is NEVER
+   retired — cutting a burst mid-bloom would break the circle
+   the density was raised to show. If nothing may be retired,
+   false: the launch is skipped and the sky simply stays as it
+   is until a burst finishes on its own. */
+function fwMakeRoom(arr, need){
+var cap = Math.round(FW_GRAIN_CAP * fwQualityScale());
+var guard = 0;
+while(fwGrainTotal() + need > cap && guard++ < 12){
+var idx = -1, worstP = -1;
+for(var i = 0; i < arr.length; i++){
+var b = arr[i];
+if(b.phase !== "burst") continue;
+if(b.life <= fwDotFallStart(b)) continue; /* still forming or holding its circle: untouchable */
+var fp = bfFwFallP(b);
+if(fp > worstP){ worstP = fp; idx = i; }
+}
+if(idx < 0) return false;
+arr.splice(idx, 1);
+}
+return fwGrainTotal() + need <= cap;
+}
+/* retune the canvas DPR for the current tier WITHOUT touching
+   the ripple field (a full resize() would reset it) */
+function fwApplyDpr(){
+DPR = Math.min(window.devicePixelRatio || 1, 2) * fwDprScale();
+canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+fwSyncOffscreens();
+}
+/* the adaptive-quality clock, ticked once per frame from
+   drawWater: sustained heavy frames (EMA over ~27ms for ~1.5s)
+   drop a tier; a long light stretch (~15s under 15ms) earns
+   one back */
+function fwPerfTick(now){
+if(fwLastFrameMs){
+var dt = now - fwLastFrameMs;
+if(dt > 0 && dt < 250) fwFrameEma = fwFrameEma * 0.94 + dt * 0.06;
+if(fwFrameEma > 27){
+if(++fwSlowStreak >= 90 && fwQualityTier < 2){ fwQualityTier++; fwSlowStreak = 0; fwApplyDpr(); }
+} else fwSlowStreak = 0;
+if(fwFrameEma < 15){
+if(++fwFastStreak >= 900 && fwQualityTier > 0){ fwQualityTier--; fwFastStreak = 0; fwApplyDpr(); }
+} else fwFastStreak = 0;
+}
+fwLastFrameMs = now;
+}
+/* the bloom's droop (開花の垂れ下がり) is no longer a separate
+   y-offset at all: it EMERGES from the per-star ballistics
+   (fwStepStars) — gravity bends each star's own trajectory
+   from the burst instant, gently while the star still flies
+   fast, then more and more as drag bleeds its speed, so the
+   disc bows and loosens star by star instead of sinking as
+   one rigid ring. Kept as a stub returning 0 so the draw
+   passes' shape stays unchanged. */
+function bfFwDroop(fb, frac){ return 0; }
+/* one star's velocity vector: simply the star's own integrated
+   velocity (fwStepStars) — radial while it flies out, curving
+   down as drag and gravity reshape it. (The Tails component no
+   longer draws along this vector: it strokes the star's path
+   history instead — see fwDrawTails. This stays as the plain
+   velocity query for any pass that needs it.)
+   vrx/vry is the same motion as a reflection would see it
+   (x unchanged, vertical mirrored and squashed 0.58). */
+function bfFwDotVel(fb, ri, di){
+var ray = fb.rays[ri];
+if(!ray || ray.vx === undefined) return { vx: 0, vy: 0, vrx: 0, vry: 0, sp: 0, rsp: 0 };
+var vx = ray.vx, vy = ray.vy;
+var vrx = vx, vry = -0.58 * vy;
+return { vx: vx, vy: vy, vrx: vrx, vry: vry, sp: Math.sqrt(vx * vx + vy * vy), rsp: Math.sqrt(vrx * vrx + vry * vry) };
+}
+/* Tails (尾): a separate component from the Stars. WILLOW
+   tails are drawn from each star's PATH HISTORY
+   (fwRecordHist): the polyline of where the star has
+   actually been over the last histSec seconds of its flight,
+   bending downward on its own as gravity curves the flight.
+   線の型 (spark) tails are NOT history: each line is the
+   analytic curve of fwSparkLinePoints (fwSparkPoint: the
+   angle rotation outside the top sector, the forward tip-over
+   within it), anchored at the centre and ending exactly at
+   the head, smooth in every phase. 点の型 draws no tails at
+   all (the guard below).
+   COST: segments are BATCHED — every segment of the burst is
+   appended to one Path2D per (fade band × centre-mask step ×
+   colour step), so a whole burst costs at most 4 × 9 × 13
+   strokes however many stars it carries (the mask step is 8 =
+   unmasked for everything except a spark burst past its
+   opening). The four bands run along the line: for willow
+   they fade and thin from the tail's end toward the head
+   (oldest = faintest and narrowest); for spark, band 0 is the
+   line's INNER run and the profile is gentle — inner α ≈ 0.30
+   rising only slightly to ≈ 0.39 at the tip, widths nearly
+   even — after a brief centre-strong boost (inner 0.62) read
+   as far too dark and was reverted. The centre mask fades
+   the innermost 20px away once the opening has finished; it
+   only scales alpha (in 9 quantised steps, so no visible
+   step edge), never moves a point, so it cannot bend the
+   line at its boundary. A star
+   whose lifetime has run out leaves no tail, and a segment
+   whose midpoint has crossed the waterline is skipped, exactly
+   as the heads are. Per-star strobe is not applied to the tail
+   (the heads still strobe) — that is the price of batching. */
+/* ONE point of a 線の型 (spark) line, at fraction f of its
+   length, under the burst-common fall progress fe (0 at the
+   peak, 1 at the end of the fall) — the single geometry
+   function the head (fwStepStars, f = 1) and the drawn line
+   (fwSparkLinePoints, f = 0…1) both evaluate, so the two
+   are one curve by construction. reach is the head's radial
+   reach (target radius in the fall; the expanding radius
+   while opening, when fe = 0 and both models below reduce
+   to the plain radial point).
+   Two models, blended by the launch angle's distance from
+   straight up (dUp, 0 = the crown):
+   - SIDE model (the established angle rotation): the point's
+     angle is the launch angle plus the head's shortest-way-
+     down bend (fwBendMax × 0.55 × fe) distributed by f^1.5,
+     its radius reach × (1 − 0.06 fe) × f. This owns every
+     line more than 90° from the top, unchanged.
+   - FORWARD model (手前への倒れ込み): the point's angle is
+     pulled TOWARD straight up (up to 45% of its offset from
+     the crown is removed) while its radius contracts to
+     62% — the projection of a line tipping toward the
+     viewer over the crown: the tip curls inward over the
+     top and descends toward the centre along the sphere's
+     front face, instead of rolling sideways off it. The
+     two lines flanking straight-up no longer rotate in
+     opposite directions, so the top never splits into the
+     heart-shaped notch. This owns every line within 30°
+     of the top.
+   Between 30° and 90° the two models' PARAMETERS (angular
+   offset and radius factor) blend with a smoothstep weight
+   inside the one polar construction. That blend zone IS
+   the shoulder the user flagged (45–90°): its upper half
+   is front-dominant — the tip's radius contracts toward
+   the front model's, so the tip slides DOWN THE FRONT
+   FACE, staying near the sphere's surface and curling
+   slightly inward, never bulging outward — and its lower
+   half is side-dominant, sweeping sideways in a gentle
+   arc whose rotation coefficient is itself eased down
+   (fwSparkSideG: ×0.70 at 45°, recovering by 90°), so the
+   shoulder no longer snaps into a parabola and splits
+   from its neighbours. The division into 手前 lines and
+   横 lines is graded by angle, not assigned per line, so
+   adjacent lines never disagree about which family they
+   belong to: no seam, kink or crossing anywhere, and the
+   tip's angle around the centre stays monotonic in the
+   launch angle at every fe (verified numerically). The
+   burst's largest head rotation is now 51.1°, 10° short
+   of the 61.0° the pre-shoulder model reached. The fifth
+   argument, drop, is the burn-out's rigid descent (see
+   fwSparkClock): added whole to y, it sinks the finished
+   line without bending it. */
+/* the 線の型 fall clock, shared by fwStepStars (the head),
+   bfFwTwinkle (the burn-out strobe) and fwDrawTails (the
+   burn-out thinning): the bend starts FW_SPARK_BEND_DELAY
+   seconds AFTER the peak hold ends — the opened shape is
+   kept a half-second longer before anything turns — and
+   runs over the remaining span shortened by the same delay,
+   so fe still completes inside the longest star life. Once
+   fe passes FW_SPARK_BURN_FE the bend is effectively done
+   (the smoothstep's tail moves the shape by only a few
+   percent more) and burnP ramps 0→1 over the rest: the
+   burn-out phase, in which the lines strobe, thin and sink
+   instead of bending any further. */
+var FW_SPARK_BEND_DELAY = 0.5;
+var FW_SPARK_BURN_FE = 0.85;
+function fwSparkClock(fb){
+var S = fwStarCfg(fb);
+var peakT = S.expDur + (S.peakHold || 0);
+var spanS = Math.max(0.1, ((S.lifetime && S.lifetime[1]) || (peakT + 1)) - peakT);
+var spanB = Math.max(0.6, spanS - FW_SPARK_BEND_DELAY);
+var fp = Math.min(1, Math.max(0, (fb.life - peakT - FW_SPARK_BEND_DELAY) / spanB));
+var fe = fp * fp * (3 - 2 * fp); /* smoothstep: zero slope at both ends */
+var burnP = Math.min(1, Math.max(0, (fe - FW_SPARK_BURN_FE) / (1 - FW_SPARK_BURN_FE)));
+burnP = burnP * burnP * (3 - 2 * burnP);
+return { fe: fe, burnP: burnP };
+}
+/* the shoulder's gentleness profile: a multiplier on the
+   side model's 0.55 rotation coefficient, by distance from
+   straight up. Full strength (1) at the crown (where the
+   front model owns the line anyway) and at/below horizontal
+   (so the 90° boundary with the untouched lower sector has
+   no seam), easing down to 0.70 across 30–45° and back up
+   to 1.015 across 45–90° — the dip is what makes the
+   45–90° shoulder turn gently instead of snapping into its
+   parabola, and the slight overshoot at 90° is tuned so the
+   burst's largest head rotation lands 10° short of the
+   pre-shoulder model's 61.0° (measured: 51.1°). */
+function fwSparkSideG(ad){
+if(ad <= 0.5236) return 1;
+if(ad < 0.7854){ var s1 = (ad - 0.5236) / 0.2618; return 1 - 0.30 * (s1 * s1 * (3 - 2 * s1)); } /* 30°→45°: 1 → 0.70 */
+if(ad < 1.5708){ var s2 = (ad - 0.7854) / 0.7854; return 0.70 + 0.315 * (s2 * s2 * (3 - 2 * s2)); } /* 45°→90°: 0.70 → 1.015 */
+if(ad < 1.9199){ var s3 = (ad - 1.5708) / 0.3491; return 1.015 - 0.015 * (s3 * s3 * (3 - 2 * s3)); } /* 90°→110°: settle back to 1 */
+return 1;
+}
+function fwSparkPoint(a, reach, fe, f, drop){
+var pw = Math.pow(f, 1.5);
+var dUp = a + Math.PI / 2;
+while(dUp > Math.PI) dUp -= Math.PI * 2;
+while(dUp < -Math.PI) dUp += Math.PI * 2;
+var ad = Math.abs(dUp);
+var wF = 0;
+if(fe > 0 && ad < 1.5708){
+wF = 1;
+if(ad > 0.52){ var bw = (1.5708 - ad) / (1.5708 - 0.52); wF = bw * bw * (3 - 2 * bw); } /* 30°→90°: smoothstep 1→0 */
+}
+/* ONE polar construction with blended PARAMETERS (never a
+   blend of two positions — averaging two diverging paths
+   kinked the blend-zone lines near their tips):
+   - the angular offset at the head is the side model's
+     shortest-way-down bend (fwBendMax × 0.55) blended
+     toward the crown model's pull (a fraction of dUp
+     REMOVED — the angle drawn toward straight up);
+   - the radius factor blends the side model's slight
+     contraction (×(1 − 0.06 fe)) toward the crown model's
+     strong one (×(1 − 0.38 fe) → 62% at the head).
+   Angle offset and radius factor are each monotonic in f,
+   so the point traces one smooth arc with a single
+   curvature sense in every sector — no hairpin, no kink.
+   At wF = 0 the construction IS the established side model
+   (70°+ from the top, and everywhere at fe = 0); at wF = 1
+   it is the crown model alone: the projected shape of a
+   line tipping toward the viewer over the top, its tip
+   curling inward and descending toward the centre along
+   the sphere's front face instead of rolling sideways. */
+var off = ((1 - wF) * (fwBendMax(a) * 0.55 * fwSparkSideG(ad)) + wF * (-dUp * 0.45)) * fe * pw;
+var rF = 1 - ((1 - wF) * 0.06 + wF * 0.38) * fe * f; /* the contraction is distributed LINEARLY along f (the angle keeps f^1.5): with f^1.5 the radius all but stopped growing near the tip and the arc's last segments tightened into a visible hook */
+var ang = a + off, r = reach * f * rF;
+return [Math.cos(ang) * r, Math.sin(ang) * r + (drop || 0)]; /* drop: the burn-out's rigid descent — the same offset at every f, so the arc sinks whole and can never kink */
+}
+/* the drawn line of ONE 線の型 (spark) star: an analytic
+   curve, NOT a path history — fwSparkPoint evaluated at
+   f = 0…1, the deflection shared smoothly from just past
+   the root all the way to the tip instead of kinking
+   anywhere. At f = 1 the curve passes exactly through the
+   head (the last point is pinned to it), and at f = 0 it
+   leaves the centre along the launch angle, so the lines
+   never converge into a hub or a star shape. Because the
+   fall progress is a smoothstep of time with zero slope at
+   the fall's start, the curve is the same smooth arc in
+   every phase — opening, hold, fall and fade — with no
+   shape jump at any switch. (The path-history polyline
+   this replaces bent per-star as each star's ballistics
+   diverged, folding into an asterisk near the centre while
+   fading — the regression the user flagged.) */
+function fwSparkLinePoints(ray){
+var hx = ray.px || 0, hy = ray.py || 0;
+var reach = (ray.reach > 0) ? ray.reach : Math.sqrt(hx * hx + hy * hy);
+var fe = ray.fallP || 0;
+var N = 16;
+var pts = [];
+for(var i = 0; i <= N; i++){
+var p = fwSparkPoint(ray.a, reach, fe, i / N, ray.dropY || 0);
+pts.push(p[0], p[1]);
+}
+pts[pts.length - 2] = hx; pts[pts.length - 1] = hy; /* the last point IS the head itself */
+return pts;
+}
+/* the polyline fwDrawTails actually strokes for one WILLOW
+   star: its recorded path history plus the head itself,
+   TRIMMED to a maximum arc length measured back from the head
+   (capLen px; ≤0 = no trim). 柳 carries no lenFrac in the
+   current definitions, so in practice the full history is
+   stroked: its long droop IS the shape. (牡丹／菊 used to be
+   trimmed by this function too; 点 no longer draws tails at
+   all and 線 is drawn by fwSparkLinePoints instead.) */
+function fwTailPoints(ray, capLen){
+var hx = ray.hist, n = hx.length / 2;
+var pts = [];
+for(var i = 0; i < n; i++) pts.push(hx[i * 2], hx[i * 2 + 1]);
+pts.push(ray.px || 0, ray.py || 0); /* the last point is the head itself */
+if(!(capLen > 0)) return pts;
+var m = pts.length / 2, total = 0;
+for(var j = m - 1; j > 0; j--){
+var dx = pts[j * 2] - pts[(j - 1) * 2], dy = pts[j * 2 + 1] - pts[(j - 1) * 2 + 1];
+var seg = Math.sqrt(dx * dx + dy * dy);
+if(total + seg > capLen){
+var f = seg > 0 ? (capLen - total) / seg : 0;
+var out = [pts[j * 2] - dx * f, pts[j * 2 + 1] - dy * f];
+for(var q = j; q < m; q++) out.push(pts[q * 2], pts[q * 2 + 1]);
+return out;
+}
+total += seg;
+}
+return pts;
+}
+function fwDrawTails(fb, horizonY, env, kindKey){
+if(env <= 0.02 || !fb.rays) return;
+/* 点の型 (peony / point): NO tails are ever drawn — a point
+   star is a glowing dot only. Without this guard the path
+   histories drew fine lines radiating from the centre of
+   every peony, which is exactly what must not appear. Tails
+   belong to the spark (線) and willow (柳) types only. */
+if(fwModeOf(fb) === "point") return;
+var T = fwTailCfg(fb);
+var BANDS = 4;
+var isSparkT = fwModeOf(fb) === "spark";
+/* the four bands run along the line from its first point
+   toward the head. For willow the first point is the tail's
+   OLDEST end, so the bands fade and thin toward it (oldest =
+   faintest and narrowest — the established profile). For
+   spark the first point is the burst CENTRE, so band 0 is the
+   line's INNER run: the profile there is gentle and nearly
+   flat — inner α 0.30, tip 0.39, widths 1.0 → 1.15 — after
+   the centre-strong boost (inner 0.62, widths up to 1.5) was
+   judged far too dark and reverted to this. */
+var bandA = isSparkT ? [0.30, 0.33, 0.36, 0.39] : [0.10, 0.20, 0.38, 0.60]; /* band 0 → head */
+var bandW = isSparkT ? [1.0, 1.05, 1.1, 1.15] : [0.7, 0.9, 1.2, 1.6];
+/* the centre mask (spark only): once the burst has finished
+   opening — life past fwDotFallStart (= expDur + peakHold),
+   faded in over 0.35s — every segment is faded by a
+   smoothstep of its midpoint's distance from the centre:
+   fully clear at the centre point itself, full strength at
+   20px. The lines' convergence point (the visible hub all
+   the spokes pin to) dissolves, and what remains reads as
+   light falling from a finished burst. While the burst is
+   still opening the mask is 0 and every line visibly grows
+   out of the centre point, exactly as before. The mask is
+   quantised into the batch key (mq 0..8, 8 = unmasked — 9
+   steps, fine enough that the alpha at the mask's edge never
+   steps hard enough to read as a cut in the line), so
+   the batching structure — and the reflection, which is a
+   transfer of this same capture — follow automatically. */
+var maskK = 0;
+if(isSparkT){
+var fsT = fwDotFallStart(fb);
+if(fb.life > fsT) maskK = Math.min(1, (fb.life - fsT) / 0.35);
+}
+/* the burn-out's hand on the LINE itself (spark only): once
+   fwSparkClock's burnP turns positive the bend has stopped,
+   and from there the line thins (width down to ×0.45) under
+   a gentle burst-common flicker while fwStepStars sinks it
+   whole (dropY) — the heads strobe per-star over the same
+   span (bfFwTwinkle). Both factors are burst-common, so the
+   batching below is untouched: one width and one alpha
+   multiplier per burst, not per star. */
+var sparkThin = 1, sparkFlick = 1;
+if(isSparkT){
+var burnT = fwSparkClock(fb).burnP;
+if(burnT > 0){
+sparkThin = 1 - 0.55 * burnT;
+sparkFlick = 1 - burnT * 0.38 * (0.5 + 0.5 * Math.sin(fb.life * Math.PI * 2 * (fwStarCfg(fb).strobeRate || 7)));
+}
+}
+var paths = {};
+for(var ri = 0; ri < fb.rays.length; ri++){
+var ray = fb.rays[ri];
+var sparkRay = !!ray.spark;
+if(sparkRay){
+/* 線の型: the line is analytic — it needs only the head's
+   current position, and a not-yet-expanded head draws
+   nothing */
+if(ray.px === undefined || (ray.px * ray.px + ray.py * ray.py) < 4) continue;
+} else {
+if(!ray.hasTail || !ray.hist || ray.hist.length < 4) continue;
+}
+if(ray.lifeS && fb.life >= ray.lifeS) continue;
+var pts = sparkRay ? fwSparkLinePoints(ray) : fwTailPoints(ray, (T.lenFrac || 0) * (fb.R || 0));
+var np = pts.length / 2;
+if(np < 2) continue;
+var step = Math.max(0, Math.min(12, Math.round(Math.min(1, Math.max(0.08, ray.len)) * 12)));
+var px0 = fb.x + pts[0], py0 = fb.y + pts[1], px1 = px0, py1 = py0;
+for(var sg = 0; sg < np - 1; sg++){
+px1 = fb.x + pts[(sg + 1) * 2]; py1 = fb.y + pts[(sg + 1) * 2 + 1];
+if((py0 + py1) / 2 <= horizonY - 2){
+var band = Math.min(BANDS - 1, Math.floor((sg / (np - 1)) * BANDS)); /* sg/(np-1): 0 at the polyline's start → 1 at the head */
+var mq = 8; /* centre-mask alpha step: 8 = unmasked */
+if(maskK > 0){
+var mdx2 = (pts[sg * 2] + pts[(sg + 1) * 2]) / 2, mdy2 = (pts[sg * 2 + 1] + pts[(sg + 1) * 2 + 1]) / 2;
+var md2 = Math.sqrt(mdx2 * mdx2 + mdy2 * mdy2); /* pts are centre-relative offsets: this IS the midpoint's distance from the centre */
+var mq01 = Math.max(0, Math.min(1, md2 / 20));
+var mfac = 1 - maskK * (1 - mq01 * mq01 * (3 - 2 * mq01)); /* smoothstep: 0 at the centre → 1 at 20px */
+mq = Math.max(0, Math.min(8, Math.round(mfac * 8)));
+}
+var key = (band * 9 + mq) * 16 + step;
+var P = paths[key];
+if(!P){ P = new Path2D(); paths[key] = P; }
+P.moveTo(px0, py0); P.lineTo(px1, py1);
+}
+px0 = px1; py0 = py1;
+}
+}
+ctx.save();
+ctx.lineCap = "round"; ctx.lineJoin = "round";
+for(var key2 in paths){
+var step2 = key2 % 16, tmp2 = Math.floor(key2 / 16);
+var mq2 = tmp2 % 9, band2 = Math.floor(tmp2 / 9);
+ctx.strokeStyle = "rgba(" + fwGrainColQ(kindKey, step2 / 12, false) + "," + Math.min(1, env * bandA[band2] * (T.alpha || 1) * (mq2 / 8) * sparkFlick).toFixed(3) + ")";
+ctx.lineWidth = bandW[band2] * (T.width || 1) * sparkThin;
+ctx.stroke(paths[key2]);
+}
+ctx.restore();
+}
+/* D — radial colour gradient (色の半径グラデーション): a
+   grain's colour is set by its radius ratio alone, warm
+   throughout and inside the established warm palette —
+   centre = white platinum (255,252,240), then pale gold,
+   then amber gold, and the rim = deep red-gold (224,84,28).
+   The same function colours the sky grains and their
+   reflections (the reflection pass then applies its own
+   depth / fall fading on top, as before). */
+var BFFW_GRAD = [[0, 255, 252, 240], [0.38, 255, 222, 148], [0.72, 255, 172, 72], [1, 224, 84, 28]];
+function bfFwGrainColor(frac){
+var f = Math.max(0, Math.min(1, frac));
+for(var gi = 1; gi < BFFW_GRAD.length; gi++){
+if(f <= BFFW_GRAD[gi][0]){
+var ga = BFFW_GRAD[gi - 1], gb = BFFW_GRAD[gi];
+var gk = (f - ga[0]) / Math.max(0.001, gb[0] - ga[0]);
+return Math.round(ga[1] + (gb[1] - ga[1]) * gk) + "," + Math.round(ga[2] + (gb[2] - ga[2]) * gk) + "," + Math.round(ga[3] + (gb[3] - ga[3]) * gk);
+}
+}
+return "224,84,28";
+}
+/* the head grain's bright core, tinted by the same gradient
+   (lightened toward white by 45%) instead of flat white —
+   so an outer head reads as pale red-gold, not as a white
+   dot pasted on a red-gold grain */
+function bfFwGrainCoreColor(frac){
+var gp = bfFwGrainColor(frac).split(",");
+return Math.round(+gp[0] + (255 - gp[0]) * 0.45) + "," + Math.round(+gp[1] + (252 - gp[1]) * 0.45) + "," + Math.round(+gp[2] + (240 - gp[2]) * 0.45);
+}
+/* ---- the burst's shape is a Stars parameter, not a second engine ----
+   玉の型 (fb.fwType) は打ち上げ時に抽選する: 牡丹 (peony) =
+   point Stars、柳 (willow) = willow Stars。どれも fwBuildStars
+   が同じ部品構成から作り、同じ描画ループが描く。
+   線の花火 (菊 = spark Stars) は引退した: どちらの打ち上げ
+   経路 (花火モード案A / 焚き火の夏花火案B) でも選出されず、
+   spark 専用のコード (FW_EFFECTS の spark 定義・fwSparkPoint
+   等) は残っているが、どの玉も shape "lines" にならないため
+   描画経路には到達しない。点の玉は、完成した牡丹の土台
+   (リング配置・間引き・中心が濃く外が薄い濃淡・寿命) を
+   そのままに、色・大きさ・構造のパラメータ違いでバリエーション
+   を増やす: 色は 金/赤/青/緑/紫/白銀 (中心→外周の同系色
+   グラデーション玉と、色の幅を絞った単色系玉 mono)、大きさは
+   小/中/大 (半径と星の数が連動)、構造は 通常 (plain) /
+   芯入り (core: 内側に補色系の小さい玉が開く) / 二重丸
+   (double: 内殻が少し遅れて開く) / 点滅 (strobe: 落ちながら
+   強く点滅)。柳は従来どおり金一色で、バリエーションの対象外。 */
+function fwPickColorKind(){
+var r = Math.random();
+if(r < 0.34) return "gold";
+if(r < 0.47) return "red";
+if(r < 0.60) return "blue";
+if(r < 0.72) return "green";
+if(r < 0.85) return "purple";
+return "silver";
+}
+/* 芯入りの内玉の色: 外と補色系のペア (同系に寄せたい場合は
+   描画側のグラデーションが中心の明るい側を使うので、内玉は
+   外より明るくも読める) */
+var FW_COMP_KIND = { gold: "purple", red: "green", blue: "gold", green: "purple", purple: "gold", silver: "gold" };
+/* 大きさ3段階: 半径の倍率と星の数の倍率を連動させる。
+   中 (M) が従来の牡丹そのもの (倍率1)。大でも1発の粒数は
+   芯入り・二重丸込みで粒上限 (FW_GRAIN_CAP 900) の枠に
+   fwMakeRoom が収める。 */
+var FW_SIZE_MUL = { S: 0.70, M: 1, L: 1.32 };
+var FW_COUNT_MUL = { S: 0.62, M: 1, L: 1.38 };
+function fwPickPointVar(){
+var rs = Math.random();
+var structure = rs < 0.34 ? "plain" : rs < 0.56 ? "core" : rs < 0.78 ? "double" : "strobe";
+var rz = Math.random();
+var sizeTier = rz < 0.30 ? "S" : rz < 0.70 ? "M" : "L";
+return { fwType: "peony", structure: structure, sizeTier: sizeTier, kind: fwPickColorKind(), mono: Math.random() < 0.40 };
+}
+function fwPickShellVar(){
+/* 柳 (willow) は引退した: その開花形 — 間引きも揺らぎも
+   中心充填もない正確な同心リング (全星が 0.16…1.00 の
+   リング半径ちょうどに乗り、中心 0.155R 以内は星ゼロ) に
+   尾の放射状の筋が重なった密なヒマワリ／的形 — が、点の
+   配置を直したあとも「元の形のまま残っている」と繰り返し
+   指摘された当の形だった。線の型と同じく選出そのものを
+   なくし、どちらの打ち上げ経路 (花火モード案A / 焚き火の
+   夏花火案B) でも柳はもう上がらない。点のバリエーション
+   の抽選・配分は従来どおり (fwPickPointVar は無変更)。 */
+return fwPickPointVar();
+}
+function bfFwPickType(){ return fwPickShellVar().fwType; } /* 旧名の互換: 返るのは peony のみ (線の型・柳は選ばれない) */
+function bfFwIsLine(fb){ return !!fb && fb.shape === "lines"; }
+
+/* ---- the star builder (FWsim の Stars を組む) ----
+   Builds ONE burst's stars from its effect definition
+   (FW_EFFECTS[variant].stars / .tails) as CONCENTRIC RINGS:
+   - NO random scatter anywhere in the geometry. Every star's
+     angle and target radius (len) are exact: no speed variance,
+     no angle jitter, no random fill draw. The only per-star
+     randomness left is size, gravity/drag factors (which act
+     only AFTER the peak hold, in the collapse), lifetime,
+     strobe phase and tail length — none of which can distort
+     the circle at its maximum.
+   - point / willow: six radial bands at len = 0.16 / 0.33 /
+     0.50 / 0.67 / 0.84 / 1.00 × relSpeed, centre outward.
+     Ring counts grow outward (weights 0.6 / 0.8 / 1.0 / 1.2 /
+     1.4, outer ring = shellFrac of the total, allocated by
+     largest remainder so the counts sum exactly to n).
+     WILLOW keeps the original exact geometry: every ring at
+     EXACTLY equal angular steps (step = 2π / ringCount),
+     successive rings offset by half their own step. POINT
+     bursts deliberately break the inner geometry so no
+     concentric ring can be read at the peak (the exact rings
+     made the disc look like a 的 — a bright inner circle
+     around a dark centre hole): the 0.16 band becomes a
+     centre fill (its stars spread over 半径 0.02–0.22 in
+     jittered strata at random angles, so the centre is
+     filled, never hollow), and the 0.33–0.84 bands keep
+     their counts and half-step base pattern but with
+     per-star angle jitter (±0.38 step) and radius jitter
+     (triangular ±0.065). ONLY the outer ring stays exact
+     for point too: every rim star sits at len exactly 1.00
+     at exactly equal angles, so at the peak the rim's
+     radius scatter is zero and the circle's outline still
+     forms. For POINT bursts the finished counts are then
+     THINNED (every ring halved, below) and the rim's share
+     is cut (shellFrac 0.36), so the disc reads at about
+     half the old density — and with the centre-strong
+     brightness gradient (fwDotShade / fwGrainSize) the rim
+     is the FAINTEST ring of all, not a solid outline.
+   - spark (線): a single outer ring only, all stars at len
+     exactly 1.00 and exactly equal angles — the lines radiate
+     from the one centre point at regular intervals.
+   - each star records its ring index (ring) and ring radius
+     (ringFrac) so the layout can be verified from the data.
+   - Tails: point stars NEVER carry a tail (hasTail = false,
+     histSec = 0 — a point is a point only, no fine line ever
+     radiates from the centre of a peony); willow stars carry
+     tails by their Tails density, and their history list
+     starts empty: fwStepStars fills it as the star flies
+     (fwRecordHist). Spark stars keep hasTail for shape only:
+     their line is the analytic curve of fwSparkPoint
+     (fwSparkLinePoints) and no history is recorded.
+     Position and velocity are NOT
+     fixed here: fwStepStars ignites and integrates them. */
+/* the signed SHORTEST rotation from a launch angle to
+   straight down (canvas +y, angle π/2), in (−π, π]: the
+   線の型's angle-rotation model turns each line's head by a
+   fraction of this. For an upper line the shortest way down
+   passes over its OWN side (a line just left of the top
+   turns through the left, a line just right of the top
+   through the right), so the upper lines arc outward over
+   the top instead of converging upward. */
+function fwBendMax(a){
+var d = Math.PI / 2 - a;
+while(d > Math.PI) d -= Math.PI * 2;
+while(d < -Math.PI) d += Math.PI * 2;
+return d;
+}
+function fwBuildStars(variant, mode, opts){
+var fx = FW_EFFECTS[variant] || FW_EFFECTS.A;
+var S = fx.stars[mode], T = fx.tails[mode];
+var spark = mode === "spark";
+var isPoint = mode === "point";
+var n = S.count[0] + Math.floor(Math.random() * (S.count[1] - S.count[0] + 1));
+n = Math.max(spark ? 12 : 24, Math.round(n * fwQualityScale())); /* adaptive quality: fewer stars per shell while frames run heavy */
+if(opts && opts.countScale && opts.countScale !== 1) n = Math.max(24, Math.round(n * opts.countScale)); /* 大きさの段階による星の数の連動 (M = 倍率1で従来どおり) */
+var stars = [];
+var baseA = Math.random() * Math.PI * 2; /* the whole regular pattern is rotated as one body — regularity is rotation-invariant */
+function mkStar(ang, len, ringIdx){
+var jit = 0.06 + Math.random() * 0.06; /* 粒ごとのタイミングのバラつき: 0.06–0.12秒 */
+var lenN0 = Math.max(0, Math.min(1, len / (S.relSpeed || 1)));
+/* 落下開始のずれ: 外側の粒ほど小さく (先に落ち始める)、内側ほど
+   大きい。半径差ぶん (最大0.12秒) に jitter ぶん (0–0.06秒) が
+   重なるので、移行は全員同時にはならない */
+var fallD = isPoint ? (1 - lenN0) * 0.12 + (jit - 0.06) : 0;
+return {
+a: ang,
+bend: 0, /* 線の型: the head's current rotation toward down (fwStepStars, phase 3) */
+bendMax: spark ? fwBendMax(ang) : 0, /* 線の型: the full shortest rotation to straight down */
+len: len,
+ring: ringIdx,
+ringFrac: len / (S.relSpeed || 1),
+dots: 1,
+sz: S.size[0] + Math.random() * (S.size[1] - S.size[0]),
+jitter: jit, /* 0.06–0.12s per-star phase jitter */
+driftPx: 1 + Math.random() * 1, /* ための間の漂い: 1–2px (方向は driftAng、星ごとに違う) */
+driftAng: Math.random() * Math.PI * 2, /* 漂いの方向: 星ごとにランダム — 半径は103%に保たれたまま、粒だけが1–2px揺れて明滅する */
+fallDelay: fallD,
+gravF: 1 + (Math.random() * 2 - 1) * S.gravityVar,
+dragF: 1 + (Math.random() * 2 - 1) * (S.dragVar || 0),
+/* 点の玉の寿命は「自分の落下開始 + 落下2.6秒」で決める: 色・構造に
+   よらず落下の長さは全粒2.6秒にそろう (従来の色ごとの寿命差は廃止)。
+   線・柳は従来の lifetime 範囲のまま (どちらも選出されない) */
+lifeS: isPoint ? (S.expDur + (S.peakHold || 0) + fallD + 2.6) : (S.lifetime[0] + Math.random() * (S.lifetime[1] - S.lifetime[0])),
+ph: Math.random() * Math.PI * 2,
+histSec: isPoint ? 0 : T.histSec * (1 + (Math.random() * 2 - 1) * (T.histVar || 0)),
+hist: [], histAcc: 0,
+hasTail: isPoint ? false : Math.random() < T.density,
+spark: spark
+};
+}
+if(spark){
+/* 線の型: one perfectly regular outer ring — equal angles,
+   identical radius, lines from the centre point */
+for(var sj = 0; sj < n; sj++){
+stars.push(mkStar(baseA + (sj / n) * Math.PI * 2, S.relSpeed, 0));
+}
+} else {
+/* 点・柳: concentric rings, centre outward, half-step offset
+   between neighbouring rings, counts by largest remainder */
+var ringFracs = [0.16, 0.33, 0.50, 0.67, 0.84, 1.00];
+var ringW = [0.6, 0.8, 1.0, 1.2, 1.4, 0];
+var outerShare = (typeof S.shellFrac === "number") ? S.shellFrac : 0.5;
+var innerW = 0; for(var wi = 0; wi < 5; wi++) innerW += ringW[wi];
+ringW[5] = innerW * outerShare / Math.max(0.05, 1 - outerShare);
+var totW = 0; for(var wj = 0; wj < 6; wj++) totW += ringW[wj];
+var counts = [], rems = [], used = 0;
+for(var ci = 0; ci < 6; ci++){
+var raw = n * ringW[ci] / totW;
+counts[ci] = Math.max(ci === 5 ? 24 : 4, Math.floor(raw));
+rems[ci] = raw - Math.floor(raw);
+used += counts[ci];
+}
+var order = [0, 1, 2, 3, 4, 5].sort(function(a, b){ return rems[b] - rems[a]; });
+var oi = 0;
+while(used < n){ counts[order[oi % 6]]++; used++; oi++; }
+while(used > n){ /* trim from the smallest inner ring that can spare one */
+var shrunk = false;
+for(var ti = 0; ti < 5; ti++){ if(counts[ti] > 4){ counts[ti]--; used--; shrunk = true; break; } }
+if(!shrunk){ counts[5]--; used--; }
+}
+if(isPoint){
+/* 間引き (thinning): drop every other star in EVERY ring.
+   Each ring keeps exactly equal angular steps (now twice as
+   wide) and the outer ring keeps len exactly 1.00, so the
+   peak circle still forms exactly — but the disc reads at
+   roughly half the old density and the spoke-like radial
+   rows dissolve. The OUTERMOST ring is then halved a second
+   time: at ~46 stars (案A) its dots still chained into a
+   dotted circle that read as an outline, so the rim now
+   carries ~23 — sparse enough to stay a scatter of points,
+   never a contour. It remains the faintest ring (fwDotShade
+   / fwGrainSize are untouched). Willow is NOT thinned: its
+   droop is the shape, and its density was never the
+   complaint. */
+for(var th = 0; th < 6; th++) counts[th] = Math.max(3, Math.round(counts[th] / 2));
+counts[5] = Math.max(10, Math.round(counts[5] / 2)); /* 外周の点も間引く: the rim ring, halved again */
+}
+for(var r2 = 0; r2 < 6; r2++){
+var c2 = counts[r2], step2 = Math.PI * 2 / c2;
+var off2 = baseA + r2 * (step2 / 2); /* half-step shift per ring */
+for(var k2 = 0; k2 < c2; k2++){
+if(isPoint && r2 === 0){
+/* 中心充填 (point only): the old innermost ring (半径 0.16
+   ちょうど) read as a bright inner circle with a dark hole
+   inside it — 的状の見た目. Its stars are now spread over
+   半径 0.02–0.22 in equal strata (one stratum per star,
+   jittered ±0.025) at fully random angles, so the centre of
+   the disc is FILLED: the innermost strata always land
+   inside 0.16R, no ring can form, and no hole is left. The
+   star count is the ring's own thinned count, unchanged. */
+var cfFrac = 0.02 + 0.20 * ((k2 + 0.5) / c2) + (Math.random() * 2 - 1) * 0.025;
+cfFrac = Math.max(0.015, Math.min(0.235, cfFrac));
+stars.push(mkStar(baseA + Math.random() * Math.PI * 2, S.relSpeed * cfFrac, 0));
+} else if(isPoint && r2 < 5){
+/* 内側リングの揺らぎ (point only): rings 0.33–0.84 keep
+   their counts and their half-step base pattern, but each
+   star's angle is jittered ±0.38 of its step and its radius
+   by a triangular ±0.065, so no star sits exactly on its
+   ring's radius and the concentric circles can no longer
+   be read as rings at the peak. The shade/size gradients
+   key off len, so the centre-strong profile is preserved
+   (it now varies smoothly star by star instead of stepping
+   ring by ring). */
+var jAng = off2 + k2 * step2 + (Math.random() * 2 - 1) * step2 * 0.38;
+var jFrac = ringFracs[r2] + (Math.random() + Math.random() - 1) * 0.065;
+stars.push(mkStar(jAng, S.relSpeed * jFrac, r2));
+} else {
+/* 柳 (unthinned, exact rings as before) and the point
+   burst's OUTER ring: exact equal angles at len exactly
+   1.00 — the rim that draws the peak circle's outline,
+   radius scatter zero, is deliberately untouched. */
+stars.push(mkStar(off2 + k2 * step2, S.relSpeed * ringFracs[r2], r2));
+}
+}
+}
+}
+if(isPoint){
+var mxL = 0;
+for(var ml = 0; ml < stars.length; ml++) if(stars[ml].lifeS > mxL) mxL = stars[ml].lifeS;
+stars.ttlMax = mxL; /* = latest fall start + 2.6s of fall */
+} else {
+stars.ttlMax = S.lifetime[1]; /* the burst lives until its longest-lived star */
+}
+stars.ringCounts = spark ? [n] : counts; /* layout record for verification */
+return stars;
+}
+/* ---- 点のバリエーションの星を組む ----
+   完成した牡丹 (point) の土台は fwBuildStars のまま一切
+   変えず、バリエーションは「パラメータ違い＋内側の星の
+   追加」で作る:
+   - 大きさ: countScale で星の数を連動 (半径は打ち上げ側で
+     FW_SIZE_MUL を掛ける)。M は倍率1 = 従来の牡丹そのもの。
+   - 芯入り (core): 同じ builder で作った内玉の星を
+     半径 0.40 倍に縮め、0.18秒遅れで開かせ (bornDelay)、
+     色は補色系 (coreKind) を持たせる。二層構造。
+   - 二重丸 (double): 内殻の星を半径 0.66 倍に縮め、0.42秒
+     遅れて開かせる。色は外と同じ。
+   内殻の星も fwBuildStars (point) で作るため、中心充填と
+   内側の揺らぎがそのまま適用される: 縮小後も内殻は輪では
+   なく中心まで埋まった小さな円盤として開く。
+   内側の星は bornDelay の間は描かれず (描画側で skip)、
+   開花・保持も自分の遅れ分だけ後ろにずれる (fwStepStars)。
+   寿命は遅れ分だけ延ばし、玉全体の ttl は内側込みの最大に
+   合わせる。ringCounts は外側 (本体) の記録のまま残すので、
+   牡丹の指標 (総数・リング別星数) は従来と一致して測れる。 */
+function fwBuildPointVariation(variant, pv){
+var cs = FW_COUNT_MUL[pv.sizeTier] || 1;
+var stars = fwBuildStars(variant, "point", { countScale: cs });
+if(pv.structure === "core" || pv.structure === "double"){
+var isCore = pv.structure === "core";
+var inner = fwBuildStars(variant, "point", { countScale: cs * (isCore ? 0.55 : 0.70) });
+var scaleF = isCore ? 0.40 : 0.66;
+var delay = isCore ? 0.18 : 0.42;
+var compK = isCore ? (FW_COMP_KIND[pv.kind] || pv.kind) : null;
+for(var ii = 0; ii < inner.length; ii++){
+var ist = inner[ii];
+ist.len *= scaleF;
+ist.bornDelay = delay;
+/* 内殻も落下は2.6秒に統一: 縮小後の半径で fallDelay を組み直し
+   (小さい半径ほど遅く落ち始める)、寿命は bornDelay + 自分の
+   落下開始 + 2.6秒にする */
+var iLenN = Math.max(0, Math.min(1, ist.len));
+ist.fallDelay = (1 - iLenN) * 0.12 + ((ist.jitter || 0.09) - 0.06);
+var iS = FW_EFFECTS[variant] ? FW_EFFECTS[variant].stars.point : null;
+ist.lifeS = delay + ((iS ? iS.expDur + iS.peakHold : 0.95) + ist.fallDelay + 2.6);
+ist.innerShell = true;
+if(compK) ist.coreKind = compK;
+stars.push(ist);
+}
+var mxV = 0;
+for(var mv = 0; mv < stars.length; mv++) if(stars[mv].lifeS > mxV) mxV = stars[mv].lifeS;
+stars.ttlMax = mxV;
+}
+return stars;
+}
+/* alpha shade by radius fraction, shared by the sky dot
+   passes — CENTRE-STRONG, fading outward: the innermost ring
+   carries the densest light in the disc and the outermost
+   (rim) ring is the faintest of all, so the rim never reads
+   as a solid heavy circle stamped on the disc's edge. (The
+   gradient used to run the other way — rim brightest — which
+   is exactly what made the rim read as a dense outline.)
+   Spark heads pass frac 0 at the call sites: a single-ring
+   burst has no radial extent to shade, so its heads keep the
+   centre value, unchanged from before. */
+function fwDotShade(frac){ return 1 - 0.55 * Math.max(0, Math.min(1, frac)); }
+/* ---- the rising shell (打ち上げ) ----
+   Starts as a small light point just below the waterline. Both
+   systems rise on easeOut (fast launch, decelerating toward
+   the apex) — 1.1s, unified — then hold 0.10s at the apex
+   before the burst. The tail is a chain of DOTS along the last
+   tailResid (0.2s) of the trajectory at 1.3x the old brightness,
+   never a stroked line.
+   Flicker 8-12Hz, colour white -> orange growing brighter (A) /
+   white tinted ice-blue or pink with a stronger glow (B), wind
+   drift and sway per profile. The vertical reflection on the
+   water is drawn in the same call, so it can never lag or
+   linger behind the shell. */
+function fwRisePos(fb, pp){
+var P = fwProf(fb);
+/* 上昇のイージングは両案とも easeOut (初速が速く、頂点に
+   近づくほど減速する)。案B は以前 smoothstep (加速→減速)
+   だったが、点の玉の時間仕様に合わせて減速のみに統一した */
+var e = 1 - Math.pow(1 - pp, 2);
+var sway;
+if(fb.variant === "B"){ sway = Math.sin(pp * Math.PI * 2.2 + fb.seed) * P.wind * Math.sin(pp * Math.PI); }
+else { sway = Math.sin(pp * Math.PI) * P.wind * 0.7 * (fb.windDir || 1) + Math.sin(pp * 9 + fb.seed) * 0.6; }
+return { x: fb.sx + (fb.x - fb.sx) * e + sway, y: fb.sy + (fb.y - fb.sy) * e };
+}
+function fwRiseColor(fb, pp){
+if(fb.variant === "B"){
+return (fb.seed % 2 < 1) ? "205,228,255" : "255,208,232"; /* white leaning ice-blue / pink */
+}
+var g = Math.round(252 + (150 - 252) * pp), b = Math.round(240 + (60 - 240) * pp);
+return "255," + g + "," + b; /* white -> orange */
+}
+function drawShellRise(fb, waterY, scaleF){
+var P = fwProf(fb);
+var pp = Math.max(0, Math.min(1, fb.riseT / fb.riseDur));
+var head = fwRisePos(fb, pp);
+var flick = fb.variant === "B"
+? 0.82 + 0.18 * Math.sin(fb.riseT * 37 + fb.seed)
+: 0.72 + 0.28 * Math.sin(fb.riseT * Math.PI * 2 * 10 + fb.seed * 3); /* 8-12Hz class flicker */
+var colR = fwRiseColor(fb, pp);
+var bright = 0.55 + 0.45 * pp; /* brightens as it climbs (A); B keeps its glow instead */
+/* 上昇の尾: 残像は tailResid (0.15秒) 分だけ、細い線では
+   なく点の連なりで描く。過去 0.15 秒の軌跡上に等時間間隔で
+   点を置き、古い点ほど小さく薄くする */
+var tailP = P.tailResid / fb.riseDur, N = 9;
+for(var k = N; k >= 1; k--){
+var pa = pp - tailP * (k / N);
+if(pa < 0) continue;
+var posA = fwRisePos(fb, Math.max(0, pa));
+var ageF = k / N; /* 1 = 最も古い点 (0.2秒前) */
+var aT = (1 - ageF * 0.85) * 0.55 * 1.3 * flick * scaleF; /* 尾の明るさは従来の1.3倍: 背景の星に埋もれないように */
+if(aT <= 0.01) continue;
+ctx.beginPath(); ctx.arc(posA.x, posA.y, Math.max(0.6, 1.6 - 0.9 * ageF), 0, Math.PI * 2);
+ctx.fillStyle = "rgba(" + colR + "," + aT.toFixed(3) + ")";
+ctx.fill();
+}
+var glowR = fb.variant === "B" ? 10.5 : 6.5;
+ctx.beginPath(); ctx.arc(head.x, head.y, glowR, 0, Math.PI * 2);
+ctx.fillStyle = "rgba(" + colR + "," + (0.20 * flick * scaleF).toFixed(3) + ")"; ctx.fill();
+ctx.beginPath(); ctx.arc(head.x, head.y, 2.3, 0, Math.PI * 2);
+ctx.fillStyle = "rgba(255,252,240," + Math.min(0.95, (fb.variant === "B" ? 0.9 : bright) * flick * scaleF).toFixed(3) + ")"; ctx.fill();
+/* the rising shell's vertical reflection, in sync: a short bright
+   streak on the water under the shell, same flicker, no lag */
+if(typeof waterY === "number" && isFinite(waterY)){
+var rl = 24 + 44 * pp;
+var grad = ctx.createLinearGradient(0, waterY + 2, 0, waterY + 2 + rl);
+grad.addColorStop(0, "rgba(" + colR + "," + (0.20 * flick * scaleF).toFixed(3) + ")");
+grad.addColorStop(1, "rgba(" + colR + ",0)");
+ctx.fillStyle = grad;
+ctx.fillRect(head.x - 2.2, waterY + 2, 4.4, rl);
+}
+}
+function drawShellHold(fb, waterY, scaleF){
+/* the apex pause (頂点のため): speed eases out to 0, a small
+   flickering point holding its breath before the burst
+   (0.10s, unified) */
+var fl = 0.68 + 0.32 * Math.sin((fb.holdT || 0) * 43 + fb.seed);
+var colR = fwRiseColor(fb, 1);
+ctx.beginPath(); ctx.arc(fb.x, fb.y, fb.variant === "B" ? 9.5 : 6, 0, Math.PI * 2);
+ctx.fillStyle = "rgba(" + colR + "," + (0.18 * fl * scaleF).toFixed(3) + ")"; ctx.fill();
+ctx.beginPath(); ctx.arc(fb.x, fb.y, 2.1, 0, Math.PI * 2);
+ctx.fillStyle = "rgba(255,252,240," + Math.min(0.95, 0.9 * fl * scaleF).toFixed(3) + ")"; ctx.fill();
+if(typeof waterY === "number" && isFinite(waterY)){
+ctx.fillStyle = "rgba(" + colR + "," + (0.13 * fl * scaleF).toFixed(3) + ")";
+ctx.fillRect(fb.x - 2, waterY + 2, 4, 30);
+}
+}
+function launchBonfireFirework(horizonY){
+if(bfFwBursts.length >= 1) return;
+var fxB = FW_EFFECTS.B; /* 焚き火の夏花火 = 案B (幻想・ゆっくり) */
+var side = Math.random() < 0.5 ? 0 : 1;
+var tx = side === 0 ? W * (0.10 + Math.random() * 0.26) : W * (0.64 + Math.random() * 0.26);
+/* 玉の抽選は花火モードと共通 (fwPickShellVar): 線の型も
+   柳も選ばれず、点のバリエーション (色・大きさ・芯入り・
+   二重丸・点滅) だけが上がる */
+var sv = fwPickShellVar();
+var fwType = sv.fwType;
+var R = (54 + Math.random() * 34) * (FW_SIZE_MUL[sv.sizeTier] || 1);
+var ty = Math.max(H * (0.09 + Math.random() * 0.16), R * 0.55);
+var kind = sv.kind;
+var rays = fwBuildPointVariation("B", sv);
+if(!fwMakeRoom(bfFwBursts, rays.length)) return;
+bfFwBursts.push({
+phase: reduceMotion ? "burst" : "rise",
+riseT: 0, riseDur: fxB.shell.riseMin + Math.random() * (fxB.shell.riseMax - fxB.shell.riseMin), /* 1.1s, unified */
+holdT: 0, holdDur: fxB.shell.burstDelay, /* 0.10s apex pause, unified */
+variant: "B", windDir: Math.random() < 0.5 ? -1 : 1,
+sx: tx + (Math.random() - 0.5) * 36, sy: horizonY + 4, /* starts just below the skyline */
+x: tx, y: ty, kind: kind, grad: HBFW_GRADS[kind], col: HBFW_COLS[kind], R: R, life: 0, ttl: rays.ttlMax, /* = the Stars' Lifetime Max (拡散0.5+ため0.45+星ごとの落下開始ずれ+落下2.6, 内殻の遅れ込み) */
+seed: Math.random() * 997, rays: rays, shape: "dots", fwType: fwType,
+fwStruct: sv.structure, sizeTier: sv.sizeTier, mono: !!sv.mono, strongStrobe: sv.structure === "strobe"
+});
+}
+/* ---- the fireworks show (花火モードのショー) ----
+   花火モード ONLY, and deliberately flashier than the bonfire's
+   summer shells: the same burst machinery the bonfire fireworks
+   were tuned with — a shell rises, opens as a filled disc
+   (volume-fill distribution), and every star then flies its
+   own ballistic arc (fwStepStars), twinkling (bfFwTwinkle)
+   and trailing its path history (fwDrawTails) as it loosens and fades, with
+   the reflection following by transfer — all of those helpers
+   are shared unchanged. What changes here is scale and quantity:
+   - shells launch on a short random clock (roughly every
+     1.5–4s at the default frequency) and several bursts may be
+     open at once (the bonfire side allows exactly one);
+   - positions spread across almost the whole width and radii
+     run small to very large (scaled by 花火の大きさ);
+   - every so often a VOLLEY （一斉打ち上げ) sends 2–5 shells up
+     together, opening side by side across the sky — the wide
+     starmine moment from the real fireworks videos, small;
+   - colour is the same radial-gradient idea as the bonfire
+     shells (centre → rim), mostly the gold family (white
+     platinum → red-gold, BFFW_GRAD itself), with coloured
+     shells mixed in — red / blue / green / purple — each with
+     its own centre-to-rim gradient in the same shape, never a
+     flat single colour and never a white blob;
+   - every burst is reflected on the water below (drawn in
+     drawHanabiScene), swaying on the live ripple field.
+   No firework sound is added; the water ambience is untouched. */
+var hbBursts = [], hbTimer = 1.1, lastHanabiMs = 0;
+var HBFW_GRADS = {
+gold: BFFW_GRAD,
+red: [[0, 255, 246, 240], [0.38, 255, 196, 178], [0.72, 255, 96, 92], [1, 196, 30, 44]],
+blue: [[0, 246, 252, 255], [0.38, 178, 222, 255], [0.72, 92, 150, 255], [1, 52, 62, 208]],
+green: [[0, 246, 255, 244], [0.38, 186, 246, 196], [0.72, 92, 226, 138], [1, 22, 148, 96]],
+purple: [[0, 252, 246, 255], [0.38, 226, 188, 255], [0.72, 168, 104, 246], [1, 104, 44, 188]],
+silver: [[0, 255, 255, 255], [0.38, 233, 240, 248], [0.72, 193, 209, 226], [1, 138, 158, 186]]
+};
+var HBFW_COLS = { gold: [255, 190, 90], red: [255, 96, 92], blue: [92, 150, 255], green: [92, 226, 138], purple: [168, 104, 246], silver: [208, 220, 234] };
+var HBFW_KINDS = ["red", "blue", "green", "purple", "silver"];
+/* one gradient lookup over an arbitrary stop table — the same
+   interpolation bfFwGrainColor does over BFFW_GRAD, so a
+   coloured shell's grains grade centre → rim exactly the way
+   the gold ones do */
+function hbGradColor(grad, frac){
+var f = Math.max(0, Math.min(1, frac));
+for(var gi = 1; gi < grad.length; gi++){
+if(f <= grad[gi][0]){
+var ga = grad[gi - 1], gb = grad[gi];
+var gk = (f - ga[0]) / Math.max(0.001, gb[0] - ga[0]);
+return Math.round(ga[1] + (gb[1] - ga[1]) * gk) + "," + Math.round(ga[2] + (gb[2] - ga[2]) * gk) + "," + Math.round(ga[3] + (gb[3] - ga[3]) * gk);
+}
+}
+var gl2 = grad[grad.length - 1];
+return gl2[1] + "," + gl2[2] + "," + gl2[3];
+}
+function hbGrainColor(burst, frac){
+return burst.kind === "gold" ? bfFwGrainColor(frac) : hbGradColor(burst.grad, frac);
+}
+function hbGrainCoreColor(burst, frac){
+if(burst.kind === "gold") return bfFwGrainCoreColor(frac);
+var gp = hbGradColor(burst.grad, frac).split(",");
+return Math.round(+gp[0] + (255 - gp[0]) * 0.45) + "," + Math.round(+gp[1] + (252 - gp[1]) * 0.45) + "," + Math.round(+gp[2] + (244 - gp[2]) * 0.45);
+}
+function hbPickKind(){
+if(Math.random() < 0.64) return "gold";
+return HBFW_KINDS[Math.floor(Math.random() * HBFW_KINDS.length)];
+}
+function launchHanabiShell(horizonY, forcedX, delaySec, forcedKind, forcedType, forcedVar){
+if(hbBursts.length >= 9) return; /* absolute safety cap on the array (the simultaneous cap below is the operative one) */
+var fxA = FW_EFFECTS.A; /* 花火モード = 案A (リアル寄り) */
+var sizeF = 0.65 + ((state.hanabiSize || 5) - 1) / 9 * 0.95; /* 1: 0.65 … 5: ~1.07 … 10: 1.60 — 調整パネルの「花火の大きさ」は全体の倍率として従来どおり */
+/* 玉の抽選: forcedVar (一斉打ち上げの各枠) があればそれ、
+   無ければ単発の抽選 (fwPickShellVar)。線の型も柳も
+   どちらでも選ばれない (どちらも引退済み) */
+var sv = forcedVar || null;
+if(!sv){
+if(forcedType === "peony") sv = fwPickPointVar();
+else sv = fwPickShellVar();
+}
+var fwType = sv.fwType;
+var R = (58 + Math.random() * 52) * sizeF * (FW_SIZE_MUL[sv.sizeTier] || 1); /* 大きさの段階 (小/中/大) はスライダー倍率に重なる */
+R = Math.min(R, Math.max(56, horizonY * 0.94));
+var tx = (typeof forcedX === "number") ? forcedX : W * (0.07 + Math.random() * 0.86);
+if(W > R * 1.5) tx = Math.max(R * 0.75, Math.min(W - R * 0.75, tx)); /* keep a wide shell's rim mostly on screen, volley slots included */
+var tyMin = Math.max(R * 0.98, H * 0.05); /* a big shell's rim stays on screen */
+var tyMax = Math.max(tyMin + 12, horizonY - R * 0.30);
+var ty = tyMin + Math.random() * (tyMax - tyMin);
+var kind = forcedKind || sv.kind || "gold";
+var rays = fwBuildPointVariation("A", sv);
+var delay = delaySec || 0;
+/* 同時数: 同時に存在する玉は最大2発まで。すでに2発以上ある
+   状態で来た3発目以降は、発射を0.6秒ずつずらして待機させる
+   (wait フェーズ)。一斉打ち上げの各枠もこの同じ入口を通る
+   ので、重なりすぎはここで一括して防がれる */
+if(hbBursts.length >= 2) delay = Math.max(delay, 0.6 * (hbBursts.length - 1));
+if(!fwMakeRoom(hbBursts, rays.length)) return;
+hbBursts.push({
+phase: delay > 0 ? "wait" : (reduceMotion ? "burst" : "rise"),
+delay: delay,
+riseT: 0, riseDur: fxA.shell.riseMin + Math.random() * (fxA.shell.riseMax - fxA.shell.riseMin), /* 1.1s, unified */
+holdT: 0, holdDur: fxA.shell.burstDelay, /* 0.10s apex pause, unified */
+variant: "A", windDir: Math.random() < 0.5 ? -1 : 1,
+sx: tx + (Math.random() - 0.5) * 30, sy: horizonY + 6, /* starts just below the waterline */
+x: tx, y: ty, kind: kind, grad: HBFW_GRADS[kind], col: HBFW_COLS[kind],
+R: R, life: 0, ttl: rays.ttlMax, /* = the Stars' Lifetime Max (拡散0.5+ため0.45+星ごとの落下開始ずれ+落下2.6, 内殻の遅れ込み) */
+seed: Math.random() * 997, rays: rays, shape: "dots", fwType: fwType,
+fwStruct: sv.structure, sizeTier: sv.sizeTier, mono: !!sv.mono, strongStrobe: sv.structure === "strobe"
+});
+}
+function launchHanabiVolley(horizonY){
+var v = state.hanabiVolley || 5;
+var n = 2 + Math.round((v - 1) / 9 * 2) + (Math.random() < 0.3 ? 1 : 0); /* 2–5, more with the slider — fewer, denser shells than before: one burst now carries 230+ point stars, so a volley is sized to the grain budget instead of crowding the cap and forcing mid-bloom retirements */
+if(reduceMotion) n = Math.min(n, 3);
+n = Math.min(5, n);
+if(fwQualityTier === 1) n = Math.min(n, 3); else if(fwQualityTier === 2) n = Math.min(n, 2); /* adaptive quality: smaller volleys while frames run heavy */
+for(var i = 0; i < n; i++){
+var fx2 = W * ((i + 0.5) / n) + (Math.random() - 0.5) * W * 0.05;
+/* every slot draws its OWN variation (colour / size /
+   structure), so a volley mixes kinds side by side instead
+   of repeating one shell. No slot can draw the retired
+   line type or the retired willow. */
+var vVar = i === 0 ? fwPickShellVar() : fwPickPointVar();
+launchHanabiShell(horizonY, fx2, (i < 2 ? i * 0.15 : 0.6 * (i - 1)) + Math.random() * 0.06, null, null, vVar); /* staggered launches: the first two go up together, the 3rd is held back 0.6s and each further shell another 0.6s (同時数ルール), so a volley never stacks more than 2 shells at once; height and size already vary per shell */
+}
+}
+function hbNextDelay(){
+var f = state.hanabiFreq || 5;
+var center = 2.9 - (f - 5) * 0.17; /* freq 1: ~3.6s … 5: ~2.9s … 10: ~2.0s between decisions */
+if(reduceMotion) center *= 1.7;
+return Math.max(0.7, center * (0.55 + Math.random() * 0.9)); /* ≈1.5–4s at the default */
+}
+function hbVolleyChance(){
+var v = state.hanabiVolley || 5;
+return 0.05 + v * 0.016; /* volley 1: ~7% … 5: ~13% … 10: ~21% of launches */
+}
 var smokeUntilMs = 0, lastBonfireMs = 0;
 var NIGHT_PAL_COLORS = palColors(PALETTES.night);
 /* ---- bonfire × time of day (焚き火と時間帯) ----
@@ -3486,8 +5281,18 @@ flameAmt += (0 - flameAmt) * 0.09;
 if(flameAmt < 0.01) flameAmt = 0;
 }
 if(fireAmt > 0.01 && NIGHT_PAL_COLORS) pal = mixPal(pal, NIGHT_PAL_COLORS, fireAmt * activeFireProfile().palMix);
-/* the moon rises / sets with the theme instead of snapping */
-var moonTarget = state.theme === "night"? 1: 0;
+/* fireworks viewing: the water is pulled fully to night while
+   the show is up, whatever the hour — the sky is night for the
+   show (drawHanabiScene paints it), so the water under it is
+   the night pond too. An overlay on the rendering only: the
+   saved theme is never touched, and leaving the mode hands the
+   hour straight back to the selector. */
+hanabiAmt += ((hanabiActive? 1: 0) - hanabiAmt) * (reduceMotion? 1: 0.028);
+if(!hanabiActive && hanabiAmt < 0.01) hanabiAmt = 0;
+if(hanabiAmt > 0.01 && NIGHT_PAL_COLORS) pal = mixPal(pal, NIGHT_PAL_COLORS, hanabiAmt * 0.92);
+/* the moon rises / sets with the theme instead of snapping —
+   and it is up for the fireworks show at any hour */
+var moonTarget = (state.theme === "night" || hanabiActive)? 1: 0;
 moonAmt += (moonTarget - moonAmt) * (reduceMotion? 1: 0.045);
 if(moonTarget === 0 && moonAmt < 0.01) moonAmt = 0;
 var moonGeoNow = moonGeom();
@@ -3771,6 +5576,8 @@ if(frameCount % 120 === 0 && typeof resolveOverlaps === "function") resolveOverl
    clock all ride this same frame loop (the crackle scheduler
    runs on its own random timers, as in the standalone) */
 drawBonfireScene(now, t);
+drawHanabiScene(now, t);
+fwPerfTick(now);
 updateMemos(t, now);
 if(typeof updateWriteSway === "function") updateWriteSway(t);
 requestAnimationFrame(drawWater);
@@ -5080,6 +6887,42 @@ function drawGroundLight(){
   ctx.beginPath(); ctx.arc(cx, lightY, groundLightR, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
 }
+/* ---- bonfire summer fireworks: clock & life (焚き火の夏の花火) ----
+   Updated once per frame here; drawn in the sky block below
+   and again, reflected, in the reflection block further down.
+   When any gate closes (season leaves summer, the hour leaves
+   evening/night, the viewing ends, the diary background takes
+   over) the bursts are cleared at once and the clock re-arms,
+   so the first shell of the next eligible stretch still
+   arrives a few seconds in, never instantly. */
+if(bfFwShouldShow() && fireAmt > 0.6){
+bfFwTimer -= dtF;
+for(var bfu = bfFwBursts.length - 1; bfu >= 0; bfu--){
+var bfb = bfFwBursts[bfu];
+if(bfb.phase === "rise"){
+bfb.riseT += dtF;
+if(bfb.riseT >= bfb.riseDur){ bfb.phase = "hold"; bfb.holdT = 0; }
+} else if(bfb.phase === "hold"){
+bfb.holdT += dtF;
+if(bfb.holdT >= (bfb.holdDur || 0.2)){ bfb.phase = "burst"; bfb.life = 0; }
+} else {
+bfb.life += dtF;
+fwStepStars(bfb, dtF); /* per-star ballistics, in step with life */
+if(bfb.life >= bfb.ttl) bfFwBursts.splice(bfu, 1);
+}
+}
+if(bfFwTimer <= 0){
+if(bfFwBursts.length === 0){
+launchBonfireFirework(horizonY);
+bfFwTimer = (reduceMotion ? 10 : 6.5) + Math.random() * 6.5;
+} else {
+bfFwTimer = 2; /* one at a time: check again shortly after it fades */
+}
+}
+} else if(bfFwBursts.length || bfFwTimer !== 2.8){
+bfFwBursts = [];
+bfFwTimer = 2.8;
+}
 /* ---- sky ---- */
 if(groundTop > 1 && fireAmt > 0.01){
 ctx.save();
@@ -5114,6 +6957,110 @@ var halo2 = ctx.createRadialGradient(mgx2, mgy2, 0, mgx2, mgy2, 150);
 halo2.addColorStop(0, "rgba(216,238,251," + (0.30 * fProf.moonAlpha).toFixed(3) + ")"); halo2.addColorStop(0.5, "rgba(190,224,246," + (0.12 * fProf.moonAlpha).toFixed(3) + ")"); halo2.addColorStop(1, "rgba(190,224,246,0)");
 ctx.fillStyle = halo2; ctx.fillRect(mgx2 - 150, mgy2 - 150, 300, 300);
 }
+/* bonfire summer fireworks in the sky: a shell rises from
+   the shoreline (a bright head with a short fading trail),
+   then opens as the CURRENT FWsim burst (案B) — the same
+   Stars/Tails machinery as the fireworks show, drawn by
+   the loop below: the grains fly out on the shared
+   synchronised expansion, the completed circle holds for
+   the peak hold, then every grain loosens on its own
+   ballistic arc, twinkling on its own period and phase,
+   and dimming as it falls until it is spent (or reaches
+   the horizon) and is gone. (This pass once had its own
+   older dotted-ray language; that generation now survives
+   ONLY as the seasonal water fireworks of normal mode,
+   which never run while a viewing mode is up.) Evening
+   draws a touch softer than night, against the dusk sky. */
+var fwMainB = fwCaptureBegin();
+if(bfFwBursts.length){
+ctx.save();
+ctx.globalCompositeOperation = "lighter";
+var bfwScale = state.theme === "evening" ? 0.86 : 1;
+for(var bfi = 0; bfi < bfFwBursts.length; bfi++){
+var bfw = bfFwBursts[bfi];
+var bfwCol = bfw.col[0] + "," + bfw.col[1] + "," + bfw.col[2];
+if(bfw.phase === "rise"){
+drawShellRise(bfw, (typeof sandBottomY !== "undefined" ? sandBottomY : horizonY), bfwScale);
+continue;
+}
+if(bfw.phase === "hold"){
+drawShellHold(bfw, (typeof sandBottomY !== "undefined" ? sandBottomY : horizonY), bfwScale);
+continue;
+}
+var bfwEnv = bfFwEnv(bfw) * bfwScale;
+if(bfwEnv <= 0.01) continue;
+var bfwR = bfFwRadius(bfw);
+var bfwExpand = reduceMotion ? 1 : Math.min(1, bfw.life / BFFW_EXPAND);
+/* fall phase: once fully open, the grains leave the burst —
+   the centre's heart of light empties out first while the
+   grains themselves sink and twinkle below */
+var bfwFallP = bfFwFallP(bfw);
+/* soft heart of light at the centre, strongest while bursting —
+   but NEVER for the 線 (spark) type: there the large centre glow
+   was the white haze (もや) sitting in the middle while the
+   lines opened. Spark bursts keep only the tiny core dot below
+   (fwCoreFade: the burst instant's flash, gone by 0.2s), so
+   their lines read as growing straight out of the centre point */
+var bcgR = Math.max(10, bfwR * 0.55);
+var bcgA = 0.30 * bfwEnv * (1 - bfwExpand * 0.45) * (1 - bfwFallP * 0.85) * fwCoreFade(bfw); /* 中心のグローも白い塊の一部: 開花開始から0.4秒で消える */
+if(fwModeOf(bfw) !== "spark" && bcgA > 0.01){
+var bcgSpr = fwGlowSprite(bfwCol, bfwCol);
+var bcgGA = ctx.globalAlpha;
+ctx.globalAlpha = bcgGA * Math.min(1, bcgA);
+ctx.drawImage(bcgSpr, bfw.x - bcgR, bfw.y - bcgR, bcgR * 2, bcgR * 2);
+ctx.globalAlpha = bcgGA;
+}
+ctx.beginPath(); ctx.arc(bfw.x, bfw.y, 2.4, 0, Math.PI * 2);
+ctx.fillStyle = "rgba(255,252,240," + (0.85 * bfwEnv * fwCoreFade(bfw)).toFixed(3) + ")";
+ctx.fill();
+/* the tails, UNDER the heads: every star's actual path history
+   as a fading, thinning polyline (fwDrawTails) — radial streaks
+   while the burst opens, willow-like downward curves as it falls.
+   点の型では呼ばない: points fly as dots only, with no lines */
+if(fwModeOf(bfw) !== "point") fwDrawTails(bfw, horizonY, bfwEnv, bfw.kind || "gold");
+for(var bri = 0; bri < bfw.rays.length; bri++){
+var bray = bfw.rays[bri];
+if(bray.unborn || (bray.bornDelay && bfw.life < bray.bornDelay)) continue; /* 芯入り・二重丸の内側の星は生まれるまで描かない */
+for(var bdi = 0; bdi < bray.dots; bdi++){
+var bFrac = Math.min(1, Math.max(0.08, bray.len)); /* colour by this grain's own radius ratio */
+/* the grain's place is its own integrated ballistic offset
+   (fwStepStars): it flew out from the centre on its own
+   velocity, drag is bending that flight and gravity is
+   bending it further, star by star — the burst centre never
+   moves, so the disc loosens and empties instead of sinking
+   as a rigid ring; a grain that would reach the horizon
+   line is gone before it lands */
+var bdx = bfw.x + (bray.px || 0), bdy = bfw.y + (bray.py || 0);
+if(bdy > horizonY - 3) continue;
+/* and a grain close to the horizon is already spent: it
+   fades out over its last stretch instead of popping off */
+var bHor = Math.max(0, Math.min(1, (horizonY - 3 - bdy) / 26));
+var bHead = bdi === bray.dots - 1;
+var bDotR = fwGrainSize(bfw, bri, bdi, false);
+var bDotA = bfwEnv * (bHead ? 0.95 : 0.18 + bFrac * 0.58) * fwDotShade(bray.spark ? 0 : bFrac) * bfFwTwinkle(bfw, bri, bdi) * bHor;
+if(bDotA <= 0.02) continue;
+/* D: this grain's colour comes from its radius ratio —
+   white platinum at the centre out to red-gold at the rim */
+var bKindK = bray.coreKind || bfw.kind || "gold"; /* 芯入りの内玉は補色系 (coreKind)、他は玉の色 */
+var bColF = bfw.mono ? 0.52 + 0.48 * bFrac : bFrac; /* 単色系玉: 色の幅を外周側に絞り、白い中心を持たない */
+var bGrainCol = fwGrainColQ(bKindK, bColF, false);
+/* the grain itself is ONE pre-rendered glow sprite (bright
+   core + body + halo baked in), pasted with drawImage — no
+   per-grain gradient, no arc fills; its brightness rides on
+   globalAlpha (bDotA already carries env / shade / twinkle /
+   horizon, exactly as the old fills' alphas did) */
+var bSpr = fwGlowSprite(bGrainCol, fwGrainColQ(bKindK, bColF, true));
+var bSprS = bDotR * (bray.spark ? 2.4 : 4.3); /* spark stars: a smaller head glow on the streak */
+var bGA = ctx.globalAlpha;
+ctx.globalAlpha = bGA * Math.min(1, bDotA);
+ctx.drawImage(bSpr, bdx - bSprS / 2, bdy - bSprS / 2, bSprS, bSprS);
+ctx.globalAlpha = bGA;
+}
+}
+}
+ctx.restore();
+}
+fwCaptureEnd(fwMainB, 1);
 /* the sky stays a sky: stars, moon haze and the gradient only
    — every tree that used to stand on the ground line is gone */
 ctx.restore();
@@ -5737,6 +7684,23 @@ ctx.fill();
 ctx.restore();
 }
 }
+/* ---- the bonfire summer fireworks, reflected on the water ----
+   By TRANSFER now, not per grain: the sky bursts were drawn
+   into the capture canvas (fwCaptureBegin, in the sky block
+   above), and this is the ONE flipped, vertically squashed
+   (0.58), depth-faded copy of that capture laid on the water —
+   see fwBlitReflection. The reflected shape is the sky's own
+   shape exactly; the brightness keeps the established
+   FW_REFL_BRIGHT × the profile's reflScale (× the evening
+   softness, × the scene's fireAmt fade); it is born and dies
+   with the sky burst because it IS the sky burst; and the
+   only sway left is the transfer's thin per-band shift from
+   the live ripple field. The old per-grain mirrored pass —
+   and its whole-pass ctx.filter blur — is gone. */
+if(bfFwBursts.length && fireAmt > 0.05){
+fwBlitReflection(sandBottomY, horizonY, FW_REFL_BRIGHT * reflScale * (state.theme === "evening" ? 0.86 : 1) * fireAmt);
+}
+
 /* ---- the fire itself: the standalone engine, rigidly placed ---- */
 if(fireAmt > 0.01 || fireAnyAlive(fireSmokesP)){
 if(flameAmt > 0.02) fireEmit(dtF * flameAmt, t);
@@ -5749,6 +7713,181 @@ drawFireEngine(t, fl, I);
 ctx.restore();
 ctx.globalAlpha = 1;
 ctx.globalCompositeOperation = "source-over";
+}
+}
+
+/* ---------------- fireworks scene (花火の鑑賞) ----------------
+The bonfire scene with the fire and the sand removed: a night
+sky over the pond's own water, split at a waterline ~55% down
+the screen, and the show above it. The sky is ALWAYS the night
+profile's sky (the show is a night show at any hour — drawWater
+has already pulled the water palette and the moon to night);
+the water below the line is the live ripple field itself, so
+taps and stirs still move the surface, the moon's road still
+runs on it, and every reflection below sways on the real waves.
+Bursts update and draw with the bonfire fireworks' tuned
+helpers (bfFwEnv / bfFwRadius / fwStepStars / bfFwTwinkle /
+fwDrawTails), so a shell here opens as a filled disc and
+then loosens star by star — each grain on its own ballistic
+arc, trailing the long streak of its own path history,
+fading by its own lifetime
+rather than sinking as a ring — and its reflection is the
+transferred capture of that same sky, exactly as a mirror
+should be. */
+function drawHanabiScene(now, t){
+var dtH = lastHanabiMs? Math.min(0.05, Math.max(0.001, (now - lastHanabiMs) / 1000)): 0.016;
+lastHanabiMs = now;
+if(hanabiAmt <= 0.01 && !hbBursts.length) return;
+var horizonY = H * (1 - 0.45 * hanabiAmt); /* the waterline: ~55% down at full scene */
+/* ---- the show's clock & burst lives ---- */
+if(hanabiActive && hanabiAmt > 0.6){
+for(var hu = hbBursts.length - 1; hu >= 0; hu--){
+var hb = hbBursts[hu];
+if(hb.phase === "wait"){
+hb.delay -= dtH;
+if(hb.delay <= 0) hb.phase = reduceMotion ? "burst" : "rise";
+} else if(hb.phase === "rise"){
+hb.riseT += dtH;
+if(hb.riseT >= hb.riseDur){ hb.phase = "hold"; hb.holdT = 0; }
+} else if(hb.phase === "hold"){
+hb.holdT += dtH;
+if(hb.holdT >= (hb.holdDur || 0.2)){ hb.phase = "burst"; hb.life = 0; }
+} else {
+hb.life += dtH;
+fwStepStars(hb, dtH); /* per-star ballistics, in step with life */
+if(hb.life >= hb.ttl) hbBursts.splice(hu, 1);
+}
+}
+hbTimer -= dtH;
+if(hbTimer <= 0){
+if(hbBursts.length >= 2){
+hbTimer = 0.6; /* 同時数は最大2発: 3発目は0.6秒ずらして様子を見る */
+} else if(Math.random() < hbVolleyChance()){
+launchHanabiVolley(horizonY);
+hbTimer = hbNextDelay() * 1.35; /* a breath after a volley */
+} else {
+launchHanabiShell(horizonY);
+if(Math.random() < 0.28) launchHanabiShell(horizonY); /* now and then, a pair — a would-be 3rd shell is held back 0.6s inside launchHanabiShell */
+hbTimer = hbNextDelay();
+}
+}
+} else if(hbBursts.length || hbTimer !== 1.1){
+hbBursts = [];
+hbTimer = 1.1;
+}
+/* ---- the night sky ---- */
+if(hanabiAmt > 0.01){
+ctx.save();
+ctx.globalAlpha = hanabiAmt;
+var skyH = ctx.createLinearGradient(0, 0, 0, Math.max(horizonY, 1));
+skyH.addColorStop(0, "#060f1e"); skyH.addColorStop(0.62, "#12283d"); skyH.addColorStop(1, "#1d3648");
+ctx.fillStyle = skyH; ctx.fillRect(0, 0, W, horizonY + 1);
+for(var hsi = 0; hsi < starField.length; hsi++){
+var hst = starField[hsi];
+var hsy = (hst.y / 0.60) * horizonY * 0.94;
+var htw = reduceMotion? 0.75: 0.55 + 0.45 * Math.sin(t * hst.sp * 1.6 + hst.ph);
+var hsa = 0.5 * htw * (1 - (hst.y / 0.60) * 0.45);
+if(hsa <= 0.02) continue;
+ctx.beginPath(); ctx.arc(hst.x * W, hsy, hst.r, 0, Math.PI * 2);
+ctx.fillStyle = "rgba(219,238,252," + hsa.toFixed(3) + ")"; ctx.fill();
+}
+/* the moon as a haze at the right edge, as on the night pond */
+var hmx = W + 26, hmy = Math.max(30, H * 0.11);
+var hhalo = ctx.createRadialGradient(hmx, hmy, 0, hmx, hmy, 150);
+hhalo.addColorStop(0, "rgba(216,238,251,0.30)"); hhalo.addColorStop(0.5, "rgba(190,224,246,0.12)"); hhalo.addColorStop(1, "rgba(190,224,246,0)");
+ctx.fillStyle = hhalo; ctx.fillRect(hmx - 150, hmy - 150, 300, 300);
+/* a faint light lying on the waterline itself, so sky and
+   water meet in a glow instead of a seam */
+var hwg = ctx.createLinearGradient(0, horizonY - 14, 0, horizonY + 16);
+hwg.addColorStop(0, "rgba(170,205,230,0)");
+hwg.addColorStop(0.5, "rgba(170,205,230,0.10)");
+hwg.addColorStop(1, "rgba(170,205,230,0)");
+ctx.fillStyle = hwg; ctx.fillRect(0, horizonY - 14, W, 30);
+ctx.restore();
+}
+/* ---- the shells, in the sky ---- */
+var fwMainH = fwCaptureBegin();
+if(hbBursts.length && hanabiAmt > 0.05){
+ctx.save();
+ctx.globalAlpha = hanabiAmt;
+ctx.globalCompositeOperation = "lighter";
+for(var hi2 = 0; hi2 < hbBursts.length; hi2++){
+var hfw = hbBursts[hi2];
+if(hfw.phase === "wait") continue;
+var hfwCol = hfw.col[0] + "," + hfw.col[1] + "," + hfw.col[2];
+if(hfw.phase === "rise"){
+drawShellRise(hfw, horizonY, 1);
+continue;
+}
+if(hfw.phase === "hold"){
+drawShellHold(hfw, horizonY, 1);
+continue;
+}
+var hfwEnv = bfFwEnv(hfw);
+if(hfwEnv <= 0.01) continue;
+var hfwR = bfFwRadius(hfw);
+var hfwExpand = reduceMotion ? 1 : Math.min(1, hfw.life / BFFW_EXPAND);
+var hfwFallP = bfFwFallP(hfw);
+var hcgR = Math.max(10, hfwR * 0.55);
+var hcgA = 0.30 * hfwEnv * (1 - hfwExpand * 0.45) * (1 - hfwFallP * 0.85) * fwCoreFade(hfw); /* 中心のグローも白い塊の一部: 開花開始から0.4秒で消える */
+if(fwModeOf(hfw) !== "spark" && hcgA > 0.01){ /* 線の型: no centre haze — see the bonfire pass */
+var hcgSpr = fwGlowSprite(hfwCol, hfwCol);
+var hcgGA = ctx.globalAlpha;
+ctx.globalAlpha = hcgGA * Math.min(1, hcgA);
+ctx.drawImage(hcgSpr, hfw.x - hcgR, hfw.y - hcgR, hcgR * 2, hcgR * 2);
+ctx.globalAlpha = hcgGA;
+}
+ctx.beginPath(); ctx.arc(hfw.x, hfw.y, 2.4, 0, Math.PI * 2);
+ctx.fillStyle = "rgba(255,252,240," + (0.85 * hfwEnv * fwCoreFade(hfw)).toFixed(3) + ")";
+ctx.fill();
+/* the tails, UNDER the heads, as on the bonfire sky: path-history
+   polylines (fwDrawTails), coloured by this shell's own kind.
+   点の型では呼ばない: points fly as dots only, with no lines */
+if(fwModeOf(hfw) !== "point") fwDrawTails(hfw, horizonY, hfwEnv, hfw.kind);
+for(var hri = 0; hri < hfw.rays.length; hri++){
+var hray = hfw.rays[hri];
+if(hray.unborn || (hray.bornDelay && hfw.life < hray.bornDelay)) continue; /* 芯入り・二重丸の内側の星は生まれるまで描かない */
+for(var hdi = 0; hdi < hray.dots; hdi++){
+var hFrac = Math.min(1, Math.max(0.08, hray.len));
+/* the grain's place is its own integrated ballistic offset
+   (fwStepStars), exactly as on the bonfire sky — the burst
+   centre never moves, so the disc loosens star by star
+   instead of sinking as a rigid ring */
+var hdx = hfw.x + (hray.px || 0), hdy = hfw.y + (hray.py || 0);
+if(hdy > horizonY - 3) continue;
+var hHor = Math.max(0, Math.min(1, (horizonY - 3 - hdy) / 26));
+var hHead = hdi === hray.dots - 1;
+var hDotR = fwGrainSize(hfw, hri, hdi, false);
+var hDotA = hfwEnv * (hHead ? 0.95 : 0.18 + hFrac * 0.58) * fwDotShade(hray.spark ? 0 : hFrac) * bfFwTwinkle(hfw, hri, hdi) * hHor;
+if(hDotA <= 0.02) continue;
+var hKindK = hray.coreKind || hfw.kind; /* 芯入りの内玉は補色系 (coreKind)、他は玉の色 */
+var hColF = hfw.mono ? 0.52 + 0.48 * hFrac : hFrac; /* 単色系玉: 色の幅を外周側に絞り、白い中心を持たない */
+var hGrainCol = fwGrainColQ(hKindK, hColF, false);
+/* one pre-rendered glow sprite per grain, as on the bonfire
+   water (see the bonfire pass): drawImage + globalAlpha, no
+   per-grain gradient or arc fills */
+var hSpr = fwGlowSprite(hGrainCol, fwGrainColQ(hKindK, hColF, true));
+var hSprS = hDotR * (hray.spark ? 2.4 : 4.3); /* spark stars: a smaller head glow on the streak */
+var hGA = ctx.globalAlpha;
+ctx.globalAlpha = hGA * Math.min(1, hDotA);
+ctx.drawImage(hSpr, hdx - hSprS / 2, hdy - hSprS / 2, hSprS, hSprS);
+ctx.globalAlpha = hGA;
+}
+}
+}
+ctx.restore();
+}
+fwCaptureEnd(fwMainH, 1);
+/* ---- every burst, reflected on the water ----
+   By TRANSFER, exactly as on the bonfire water: ONE flipped,
+   squashed (0.58), depth-faded copy of the captured sky (see
+   fwBlitReflection), at the established FW_REFL_BRIGHT under
+   the scene's own fade (hanabiAmt) — the reflection is the
+   sky bursts themselves, so it is born and gone with them and
+   can never drift out of shape or out of sync. The old
+   per-grain mirrored pass and its ctx.filter blur are gone. */
+if(hbBursts.length && hanabiAmt > 0.05){
+fwBlitReflection(horizonY, horizonY, FW_REFL_BRIGHT * hanabiAmt);
 }
 }
 
@@ -6102,7 +8241,7 @@ return { m: m, w: rec.w, h: rec.h };
 }).filter(Boolean);
 items.forEach(function(it){
 if(it.m.pinned) return;
-var mf = Math.max(0.12, Math.min(bonfireActive? 0.86: 0.62, 1 - it.h / Math.max(H,1) - bottomReserve()));
+var mf = Math.max(0.12, Math.min((bonfireActive || hanabiActive)? 0.86: 0.62, 1 - it.h / Math.max(H,1) - bottomReserve()));
 if(it.m.fy > mf){ it.m.fy = mf; positionMemo(it.m); }
 });
 for(var pass = 0; pass < 10; pass++){
@@ -6116,7 +8255,7 @@ var oy = Math.min(ay + A.h, by + B.h) - Math.max(ay, by);
 if(ox > 0 && oy > 0){
 var shift = (oy + 8) / Math.max(H, 1);
 var lower = by >= ay ? B : A, upper = by >= ay ? A : B;
-var maxFyFor = function(it){ return Math.max(0.12, Math.min(bonfireActive? 0.86: 0.62, 1 - it.h / Math.max(H,1) - bottomReserve())); };
+var maxFyFor = function(it){ return Math.max(0.12, Math.min((bonfireActive || hanabiActive)? 0.86: 0.62, 1 - it.h / Math.max(H,1) - bottomReserve())); };
 if(!lower.m.pinned && lower.m.fy + shift <= maxFyFor(lower) + 0.001){
 lower.m.fy = Math.min(maxFyFor(lower), lower.m.fy + shift);
 } else if(!upper.m.pinned && upper.m.fy - shift >= minFyR){
@@ -6177,7 +8316,7 @@ rec.outer.style.transform = "translate3d(" + (rec.dx - 6).toFixed(1) + "px," + r
 });
 return;
 }
-var minFyNow = bonfireActive? Math.max(topMinFy(), 0.575): topMinFy();
+var minFyNow = (bonfireActive || hanabiActive)? Math.max(topMinFy(), 0.575): topMinFy();
 /* tag vortex: centroids of each shared-tag group (2+ cards), so the
    drift loop can pull same-tag words gently toward each other and
    slightly around the group centre — a slow whirl, not a clump */
@@ -6255,7 +8394,7 @@ rec.vx *= decay; rec.vy *= decay;
 var sp = Math.sqrt(rec.vx*rec.vx + rec.vy*rec.vy), maxSp = 0.12;
 if(sp > maxSp){ rec.vx *= maxSp/sp; rec.vy *= maxSp/sp;}
 var maxFx = Math.max(0.05, 1 - w / Math.max(W,1) - 0.015);
-var maxFy = bonfireActive? Math.min(0.86, Math.max(0.6, 1 - h / Math.max(H,1) - 0.02))
+var maxFy = (bonfireActive || hanabiActive)? Math.min(0.86, Math.max(0.6, 1 - h / Math.max(H,1) - 0.02))
 : Math.min(0.62, Math.max(0.2, 1 - h / Math.max(H,1) - bottomReserve()));
 /* at the edges only the hidden impulse flips; the smoothed velocity
    follows it around, so the card makes a soft U-turn, not a bounce */
@@ -6406,6 +8545,14 @@ if(m && bonfireActive){
    the words stay readable over the light */
 m.fx = W < 640? 0.50: 0.585;
 m.fy = 0.665;
+positionMemo(m);
+}
+if(m && hanabiActive){
+/* under the fireworks, the one card on show floats low on the
+   water and off to the side, out of the show's centre, so the
+   shells and their reflections keep the middle of the screen */
+m.fx = W < 640? 0.04: 0.06;
+m.fy = 0.76;
 positionMemo(m);
 }
 var rec = memoEls[id];
@@ -7830,6 +9977,39 @@ var sgRange = document.getElementById("surgeRange");
 var sgVal = document.getElementById("surgeVal");
 if(sgRange) sgRange.value = String(state.surgeSec);
 if(sgVal) sgVal.textContent = state.surgeSec + "秒ごと";
+var hbFRange = document.getElementById("hanabiFreqRange");
+var hbFVal = document.getElementById("hanabiFreqVal");
+if(hbFRange) hbFRange.value = String(state.hanabiFreq);
+if(hbFVal) hbFVal.textContent = hanabiFreqLabel(state.hanabiFreq) + "（" + state.hanabiFreq + "/10）";
+var hbSRange = document.getElementById("hanabiSizeRange");
+var hbSVal = document.getElementById("hanabiSizeVal");
+if(hbSRange) hbSRange.value = String(state.hanabiSize);
+if(hbSVal) hbSVal.textContent = hanabiSizeLabel(state.hanabiSize) + "（" + state.hanabiSize + "/10）";
+var hbVRange = document.getElementById("hanabiVolleyRange");
+var hbVVal = document.getElementById("hanabiVolleyVal");
+if(hbVRange) hbVRange.value = String(state.hanabiVolley);
+if(hbVVal) hbVVal.textContent = hanabiVolleyLabel(state.hanabiVolley) + "（" + state.hanabiVolley + "/10）";
+}
+function hanabiFreqLabel(f){
+if(f <= 2) return "少ない";
+if(f <= 4) return "控えめ";
+if(f <= 6) return "ふつう";
+if(f <= 8) return "多め";
+return "ひっきりなし";
+}
+function hanabiSizeLabel(s){
+if(s <= 2) return "小さめ";
+if(s <= 4) return "やや小さい";
+if(s <= 6) return "ふつう";
+if(s <= 8) return "大きい";
+return "特大";
+}
+function hanabiVolleyLabel(v){
+if(v <= 2) return "少なめ";
+if(v <= 4) return "控えめ";
+if(v <= 6) return "ふつう";
+if(v <= 8) return "多め";
+return "最大";
 }
 function firePowerLabel(p){
 if(p <= 2) return "弱い";
@@ -7907,6 +10087,30 @@ state.surgeSec = Math.min(30, Math.max(8, parseInt(surgeRange.value, 10) || 15))
 save(); syncRainControls();
 /* the next surge is re-timed from now with the new interval */
 if(bonfireActive){ fireEng.surgeT = -1; fireEng.surge = 0; fireEng.nextSurge = fireEng.time + state.surgeSec; }
+});
+}
+var hanabiFreqRange = document.getElementById("hanabiFreqRange");
+if(hanabiFreqRange){
+hanabiFreqRange.addEventListener("input", function(){
+state.hanabiFreq = Math.min(10, Math.max(1, parseInt(hanabiFreqRange.value, 10) || 5));
+save(); syncRainControls();
+/* the show's clock reads state.hanabiFreq at every launch, so
+   the new pace applies from the next shell on */
+});
+}
+var hanabiSizeRange = document.getElementById("hanabiSizeRange");
+if(hanabiSizeRange){
+hanabiSizeRange.addEventListener("input", function(){
+state.hanabiSize = Math.min(10, Math.max(1, parseInt(hanabiSizeRange.value, 10) || 5));
+save(); syncRainControls();
+/* shells already open keep their size; the next ones follow */
+});
+}
+var hanabiVolleyRange = document.getElementById("hanabiVolleyRange");
+if(hanabiVolleyRange){
+hanabiVolleyRange.addEventListener("input", function(){
+state.hanabiVolley = Math.min(10, Math.max(1, parseInt(hanabiVolleyRange.value, 10) || 5));
+save(); syncRainControls();
 });
 }
 /* ---------- water-feel levers ----------
@@ -8089,6 +10293,9 @@ waterizeRange(showcaseSecRange);
 waterizeRange(bobAmpRange);
 waterizeRange(firePowerRange);
 waterizeRange(surgeRange);
+waterizeRange(hanabiFreqRange);
+waterizeRange(hanabiSizeRange);
+waterizeRange(hanabiVolleyRange);
 function setRainPanelVisible(v){
 if(!rainPanel) return;
 rainPanel.hidden = !v;
@@ -8100,26 +10307,30 @@ for(var i = 0; i < leverRefreshers.length; i++) leverRefreshers[i]();
 });
 }
 }
-/* ---------------- viewing modes (鑑賞: なし／雨／焚き火) ----------------
-One pill, three exclusive states, cycled by tapping:
-なし → 雨の鑑賞 → 焚き火の鑑賞 → なし. The pill's colour carries
-the state (薄藍 = rain, 琥珀 = bonfire, quiet grey = off) and the
-small motion inside it mirrors the mode: rain drops fall for
-rain, embers rise for the fire, nothing moves when off (and the
-animation setting stills both). Both viewing modes share the
-showcase (cards sink, then surface one at a time) and the same
-adjustment panel, whose sliders are re-read per mode. Switching
-rain → fire raises smoke before the flame catches; fire → rain
-lets the flame shrink into smoke before the rain arrives. The
-mode and all slider values are saved on the device. */
+/* ---------------- viewing modes (鑑賞: なし／雨／焚き火／花火) ----------------
+One pill, four exclusive states, cycled by tapping:
+なし → 雨の鑑賞 → 焚き火の鑑賞 → 花火の鑑賞 → なし. The pill's colour
+carries the state (薄藍 = rain, 琥珀 = bonfire, 夜紫 = fireworks,
+quiet grey = off) and the small motion inside it mirrors the
+mode: rain drops fall for rain, embers rise for the fire, sparks
+rise for the fireworks, nothing moves when off (and the animation
+setting stills them all). Every viewing mode shares the showcase
+(cards sink, then surface one at a time), the auto-hide with its
+corner indicator, the wake-lock setting and the same adjustment
+panel, whose sliders are re-read per mode. Switching rain → fire
+raises smoke before the flame catches; fire → rain lets the
+flame shrink into smoke before the rain arrives. The mode and
+all slider values are saved on the device. */
 var viewLabel = document.getElementById("viewLabel");
 var viewIconEye = document.getElementById("viewIconEye");
 var viewIconRain = document.getElementById("viewIconRain");
 var viewIconFire = document.getElementById("viewIconFire");
+var viewIconHanabi = document.getElementById("viewIconHanabi");
 var viewPanelTitle = document.getElementById("viewPanelTitle");
 var viewPanelNote = document.getElementById("viewPanelNote");
 var RAIN_PANEL_NOTE = viewPanelNote? viewPanelNote.textContent: "";
 var FIRE_PANEL_NOTE = "炎の勢いを上げても、炎は白一色にはなりません：明るさには上限があり、色は深い橙〜赤のまま、量と高さで勢いを表します。大燃えは間隔ごとに一度、炎が大きく膨らんで火の粉が舞い、その瞬間にカードが明るくなって次のカードへ交代します。音は水音の下にパチパチが重なります（間隔・大きさ・高さは毎回ランダムです）。スライダーはすぐに反映され、設定はこの端末に保存されます。「画面を消灯しない」では、鑑賞中に端末の自動ロックを無視して画面を点けたままにする時間を選べます（初期設定は10分、画面に触れるたび数え直します）。";
+var HANABI_PANEL_NOTE = "花火は夜空のショーです：時間の設定が朝や昼でも、花火の鑑賞の間だけ空は夜になります（モードを抜ければ元の時間に戻ります）。「打ち上げの頻度」は次の弾までの間隔、「花火の大きさ」は開く円の大きさ、「一斉打ち上げの量」は時々起きる一斉打ち上げの回数と発数を変えます。色は中心の白金から外周の赤金へ変わる金系が中心で、時々赤・青・緑・紫の色玉が混ざります。花火には、全ての粒が中心から飛ぶ点の型と、独立した細い線が開いて全体で落ち、最後は点になって消える線の型があり、玉ごとにランダムに選ばれます。花火モードはキレのある案Aの動き、焚き火の夏花火はゆっくりした案Bの動きです。花火の音はしません（水の環境音はそのままです）。スライダーはすぐに反映され、設定はこの端末に保存されます。「画面を消灯しない」では、鑑賞中に端末の自動ロックを無視して画面を点けたままにする時間を選べます（初期設定は10分、画面に触れるたび数え直します）。";
 function syncViewingPill(){
 var mode = state.viewMode;
 if(!rainBtn) return;
@@ -8127,33 +10338,44 @@ rainBtn.setAttribute("aria-pressed", mode !== "none"? "true": "false");
 rainBtn.setAttribute("data-view", mode);
 rainBtn.classList.toggle("pill-ai", mode === "rain");
 rainBtn.classList.toggle("pill-amber", mode === "fire");
+rainBtn.classList.toggle("pill-hanabi", mode === "hanabi");
 rainBtn.classList.toggle("pill-view-off", mode === "none");
-if(viewLabel) viewLabel.textContent = mode === "rain"? "雨の鑑賞": mode === "fire"? "焚き火の鑑賞": "鑑賞";
+if(viewLabel) viewLabel.textContent = mode === "rain"? "雨の鑑賞": mode === "fire"? "焚き火の鑑賞": mode === "hanabi"? "花火の鑑賞": "鑑賞";
 if(viewIconEye) viewIconEye.style.display = mode === "none"? "": "none";
 if(viewIconRain) viewIconRain.style.display = mode === "rain"? "": "none";
 if(viewIconFire) viewIconFire.style.display = mode === "fire"? "": "none";
+if(viewIconHanabi) viewIconHanabi.style.display = mode === "hanabi"? "": "none";
 /* the corner indicator wears the mode too: a flame while the
-   bonfire viewing is on, a droplet for the rain */
+   bonfire viewing is on, a droplet for the rain, a burst for
+   the fireworks */
 var indFire = document.getElementById("indicatorFire");
 var indRain = document.getElementById("indicatorRain");
+var indHanabi = document.getElementById("indicatorHanabi");
 if(indFire) indFire.style.display = mode === "fire"? "": "none";
 if(indRain) indRain.style.display = mode === "rain"? "": "none";
+if(indHanabi) indHanabi.style.display = mode === "hanabi"? "": "none";
 var vInd = document.getElementById("viewIndicator");
-if(vInd) vInd.setAttribute("aria-label", mode === "fire"? "焚き火の鑑賞中 — タップで操作ボタンを表示": mode === "rain"? "雨の鑑賞中 — タップで操作ボタンを表示": "鑑賞中 — タップで操作ボタンを表示");
+if(vInd) vInd.setAttribute("aria-label", mode === "fire"? "焚き火の鑑賞中 — タップで操作ボタンを表示": mode === "rain"? "雨の鑑賞中 — タップで操作ボタンを表示": mode === "hanabi"? "花火の鑑賞中 — タップで操作ボタンを表示": "鑑賞中 — タップで操作ボタンを表示");
 if(typeof syncAdjustBtn === "function") syncAdjustBtn();
 }
 function syncViewPanel(){
 var mode = state.viewMode;
-if(viewPanelTitle) viewPanelTitle.textContent = mode === "fire"? "焚き火の鑑賞 — 調整": "雨の鑑賞 — 調整";
+if(viewPanelTitle) viewPanelTitle.textContent = mode === "fire"? "焚き火の鑑賞 — 調整": mode === "hanabi"? "花火の鑑賞 — 調整": "雨の鑑賞 — 調整";
 var rfc = document.getElementById("rainFreqControl");
-if(rfc) rfc.hidden = mode === "fire";
+if(rfc) rfc.hidden = mode !== "rain";
 var bc = document.getElementById("bobControl");
-if(bc) bc.hidden = mode === "fire";
+if(bc) bc.hidden = mode !== "rain";
 var fpc = document.getElementById("firePowerControl");
 if(fpc) fpc.hidden = mode !== "fire";
 var sgc = document.getElementById("surgeControl");
 if(sgc) sgc.hidden = mode !== "fire";
-if(viewPanelNote) viewPanelNote.textContent = mode === "fire"? FIRE_PANEL_NOTE: RAIN_PANEL_NOTE;
+var hfc = document.getElementById("hanabiFreqControl");
+if(hfc) hfc.hidden = mode !== "hanabi";
+var hsc = document.getElementById("hanabiSizeControl");
+if(hsc) hsc.hidden = mode !== "hanabi";
+var hvc = document.getElementById("hanabiVolleyControl");
+if(hvc) hvc.hidden = mode !== "hanabi";
+if(viewPanelNote) viewPanelNote.textContent = mode === "fire"? FIRE_PANEL_NOTE: mode === "hanabi"? HANABI_PANEL_NOTE: RAIN_PANEL_NOTE;
 if(mode !== "none"){
 /* levers re-measure now their rows are visible again */
 requestAnimationFrame(function(){
@@ -8179,6 +10401,7 @@ adjustBtn.setAttribute("aria-expanded", adjustOpen? "true": "false");
 adjustBtn.setAttribute("aria-label", adjustOpen? "鑑賞の調整パネルを閉じる": "鑑賞の調整パネルを開く");
 adjustBtn.classList.toggle("pill-ai", mode === "rain");
 adjustBtn.classList.toggle("pill-amber", mode === "fire");
+adjustBtn.classList.toggle("pill-hanabi", mode === "hanabi");
 adjustBtn.classList.toggle("pill-view-off", mode === "none");
 }
 function setAdjustOpen(open){
@@ -8428,8 +10651,23 @@ state.viewMode = next; save();
 raining = next === "rain";
 var wasFire = bonfireActive;
 bonfireActive = next === "fire";
+hanabiActive = next === "hanabi";
+if(next === "hanabi" && !restoring){ hbBursts = []; hbTimer = 1.1; }
+if(next !== "none"){
+/* entering a viewing mode: the OTHER firework systems' live
+   bursts are cleared on the spot, so a show can only ever be
+   drawn by its own system — the seasonal water fireworks
+   (fwBursts, the old 16-dotted-ray generation) never carry
+   into the bonfire or the fireworks show frozen mid-life,
+   and the bonfire's summer shells (bfFwBursts) never carry
+   into the fireworks show either. drawSeasonal's own
+   mode gate is the second lock on the seasonal side. */
+fwBursts = []; fwTimer = 0.9;
+bfFwBursts = []; bfFwTimer = 2.8;
+}
 document.body.classList.toggle("viewing", next !== "none");
 document.body.classList.toggle("fire-view", next === "fire");
+document.body.classList.toggle("hanabi-view", next === "hanabi");
 if(next === "none"){
 /* leaving the viewing modes: the auto-hide state goes with
    them, so the normal UI comes back exactly as it was */
@@ -8476,18 +10714,20 @@ startShowcase();
 if(!restoring){
 toast(next === "rain"
 ? (floatingMemos().length? "雨の鑑賞をはじめました。言葉がひとつずつ、交代で浮かび上がります": "雨が降り始めました")
-: (floatingMemos().length? "焚き火の鑑賞をはじめました。言葉が炎に照らされながら、ひとつずつ浮かび上がります": "焚き火に火が灯りました"));
+: next === "fire"
+? (floatingMemos().length? "焚き火の鑑賞をはじめました。言葉が炎に照らされながら、ひとつずつ浮かび上がります": "焚き火に火が灯りました")
+: (floatingMemos().length? "花火の鑑賞をはじめました。言葉が水面に浮かびながら、花火が上がります": "花火が上がり始めました"));
 }
 } else {
 setRainPanelVisible(false);
 stopShowcase();
 if(!restoring){
-toast(prev === "fire"? "焚き火が消えました。言葉がみんな戻ってきました": "雨が止みました。言葉がみんな戻ってきました");
+toast(prev === "fire"? "焚き火が消えました。言葉がみんな戻ってきました": prev === "hanabi"? "花火が終わりました。言葉がみんな戻ってきました": "雨が止みました。言葉がみんな戻ってきました");
 }
 }
 }
 rainBtn.addEventListener("click", function(){
-var next = state.viewMode === "none"? "rain": state.viewMode === "rain"? "fire": "none";
+var next = state.viewMode === "none"? "rain": state.viewMode === "rain"? "fire": state.viewMode === "fire"? "hanabi": "none";
 applyViewMode(next, false);
 });
 syncViewingPill();
