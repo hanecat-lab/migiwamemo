@@ -123,6 +123,16 @@
         backdrop-filter:blur(10px) saturate(1.4) brightness(1.06);
         -webkit-backdrop-filter:blur(10px) saturate(1.4) brightness(1.06);
         overflow:hidden;
+        /* the 実太陽 sub-panel makes the sheet tall: cap it at the
+           space left under the top bar and scroll the inside, so
+           the golden-window readouts stay reachable on short
+           screens instead of running off the bottom edge */
+        max-height:calc(100vh - 84px);
+        max-height:calc(100dvh - 84px);
+        overflow-y:auto;
+        overscroll-behavior:contain;
+        scrollbar-width:thin;
+        -webkit-overflow-scrolling:touch;
       }
       .view-sheet::before{content:""; position:absolute; left:0; right:0; top:0; height:52%; background:linear-gradient(168deg, rgba(255,255,255,.5) 0%, rgba(255,255,255,.12) 52%, rgba(255,255,255,0) 100%); pointer-events:none;}
       .view-sheet[hidden]{display:none !important;}
@@ -137,6 +147,42 @@
       }
       .view-chip:hover{background:rgba(255,255,255,.64);}
       .view-chip[aria-pressed="true"]{background:rgba(255,255,255,.90); color:#17707f; font-weight:700; border-color:rgba(23,112,127,.45); box-shadow:0 1px 5px rgba(20,70,90,.14);}
+      /* 実太陽サブパネル (光の予行): the sheet grows a second block
+         under the 時間 row only while 実太陽 is chosen. Same water-slab
+         language: whitish fields, accent ink, gold only where the
+         golden windows themselves are drawn */
+      .solar-panel[hidden]{display:none !important;}
+      .solar-body{flex:1; min-width:0; display:flex; flex-direction:column; gap:8px; padding-top:2px;}
+      .solar-field-row{display:flex; align-items:flex-end; justify-content:space-between; gap:8px; flex-wrap:wrap;}
+      .solar-field{display:flex; flex-direction:column; gap:3px; font-size:11px; font-weight:700; letter-spacing:.06em; color:rgba(30,50,60,.62);}
+      .solar-field input{
+        border:1px solid rgba(30,50,60,.16); border-radius:10px; min-height:36px;
+        padding:5px 9px; font-size:13.5px; background:rgba(255,255,255,.78); color:#22343c; outline:none; font-family:inherit;
+      }
+      .solar-field input:focus{border-color:#17707f; box-shadow:0 0 0 3px rgba(46,139,154,.20);}
+      .solar-field-row .solar-field input{min-width:150px;}
+      .solar-live-note{font-size:11px; font-weight:700; color:#b7791f; letter-spacing:.03em; padding-bottom:8px;}
+      .solar-place-chips{gap:5px;}
+      .solar-place-chips .view-chip{padding:4px 10px; min-height:30px; font-size:12px;}
+      .solar-coords{display:flex; gap:8px;}
+      .solar-coords .solar-field{flex:1;}
+      .solar-coords input{width:100%;}
+      .solar-scrub-head{display:flex; align-items:baseline; gap:8px; font-size:12.5px; font-weight:700; color:#243b46; margin-top:2px;}
+      .solar-scrub-head output{font-size:15px; font-weight:700; color:#17707f; font-variant-numeric:tabular-nums;}
+      .solar-alt{font-size:11px; font-weight:500; color:rgba(30,50,60,.62); font-variant-numeric:tabular-nums;}
+      .solar-track-wrap{position:relative; padding-top:7px;}
+      .solar-gold-bar{position:absolute; left:0; right:0; top:0; height:5px; border-radius:999px; background:rgba(30,50,60,.12); overflow:hidden;}
+      .solar-gold-bar i{position:absolute; top:0; height:100%; background:linear-gradient(90deg, rgba(232,164,60,.55), rgba(245,190,80,.95), rgba(232,164,60,.55)); display:none;}
+      .solar-track-wrap input[type="range"]{-webkit-appearance:none; appearance:none; width:100%; height:26px; background:transparent; cursor:pointer; margin:0;}
+      .solar-track-wrap input[type="range"]::-webkit-slider-runnable-track{height:8px; border-radius:999px; background:linear-gradient(90deg, #2c4258 0%, #7d6a96 22%, #d99a76 30%, #8ec9e4 50%, #d99a76 70%, #7d6a96 78%, #2c4258 100%); border:1px solid rgba(255,255,255,.55); box-shadow:inset 0 1px 3px rgba(16,50,80,.3);}
+      .solar-track-wrap input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none; appearance:none; width:20px; height:20px; margin-top:-6px; border-radius:50%; background:radial-gradient(circle at 35% 30%, #fffbe8, #f2c14e 58%, #d98a2b); border:1.5px solid rgba(255,255,255,.9); box-shadow:0 1px 5px rgba(90,55,10,.4); cursor:grab;}
+      .solar-track-wrap input[type="range"]::-moz-range-track{height:8px; border-radius:999px; background:linear-gradient(90deg, #2c4258 0%, #7d6a96 22%, #d99a76 30%, #8ec9e4 50%, #d99a76 70%, #7d6a96 78%, #2c4258 100%); border:1px solid rgba(255,255,255,.55);}
+      .solar-track-wrap input[type="range"]::-moz-range-thumb{width:18px; height:18px; border-radius:50%; background:radial-gradient(circle at 35% 30%, #fffbe8, #f2c14e 58%, #d98a2b); border:1.5px solid rgba(255,255,255,.9); box-shadow:0 1px 5px rgba(90,55,10,.4); cursor:grab;}
+      .solar-scale{display:flex; justify-content:space-between; font-size:10px; color:rgba(30,50,60,.55); margin-top:-2px;}
+      .solar-actions{display:flex; align-items:center; gap:8px;}
+      .solar-info{border-top:1px solid rgba(30,50,60,.10); padding-top:7px; display:flex; flex-direction:column; gap:2px;}
+      .solar-info p{margin:0; font-size:12.5px; line-height:1.55; color:#243b46; font-variant-numeric:tabular-nums;}
+      .solar-info .solar-pos{font-size:11px; color:rgba(30,50,60,.62);}
       /* 記入: 他のピルと同じ高さの横長ピル（アイコン＋文字の横並び）。
          縦書きに潰れないよう nowrap と flex:none を保証する */
       #composeBtn{flex:none; white-space:nowrap; height:38px; min-height:38px; padding:6px 16px 6px 14px; display:inline-flex; align-items:center; justify-content:center; gap:7px; line-height:1;}
@@ -1681,6 +1727,44 @@
                 <button type="button" class="view-chip" data-theme-btn="day" aria-pressed="false">昼</button>
                 <button type="button" class="view-chip" data-theme-btn="evening" aria-pressed="false">夕</button>
                 <button type="button" class="view-chip" data-theme-btn="night" aria-pressed="false">夜</button>
+                <button type="button" class="view-chip" data-theme-btn="solar" aria-pressed="false">実太陽</button>
+              </div>
+            </div>
+            <div class="view-row solar-panel" id="solarPanel" hidden>
+              <span class="view-row-label" id="viewRowSolarLabel">予行</span>
+              <div class="solar-body">
+                <div class="solar-field-row">
+                  <label class="solar-field">日付<input type="date" id="solarDate" aria-label="光を予行する日付" /></label>
+                  <span class="solar-live-note" id="solarLiveNote">いまの時刻の光</span>
+                </div>
+                <div class="view-chips solar-place-chips" role="group" aria-label="場所のプリセット">
+                  <button type="button" class="view-chip" data-solar-place="wakayama" aria-pressed="true">和歌山</button>
+                  <button type="button" class="view-chip" data-solar-place="osaka" aria-pressed="false">大阪</button>
+                  <button type="button" class="view-chip" data-solar-place="tokyo" aria-pressed="false">東京</button>
+                  <button type="button" class="view-chip" data-solar-place="custom" aria-pressed="false">手入力</button>
+                </div>
+                <div class="solar-coords">
+                  <label class="solar-field">緯度<input type="number" id="solarLat" step="0.01" min="-90" max="90" inputmode="decimal" aria-label="緯度" /></label>
+                  <label class="solar-field">経度<input type="number" id="solarLon" step="0.01" min="-180" max="180" inputmode="decimal" aria-label="経度" /></label>
+                </div>
+                <div class="solar-scrub-head">
+                  <label for="solarScrub">時刻</label>
+                  <output id="solarTimeVal" for="solarScrub">--:--</output>
+                  <span class="solar-alt" id="solarAltVal"></span>
+                </div>
+                <div class="solar-track-wrap">
+                  <div class="solar-gold-bar" aria-hidden="true"><i id="solarGoldAm"></i><i id="solarGoldPm"></i></div>
+                  <input type="range" id="solarScrub" min="0" max="1440" step="5" value="720" aria-label="時刻スクラブ（0時から24時）" />
+                </div>
+                <div class="solar-scale" aria-hidden="true"><span>0時</span><span>6時</span><span>12時</span><span>18時</span><span>24時</span></div>
+                <div class="solar-actions">
+                  <button type="button" class="view-chip" id="solarNowBtn">今の時刻に戻す</button>
+                </div>
+                <div class="solar-info">
+                  <p id="solarSunTimes">日の出 --:-- ／ 日の入り --:--</p>
+                  <p id="solarGolden">金色の窓：朝 -- ／ 夕 --</p>
+                  <p class="solar-pos" id="solarPos"></p>
+                </div>
               </div>
             </div>
             <div class="view-row">
@@ -1997,7 +2081,8 @@
           <p>水面をなでると波紋が広がって近くの言葉を押し流し、沈んでいた記憶も浮かび上がります</p>
           <p>浮かんでいるカードをすばやく弾く（フリックする）と、そのカードが波紋を残して沈み、代わりに別の言葉が浮かび上がります。代わりは今の水面の項目（言葉／名言のみ／今日のメモ／言葉＋メモ）の中から選ばれ、鑑賞モードで浮かんでいる1枚も同じように送れます。沈んだカードは記録として残り、水面の項目を変えたり一覧から選び直したりするとまた浮かびます</p>
           <p>大波はダブルクリック（ダブルタップ）のときだけ来ます（自動では来ません）</p>
-          <p>同じタグの言葉は「タグの渦」で近くに寄り合い、時間・季節・水面は左上の統合ピル（いまの状態が「夜・秋・言葉」のように表示されます）から変えられます。ピルを押すと真下にシートが開き、時間［自動・朝・昼・夕・夜］／季節［自動・春・夏・秋・冬］／水面［言葉・名言のみ・今日のメモ・言葉＋メモ］の3行をその場で切り替えられます。選ぶとすぐに画面へ反映され、シートは開いたままなので3行まとめて変更できます。閉じるのはピルをもう一度押すか、シートの外を押します（時間の「自動」では時刻に合わせて変わります）</p>
+          <p>同じタグの言葉は「タグの渦」で近くに寄り合い、時間・季節・水面は左上の統合ピル（いまの状態が「夜・秋・言葉」のように表示されます）から変えられます。ピルを押すと真下にシートが開き、時間［自動・朝・昼・夕・夜・実太陽］／季節［自動・春・夏・秋・冬］／水面［言葉・名言のみ・今日のメモ・言葉＋メモ］の3行をその場で切り替えられます。選ぶとすぐに画面へ反映され、シートは開いたままなので3行まとめて変更できます。閉じるのはピルをもう一度押すか、シートの外を押します（時間の「自動」では時刻に合わせて変わります）</p>
+          <p>時間の「実太陽」は光の予行です：日付と場所（和歌山・大阪・東京のプリセット、または緯度・経度の手入力）を選ぶと、その日の本当の太陽の高度に合わせて水面と空の光が連続的に染まります。時刻のスライダーをなぞればその日の光を早送りで確かめられ、「今の時刻に戻す」で現在の光に戻ります。日の出・日の入りと、朝と夕の金色の窓（ゴールデンアワー）の時刻もシートの中に表示され、スライダーの上の金色の帯でも範囲が分かります。太陽の位置は端末の中で計算するので、通信がなくても動きます。鑑賞モードでも雨と焚き火の光は実太陽に連動します（焚き火は太陽の高度に合わせて空・砂地・映り込みが連続的に変わり、沈んだ後は夜の焚き火に戻ります。花火は夜空のままです）</p>
           <p>季節は日付で自動で変わります：春は桜の花びらが舞い、秋は紅葉が漂い、冬は水面に薄い氷が張ります（タップするとその点からひびが入り、しばらくすると静かに凍り直します。大波ではそれまでのひびがすべて消えて、画面全体に新しいひびが入り直します）。統合ピルのシートで手動でも切り替えられます（「自動」のときピルには「自動・冬」のように現在の季節も表示されます）</p>
           <p>水面の項目は統合ピルのシートで切り替えます。「言葉」は名言・記憶、「名言のみ」では出典のある名言だけが浮かび記憶は浮かびません。メモは日付（その日）の分だけが「今日のメモ」に浮かびます</p>
           <p>日記のつもりで記憶に書いてしまったときは、その記憶の詳細（カードや汀リストから開く画面）の下にある小さな「日記へ移動」で日記に移せます。本文・日付・タグはそのまま残ります</p>
@@ -2099,7 +2184,23 @@ save();
 }
 load();
 if(!state.theme) state.theme = "day";
-if(typeof state.themeMode !== "string" || (state.themeMode !== "auto" && state.themeMode !== "manual")) state.themeMode = "auto";
+if(typeof state.themeMode !== "string" || (state.themeMode !== "auto" && state.themeMode !== "manual" && state.themeMode !== "solar")) state.themeMode = "auto";
+/* 実太陽 (光の予行) settings: the chosen place and the date being
+   rehearsed, saved on the device like the theme mode. The place
+   presets are 和歌山 / 大阪 / 東京; editing the lat/lon fields by
+   hand switches the place to "custom". The date defaults to
+   today on first use. The scrub position itself is NOT saved —
+   a fresh open always starts from the real current time. */
+if(!state.solar || typeof state.solar !== "object") state.solar = {};
+if(["wakayama","osaka","tokyo","custom"].indexOf(state.solar.place) === -1) state.solar.place = "wakayama";
+if(typeof state.solar.lat !== "number" || isNaN(state.solar.lat)) state.solar.lat = 34.23;
+state.solar.lat = Math.min(90, Math.max(-90, state.solar.lat));
+if(typeof state.solar.lon !== "number" || isNaN(state.solar.lon)) state.solar.lon = 135.17;
+state.solar.lon = Math.min(180, Math.max(-180, state.solar.lon));
+if(typeof state.solar.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(state.solar.date)){
+var _sd = new Date();
+state.solar.date = _sd.getFullYear() + "-" + String(_sd.getMonth() + 1).padStart(2, "0") + "-" + String(_sd.getDate()).padStart(2, "0");
+}
 if(["auto","spring","summer","autumn","winter"].indexOf(state.seasonMode) === -1) state.seasonMode = "auto";
 if(["words","quotes","todayMemo","all"].indexOf(state.surfaceMode) === -1) state.surfaceMode = "words";
 /* カードの表示状態 (全て隠す) も水面モードと同じく端末に保存し、
@@ -3923,6 +4024,7 @@ if(fp && fp.skyTop) return fp.skyTop;
 }
 }
 }catch(e){}
+if(state.themeMode === "solar" && typeof solarTopHex !== "undefined" && solarTopHex) return solarTopHex;
 var pal = (typeof PALETTES !== "undefined" && PALETTES) ? (PALETTES[state.theme] || PALETTES.day) : null;
 return pal ? pal.top : "#8ec9e4";
 }
@@ -7104,7 +7206,10 @@ var NIGHT_PAL_COLORS = palColors(PALETTES.night);
    reflection fade back and the smoke reads stronger, so the
    fire stands as a daytime bonfire instead of a glowing disc.
    The diary's bonfire background is always the NIGHT scene (see
-   activeFireProfile), whatever the clock says. */
+   activeFireProfile), whatever the clock says. While 時間 is
+   実太陽, the viewing scene instead interpolates these four
+   profiles on the sun's altitude (see solarFireProfile below);
+   the four profiles here stay the keyframes, untouched. */
 var FIRE_PROFILES = {
 night:   { palMix:0.80, skyTop:"#060f1e", skyMid:"#12283d", skyBot:"#1d3648", starAlpha:1,    moonAlpha:1,    sunAlpha:0,    sunCol:"255,220,160", ground0:"rgba(24,19,13,0)",     ground1:"rgba(28,21,13,0.88)",  ground2:"rgba(36,26,15,0.98)",  ground3:"rgba(43,30,16,1)",     sandRgb:"43,30,16",    featherRgb:"80,56,26",  lightScale:1,    reflScale:1,    smokeScale:1,    tongueMode:"vector",   tongueAlpha:1,    tongueFade:0.55, tongueDesat:0,    particleAlpha:1 },
 evening: { palMix:0.18, skyTop:"#35315c", skyMid:"#8c5a6b", skyBot:"#e08a52", starAlpha:0.35, moonAlpha:0.25, sunAlpha:0.50, sunCol:"255,170,90",  ground0:"rgba(52,32,20,0)",     ground1:"rgba(62,38,22,0.88)",  ground2:"rgba(74,46,26,0.98)",  ground3:"rgba(84,52,30,1)",     sandRgb:"84,52,30",    featherRgb:"112,72,38", lightScale:0.88, reflScale:0.92, smokeScale:1.05, tongueMode:"particle", tongueAlpha:0.72, tongueFade:0.47, tongueDesat:0.12, particleAlpha:1 },
@@ -7119,11 +7224,140 @@ var fireTongueFade = 0.55;   /* inner-tongue gradient mid-stop (night = the esta
 var fireTongueDesat = 0;     /* inner-tongue desaturation (night = none) */
 var fireParticleAlpha = 1;   /* particle-body opacity compensation in bright hours */
 function isFireSceneActive(){ return bonfireActive || writeFireActive; }
+/* ---- 実太陽 × 焚き火 (the fire profiles on the sun's altitude) ----
+   While 時間 is 実太陽, the VIEWING bonfire no longer jumps
+   between the four discrete profiles above: the same profiles
+   become keyframes on the sun's altitude and are interpolated —
+   the same treatment solarPaletteAt already gives the pond's
+   water in this mode, and the rain viewing rides on that water
+   palette unchanged, so both viewing scenes follow the real
+   sun. The day is a loop, so the keyframes follow the sun's
+   path: night → (sunrise) a dawn blend → morning → day →
+   (descent) an evening-leaning blend → evening → afterglow →
+   night. Morning and evening share altitudes, so the branch
+   is chosen by the sun's bearing (east half = 朝側, west half
+   = 夕側); near solar noon both branches sit on the day
+   profile, so the branch switch itself never steps. Below
+   the night keyframe the result IS FIRE_PROFILES.night, value
+   for value — a sun that has set gives the established night
+   scene exactly — and above the day keyframe it is the day
+   profile itself. Every field a profile carries is mixed:
+   the sky / ground colours, the sand tones, palMix, the
+   light pool and reflection strengths, the smoke weight, the
+   star / moon / sun alphas and the tongue parameters; the
+   flame's drawing rules themselves are never touched. */
+function fireParseHexCol(h){ return [parseInt(h.slice(1,3),16), parseInt(h.slice(3,5),16), parseInt(h.slice(5,7),16)]; }
+function fireParseRgbList(s){ var p = String(s).split(","); return [parseFloat(p[0]) || 0, parseFloat(p[1]) || 0, parseFloat(p[2]) || 0]; }
+function fireParseRgbaCol(s){
+var m = /rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*([\d.]+)\s*)?\)/.exec(String(s));
+if(!m) return [0, 0, 0, 0];
+return [parseFloat(m[1]), parseFloat(m[2]), parseFloat(m[3]), (m[4] === undefined ? 1 : parseFloat(m[4]))];
+}
+function fireMix3(a, b, t){ return [Math.round(lerp(a[0], b[0], t)), Math.round(lerp(a[1], b[1], t)), Math.round(lerp(a[2], b[2], t))]; }
+function fireHexOf(c){
+function h(v){ return Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0"); }
+return "#" + h(c[0]) + h(c[1]) + h(c[2]);
+}
+var FIRE_NUM_FIELDS = ["palMix", "starAlpha", "moonAlpha", "sunAlpha", "lightScale", "reflScale", "smokeScale", "tongueAlpha", "tongueFade", "tongueDesat", "particleAlpha"];
+function mixFireProfiles(a, b, t){
+var o = {}, i, k;
+for(i = 0; i < FIRE_NUM_FIELDS.length; i++){ k = FIRE_NUM_FIELDS[i]; o[k] = lerp(a[k], b[k], t); }
+o.skyTop = fireHexOf(fireMix3(fireParseHexCol(a.skyTop), fireParseHexCol(b.skyTop), t));
+o.skyMid = fireHexOf(fireMix3(fireParseHexCol(a.skyMid), fireParseHexCol(b.skyMid), t));
+o.skyBot = fireHexOf(fireMix3(fireParseHexCol(a.skyBot), fireParseHexCol(b.skyBot), t));
+o.sunCol = fireMix3(fireParseRgbList(a.sunCol), fireParseRgbList(b.sunCol), t).join(",");
+o.sandRgb = fireMix3(fireParseRgbList(a.sandRgb), fireParseRgbList(b.sandRgb), t).join(",");
+o.featherRgb = fireMix3(fireParseRgbList(a.featherRgb), fireParseRgbList(b.featherRgb), t).join(",");
+for(i = 0; i < 4; i++){
+var ga = fireParseRgbaCol(a["ground" + i]), gb = fireParseRgbaCol(b["ground" + i]);
+var gc = fireMix3(ga, gb, t);
+o["ground" + i] = "rgba(" + gc[0] + "," + gc[1] + "," + gc[2] + "," + (Math.round(lerp(ga[3], gb[3], t) * 1000) / 1000) + ")";
+}
+o.tongueMode = t < 0.5 ? a.tongueMode : b.tongueMode;
+return o;
+}
+var FIRE_SOLAR_STOPS_AM = null, FIRE_SOLAR_STOPS_PM = null;
+function fireSolarStops(pm){
+if(!FIRE_SOLAR_STOPS_AM){
+/* sunrise: the morning profile warmed a step toward evening's
+   gold; the descent: morning and evening met halfway, so the
+   afternoon warms gradually instead of flipping at a bucket
+   edge; the afterglow: evening halfway sunk into night */
+var dawn = mixFireProfiles(FIRE_PROFILES.morning, FIRE_PROFILES.evening, 0.30);
+var dusk = mixFireProfiles(FIRE_PROFILES.morning, FIRE_PROFILES.evening, 0.45);
+var afterglow = mixFireProfiles(FIRE_PROFILES.evening, FIRE_PROFILES.night, 0.5);
+FIRE_SOLAR_STOPS_AM = [
+{ alt: -8, p: FIRE_PROFILES.night },
+{ alt: 0, p: dawn },
+{ alt: 10, p: FIRE_PROFILES.morning },
+{ alt: 28, p: FIRE_PROFILES.day }
+];
+FIRE_SOLAR_STOPS_PM = [
+{ alt: -8, p: FIRE_PROFILES.night },
+{ alt: -3, p: afterglow },
+{ alt: 2, p: FIRE_PROFILES.evening },
+{ alt: 12, p: dusk },
+{ alt: 28, p: FIRE_PROFILES.day }
+];
+}
+return pm ? FIRE_SOLAR_STOPS_PM : FIRE_SOLAR_STOPS_AM;
+}
+function fireProfileAtAltitude(alt, pm){
+var stops = fireSolarStops(pm);
+if(alt <= stops[0].alt) return stops[0].p;
+for(var i = 1; i < stops.length; i++){
+if(alt <= stops[i].alt){
+var a = stops[i - 1], b = stops[i];
+return mixFireProfiles(a.p, b.p, (alt - a.alt) / (b.alt - a.alt));
+}
+}
+return stops[stops.length - 1].p;
+}
+var solarFireCache = { key: "", prof: null };
+function solarFireProfile(){
+try{
+if(typeof solarPositionNow !== "function") return null;
+var pos = solarPositionNow();
+var alt = pos.altitude;
+if(typeof alt !== "number" || isNaN(alt)) return null;
+var pm = pos.azimuth >= 180; /* the sun's bearing: east half = morning side, west half = evening side */
+var key = (pm ? "pm" : "am") + "|" + Math.round(alt * 20);
+if(solarFireCache.key === key && solarFireCache.prof) return solarFireCache.prof;
+var prof = fireProfileAtAltitude(alt, pm);
+solarFireCache = { key: key, prof: prof };
+return prof;
+}catch(e){ return null; }
+}
+/* the bonfire summer fireworks' evening softness (0.86), made
+   continuous in 実太陽: on the evening side it peaks in the
+   golden window (alt ≈ 1°) at exactly the evening value and
+   fades out both ways; the morning side never softens, exactly
+   like the discrete morning profile. Every other 時間 setting
+   keeps the established discrete value. */
+function fireEveningSoft(){
+if(state.themeMode === "solar"){
+try{
+var pos = solarPositionNow();
+if(pos.azimuth < 180) return 1;
+var w = 1 - Math.abs(pos.altitude - 1) / 8;
+w = Math.max(0, Math.min(1, w));
+return 1 - 0.14 * w;
+}catch(e){ return 1; }
+}
+return state.theme === "evening" ? 0.86 : 1;
+}
 function activeFireProfile(){
 /* the diary background is the night scene by design (星空・砂・
    焚き火・反射), even at noon; the main viewing scene follows
-   the 時間 selector instead */
+   the 時間 selector instead — and while that selector is
+   実太陽, it follows the sun's altitude continuously through
+   solarFireProfile, falling back to the discrete bucket if
+   the solar position is ever unavailable */
 if(writeFireActive) return FIRE_PROFILES.night;
+if(state.themeMode === "solar"){
+var sp = solarFireProfile();
+if(sp) return sp;
+}
 return FIRE_PROFILES[state.theme] || FIRE_PROFILES.night;
 }
 var fireGlints = [];
@@ -7292,7 +7526,40 @@ return sampleHSmooth(x, y) * 0.105
 
 var startTime = performance.now();
 var frameCount = 0;
+/* the frame loop keeps itself alive FIRST and asks questions
+   later: the next frame is queued before any scene code runs,
+   and each scene subsystem is called through waterGuard, so a
+   single failure — in the seasonal ice, the bonfire, the
+   fireworks, the memo drift, on any particular device state —
+   can no longer stop the pond's motion for good. (Previously
+   the next frame was requested only at the very end of
+   drawWater, so one throw anywhere above it froze every
+   animation — water, bobbing cards, all of it — while the
+   buttons and sheets kept working, which reads from outside
+   as "the animations just stopped".) Queued frames carry a
+   generation number and only the newest one runs, so the
+   watchdog below can safely re-queue a frame the browser
+   dropped — an embedded webview can lose one when its view is
+   hidden and shown again — without ever doubling the loop. */
+var waterGen = 0;
+var waterBeat = performance.now();
+var waterGuardSeen = {};
+function queueWaterFrame(){
+var g = ++waterGen;
+requestAnimationFrame(function(ts){ if(g === waterGen) drawWater(ts); });
+}
+function waterGuard(name, fn){
+try{ fn(); }
+catch(e){
+if(!waterGuardSeen[name]){
+waterGuardSeen[name] = 1;
+if(window.console && console.warn) console.warn("migiwamemo: scene element skipped after a failure (" + name + ")", e);
+}
+}
+}
 function drawWater(now){
+waterBeat = now;
+queueWaterFrame();
 var t = (now - startTime) / 1000;
 if(palT < 1){ palT = Math.min(1, palT + 0.02);}
 var pal = palT < 1? mixPal(fromPal, curPal, palT): curPal;
@@ -7320,7 +7587,17 @@ if(!hanabiActive && hanabiAmt < 0.01) hanabiAmt = 0;
 if(hanabiAmt > 0.01 && NIGHT_PAL_COLORS) pal = mixPal(pal, NIGHT_PAL_COLORS, hanabiAmt * 0.92);
 /* the moon rises / sets with the theme instead of snapping —
    and it is up for the fireworks show at any hour */
-var moonTarget = (state.theme === "night" || hanabiActive)? 1: 0;
+/* 実太陽: the moon follows the sun's altitude instead of the
+   discrete night bucket — out while the sun is up, full once
+   it is well set, easing between (solarMoonTarget). This is
+   the light the rain viewing shares with the normal pond:
+   its whole surface already rides the solar palette
+   (curPal), so with the moon continuous too, scrubbing the
+   時刻 slider moves the rain scene's light in one motion.
+   花火 keeps its fixed night moon, as before. */
+var moonTarget = hanabiActive ? 1
+: (state.themeMode === "solar" && typeof solarMoonTarget === "function") ? solarMoonTarget()
+: (state.theme === "night" ? 1 : 0);
 moonAmt += (moonTarget - moonAmt) * (reduceMotion? 1: 0.045);
 if(moonTarget === 0 && moonAmt < 0.01) moonAmt = 0;
 var moonGeoNow = moonGeom();
@@ -7468,7 +7745,7 @@ ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
 /* distant thunder (遠雷): the whole water surface faintly
    brightens now and then — rain viewing in summer only, gated
    inside the function (no-op in every other mode and season) */
-drawDistantThunder(now);
+waterGuard("thunder", function(){ drawDistantThunder(now); });
 
 /* ---- the moon, its stars and its road of light (night only) ---- */
 if(moonAmt > 0.01){
@@ -7604,7 +7881,7 @@ ctx.fillRect(mgx - mgr * 0.85, mgy - mgr * 0.85, mgr * 1.7, mgr * 1.7);
 }
 
 /* the season's water: petals, fireworks' reflections, maple leaves */
-drawSeasonal(now);
+waterGuard("seasonal", function(){ drawSeasonal(now); });
 
 /* normal mode, summer only: firework reflections that
    open in place at random positions on this water, several
@@ -7612,7 +7889,7 @@ drawSeasonal(now);
    a reflection always lies under the floating cards. Gated
    inside the function (no-op in every other season and
    every viewing mode). */
-drawNormalFireworks(now);
+waterGuard("summerFireworks", function(){ drawNormalFireworks(now); });
 
 /* rain: drops striking the surface, each one a real round ripple */
 if(raining){
@@ -7645,18 +7922,29 @@ dropAt(Math.random()*W, Math.random()*H, 16, 20);
 
 stirEnergy *= 0.992;
 frameCount++;
-if(frameCount % 120 === 0 && typeof resolveOverlaps === "function") resolveOverlaps();
+if(frameCount % 120 === 0 && typeof resolveOverlaps === "function") waterGuard("overlaps", resolveOverlaps);
 /* the bonfire shore, its reflection and the engine's surge
    clock all ride this same frame loop (the crackle scheduler
    runs on its own random timers, as in the standalone) */
-drawBonfireScene(now, t);
-drawHanabiScene(now, t);
-fwPerfTick(now);
-updateMemos(t, now);
+waterGuard("bonfire", function(){ drawBonfireScene(now, t); });
+waterGuard("hanabi", function(){ drawHanabiScene(now, t); });
+waterGuard("perf", function(){ fwPerfTick(now); });
+waterGuard("memos", function(){ updateMemos(t, now); });
 if(typeof updateWriteSway === "function") updateWriteSway(t);
-requestAnimationFrame(drawWater);
 }
-requestAnimationFrame(drawWater);
+queueWaterFrame();
+/* watchdog: while the page is visible a frame should land far
+   oftener than this (sixty a second, normally). If none has —
+   the queued frame was dropped by the embedding webview, or
+   the loop was interrupted before it could queue the next —
+   queue one; the generation check in queueWaterFrame keeps
+   this from ever doubling the loop. Hidden pages pause
+   legitimately and are left alone. */
+setInterval(function(){
+if(document.visibilityState && document.visibilityState !== "visible") return;
+if(performance.now() - waterBeat < 2500) return;
+queueWaterFrame();
+}, 2000);
 
 /* ---------------- bonfire scene (焚き火の鑑賞) ----------------
 The flame itself is NOT drawn here any more: this scene runs the
@@ -9050,7 +9338,7 @@ var fwMainB = fwCaptureBegin();
 if(bfFwBursts.length){
 ctx.save();
 ctx.globalCompositeOperation = "lighter";
-var bfwScale = state.theme === "evening" ? 0.86 : 1;
+var bfwScale = fireEveningSoft();
 for(var bfi = 0; bfi < bfFwBursts.length; bfi++){
 var bfw = bfFwBursts[bfi];
 var bfwCol = bfw.col[0] + "," + bfw.col[1] + "," + bfw.col[2];
@@ -9773,7 +10061,7 @@ ctx.restore();
    the live ripple field. The old per-grain mirrored pass —
    and its whole-pass ctx.filter blur — is gone. */
 if(bfFwBursts.length && fireAmt > 0.05){
-fwBlitReflection(sandBottomY, horizonY, FW_REFL_BRIGHT * reflScale * (state.theme === "evening" ? 0.86 : 1) * fireAmt);
+fwBlitReflection(sandBottomY, horizonY, FW_REFL_BRIGHT * reflScale * fireEveningSoft() * fireAmt);
 }
 
 /* ---- the fire itself: the standalone engine, rigidly placed ---- */
@@ -12235,6 +12523,325 @@ e.target.value = "";
 reader.readAsText(file);
 });
 
+/* ---------------- 実太陽 (光の予行 / ひかり待ち) ----------------
+   A rehearsal of the day's real light on the normal-mode water:
+   pick a date and a place, and the pond is dyed by the sun that
+   will actually be there — scrub the time slider and the light
+   follows at once; leave it alone and it shows the real current
+   clock time on the chosen date.
+   The solar maths is SunCalc's own logic (Vladimir Agafonkin's
+   getPosition / getTimes formulas), re-implemented inline so
+   the numbers agree with the user's Lightfield app, which uses
+   the SunCalc library — but no CDN script is loaded: this page
+   stays a single offline file, so the same formulas live here.
+   The light reaches the viewing modes too: the rain viewing
+   is all water, so it simply rides this same solar palette
+   (with the water's moon eased by altitude — solarMoonTarget);
+   the bonfire viewing interpolates its four scene profiles on
+   the same altitude (solarFireProfile, beside FIRE_PROFILES),
+   leaning evening-ward in the golden windows and settling
+   into the exact night profile once the sun has set. The
+   fireworks viewing keeps its fixed night sky, and the diary
+   background keeps its fixed night bonfire, exactly as before.
+   state.theme still receives the nearest discrete bucket, so
+   the CSS themes and every other bucket reader see the same
+   value they always did. */
+var SOLAR_PLACES = {
+wakayama: { lat: 34.23, lon: 135.17, label: "和歌山" },
+osaka: { lat: 34.69, lon: 135.50, label: "大阪" },
+tokyo: { lat: 35.681, lon: 139.767, label: "東京" }
+};
+var solarScrubMinutes = null; /* null = live (the real clock); a number = scrubbed minutes of day */
+var solarTopHex = null;       /* the current solar palette's top colour, for theme-color */
+var solarCurAlt = null;       /* the sun altitude (deg) the last applySolarTheme painted with */
+var solarInfoCache = { key: "", info: null };
+/* ---- SunCalc core (same formulas as the library) ---- */
+var SC_RAD = Math.PI / 180, SC_DAYMS = 1000 * 60 * 60 * 24, SC_J1970 = 2440588, SC_J2000 = 2451545, SC_J0 = 0.0009;
+var SC_E = SC_RAD * 23.4397; /* obliquity of the Earth */
+function scToJulian(date){ return date.valueOf() / SC_DAYMS - 0.5 + SC_J1970; }
+function scFromJulian(j){ return new Date((j + 0.5 - SC_J1970) * SC_DAYMS); }
+function scToDays(date){ return scToJulian(date) - SC_J2000; }
+function scRightAscension(l, b){ return Math.atan2(Math.sin(l) * Math.cos(SC_E) - Math.tan(b) * Math.sin(SC_E), Math.cos(l)); }
+function scDeclination(l, b){ return Math.asin(Math.sin(b) * Math.cos(SC_E) + Math.cos(b) * Math.sin(SC_E) * Math.sin(l)); }
+function scAzimuth(H, phi, dec){ return Math.atan2(Math.sin(H), Math.cos(H) * Math.sin(phi) - Math.tan(dec) * Math.cos(phi)); }
+function scAltitude(H, phi, dec){ return Math.asin(Math.sin(phi) * Math.sin(dec) + Math.cos(phi) * Math.cos(dec) * Math.cos(H)); }
+function scSiderealTime(d, lw){ return SC_RAD * (280.16 + 360.9856235 * d) - lw; }
+function scSolarMeanAnomaly(d){ return SC_RAD * (357.5291 + 0.98560028 * d); }
+function scEclipticLongitude(M){
+var C = SC_RAD * (1.9148 * Math.sin(M) + 0.02 * Math.sin(2 * M) + 0.0003 * Math.sin(3 * M));
+var P = SC_RAD * 102.9372;
+return M + C + P + Math.PI;
+}
+function scSunCoords(d){
+var M = scSolarMeanAnomaly(d), L = scEclipticLongitude(M);
+return { dec: scDeclination(L, 0), ra: scRightAscension(L, 0) };
+}
+/* SunCalc.getPosition: returns altitude / azimuth in radians.
+   Azimuth follows SunCalc's convention (from the south, going
+   west); solarPosition below also derives the compass bearing
+   (from north, clockwise) that photographers read. */
+function scGetPosition(date, lat, lng){
+var lw = SC_RAD * -lng, phi = SC_RAD * lat, d = scToDays(date);
+var c = scSunCoords(d), H = scSiderealTime(d, lw) - c.ra;
+return { azimuth: scAzimuth(H, phi, c.dec), altitude: scAltitude(H, phi, c.dec) };
+}
+function scJulianCycle(d, lw){ return Math.round(d - SC_J0 - lw / (2 * Math.PI)); }
+function scApproxTransit(Ht, lw, n){ return SC_J0 + (Ht + lw) / (2 * Math.PI) + n; }
+function scSolarTransitJ(ds, M, L){ return SC_J2000 + ds + 0.0053 * Math.sin(M) - 0.0069 * Math.sin(2 * L); }
+function scHourAngle(h, phi, dec){ return Math.acos((Math.sin(h) - Math.sin(phi) * Math.sin(dec)) / (Math.cos(phi) * Math.cos(dec))); }
+function scGetSetJ(h, lw, phi, dec, n, M, L){
+var w = scHourAngle(h, phi, dec), a = scApproxTransit(w, lw, n);
+return scSolarTransitJ(a, M, L);
+}
+/* SunCalc.getTimes for the pairs this panel shows:
+   sunrise / sunset at -0.833°, and the golden windows from the
+   +6° pair — the morning window runs sunrise → goldenHourEnd,
+   the evening window runs goldenHour → sunset, exactly the
+   definitions Lightfield reads off SunCalc. */
+function scGetDayTimes(date, lat, lng){
+var lw = SC_RAD * -lng, phi = SC_RAD * lat, d = scToDays(date);
+var n = scJulianCycle(d, lw), ds = scApproxTransit(0, lw, n);
+var M = scSolarMeanAnomaly(ds), L = scEclipticLongitude(M), dec = scDeclination(L, 0);
+var Jnoon = scSolarTransitJ(ds, M, L);
+function pair(angleDeg){
+var Jset = scGetSetJ(angleDeg * SC_RAD, lw, phi, dec, n, M, L);
+if(typeof Jset !== "number" || isNaN(Jset)) return [null, null];
+var Jrise = Jnoon - (Jset - Jnoon);
+return [scFromJulian(Jrise), scFromJulian(Jset)];
+}
+var sun = pair(-0.833), gold = pair(6);
+return { sunrise: sun[0], sunset: sun[1], goldenHourEnd: gold[0], goldenHour: gold[1], solarNoon: scFromJulian(Jnoon) };
+}
+/* ---- dates & times: the panel speaks JST (the places are all
+   in Japan), whatever the device's own zone happens to be ---- */
+function solarParseDate(str){
+var p = String(str || "").split("-");
+if(p.length !== 3) return null;
+var y = Number(p[0]), m = Number(p[1]), d = Number(p[2]);
+if(!y || !m || !d) return null;
+return { y: y, m: m, d: d };
+}
+function solarInstant(dateStr, minutes){
+var pd = solarParseDate(dateStr);
+if(!pd) return new Date();
+return new Date(Date.UTC(pd.y, pd.m - 1, pd.d) + (minutes - 540) * 60000);
+}
+function solarJstMinutesOfDay(date){
+if(!date) return null;
+var mins = Math.floor(date.getTime() / 60000) + 540;
+return ((mins % 1440) + 1440) % 1440;
+}
+function solarFmtTime(mins){
+if(mins === null || typeof mins !== "number" || isNaN(mins)) return "--:--";
+mins = ((Math.round(mins) % 1440) + 1440) % 1440;
+return String(Math.floor(mins / 60)).padStart(2, "0") + ":" + String(mins % 60).padStart(2, "0");
+}
+function solarEffectiveMinutes(){
+if(solarScrubMinutes !== null) return solarScrubMinutes;
+var now = new Date();
+return now.getHours() * 60 + now.getMinutes();
+}
+function solarTimeLabel(){ return solarFmtTime(solarEffectiveMinutes()); }
+function solarPositionNow(){
+var mins = solarEffectiveMinutes();
+var inst = solarInstant(state.solar.date, mins);
+var pos = scGetPosition(inst, state.solar.lat, state.solar.lon);
+var altDeg = pos.altitude / SC_RAD;
+var azCompass = ((pos.azimuth / SC_RAD) + 180) % 360;
+return { altitude: altDeg, azimuth: azCompass, minutes: mins };
+}
+function solarDayInfo(){
+var key = state.solar.date + "|" + state.solar.lat + "|" + state.solar.lon;
+if(solarInfoCache.key === key && solarInfoCache.info) return solarInfoCache.info;
+var pd = solarParseDate(state.solar.date);
+var noonInst = pd ? new Date(Date.UTC(pd.y, pd.m - 1, pd.d, 3, 0)) : new Date();
+var t = scGetDayTimes(noonInst, state.solar.lat, state.solar.lon);
+var info = {
+sunrise: solarJstMinutesOfDay(t.sunrise), sunset: solarJstMinutesOfDay(t.sunset),
+goldenEnd: solarJstMinutesOfDay(t.goldenHourEnd), goldenStart: solarJstMinutesOfDay(t.goldenHour)
+};
+solarInfoCache = { key: key, info: info };
+return info;
+}
+/* ---- the palette: the hand-tuned themes become keyframes on
+   the sun's altitude, interpolated in the same colour space
+   (mixPal / palColors) the theme crossfades already use ---- */
+var SOLAR_STOPS = [
+{ alt: -18, c: palColors({ top: "#131f30", mid: "#102335", bot: "#081726", crest: "#b9d9ea", trough: "#245a82", deep: "#072a46", line: "150,195,220", glow: "170,215,240" }) },
+{ alt: -8, c: palColors(PALETTES.night) },
+{ alt: -4, c: palColors({ top: "#4c4a6e", mid: "#37456a", bot: "#1f3049", crest: "#e6dbc9", trough: "#4e6391", deep: "#1c385c", line: "205,195,205", glow: "225,165,125" }) },
+{ alt: 0, c: palColors({ top: "#e9a26b", mid: "#8a6a8e", bot: "#3c4e6c", crest: "#fff0d6", trough: "#7d8cbc", deep: "#2e4a75", line: "255,215,175", glow: "255,180,110" }) },
+{ alt: 6, c: palColors({ top: "#c3d9d6", mid: "#82b2bd", bot: "#4a85a0", crest: "#fffbe8", trough: "#63b2cf", deep: "#2a739e", line: "255,255,255", glow: "255,235,190" }) },
+{ alt: 12, c: palColors(PALETTES.morning) },
+{ alt: 25, c: palColors({ top: "#a5d2e6", mid: "#65a9c7", bot: "#3a85ab", crest: "#f2feff", trough: "#57b4de", deep: "#1e6ea6", line: "255,255,255", glow: "255,248,215" }) },
+{ alt: 40, c: palColors(PALETTES.day) }
+];
+function solarPaletteAt(alt){
+if(alt <= SOLAR_STOPS[0].alt) return SOLAR_STOPS[0].c;
+for(var i = 1; i < SOLAR_STOPS.length; i++){
+if(alt <= SOLAR_STOPS[i].alt){
+var a = SOLAR_STOPS[i - 1], b = SOLAR_STOPS[i];
+return mixPal(a.c, b.c, (alt - a.alt) / (b.alt - a.alt));
+}
+}
+return SOLAR_STOPS[SOLAR_STOPS.length - 1].c;
+}
+function solarRgbHex(c){
+function h(v){ return Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0"); }
+return "#" + h(c[0]) + h(c[1]) + h(c[2]);
+}
+function solarDiscreteTheme(alt){
+if(alt < -6) return "night";
+if(alt < 2.5) return "evening";
+if(alt < 14) return "morning";
+return "day";
+}
+var SOLAR_COMPASS = ["北","北北東","北東","東北東","東","東南東","南東","南南東","南","南南西","南西","西南西","西","西北西","北西","北北西"];
+function solarCompassLabel(deg){ return SOLAR_COMPASS[Math.round((((deg % 360) + 360) % 360) / 22.5) % 16]; }
+/* how much moon the solar light carries, read by drawWater
+   while 実太陽 is on (the normal pond and the rain viewing
+   share this water): none once the sun is up, full once it
+   is well set (alt <= -8°, the night keyframe of both the
+   water stops and the fire stops), easing linearly between —
+   so twilight over the water deepens gradually instead of
+   the moon snapping on at the discrete night bucket's edge.
+   Before the first solar paint (or if it ever failed), the
+   discrete bucket answers, exactly as it always did. */
+function solarMoonTarget(){
+if(typeof solarCurAlt !== "number" || solarCurAlt === null || isNaN(solarCurAlt)) return state.theme === "night" ? 1 : 0;
+return Math.max(0, Math.min(1, -solarCurAlt / 8));
+}
+function setSolarPalette(colors, instant){
+if(instant || !curPal){ curPal = colors; fromPal = colors; palT = 1; }
+else { fromPal = curPal; curPal = colors; palT = 0; }
+}
+function applySolarTheme(instant){
+if(state.themeMode !== "solar") return;
+try{
+var pos = solarPositionNow();
+var colors = solarPaletteAt(pos.altitude);
+setSolarPalette(colors, instant);
+solarTopHex = solarRgbHex(colors.top);
+solarCurAlt = pos.altitude;
+state.theme = solarDiscreteTheme(pos.altitude);
+document.documentElement.setAttribute("data-theme", state.theme);
+updateSceneTopColor();
+syncSolarPanelInfo(pos);
+syncViewSettingsPill();
+}catch(e){
+/* a solar failure must never reach the caller: this runs in
+   the startup sequence and on a 30s tick, and an exception
+   escaping from here once froze the app's motion with it.
+   Fall back to the plain clock theme for this open; the
+   saved place / date stay untouched, so the next open can
+   try 実太陽 again. */
+state.themeMode = "auto";
+try{ applyTheme("auto", instant); }catch(e2){}
+if(window.console && console.warn) console.warn("migiwamemo: 実太陽の適用に失敗したため自動テーマに戻しました", e);
+}
+}
+/* ---- the sub-panel: inputs, readouts, golden windows ---- */
+function syncSolarPanel(){
+var panel = document.getElementById("solarPanel");
+if(panel) panel.hidden = state.themeMode !== "solar";
+if(state.themeMode !== "solar") return;
+var dateEl = document.getElementById("solarDate");
+if(dateEl && dateEl.value !== state.solar.date) dateEl.value = state.solar.date;
+var latEl = document.getElementById("solarLat");
+if(latEl && document.activeElement !== latEl) latEl.value = String(state.solar.lat);
+var lonEl = document.getElementById("solarLon");
+if(lonEl && document.activeElement !== lonEl) lonEl.value = String(state.solar.lon);
+Array.prototype.forEach.call(document.querySelectorAll("[data-solar-place]"), function(b){
+b.setAttribute("aria-pressed", b.dataset.solarPlace === state.solar.place ? "true" : "false");
+});
+syncSolarPanelInfo(null);
+}
+function syncSolarPanelInfo(pos){
+if(state.themeMode !== "solar") return;
+if(!pos) pos = solarPositionNow();
+var info = solarDayInfo();
+var scrub = document.getElementById("solarScrub");
+if(scrub && document.activeElement !== scrub) scrub.value = String(Math.round(pos.minutes));
+var timeVal = document.getElementById("solarTimeVal");
+if(timeVal) timeVal.textContent = solarFmtTime(pos.minutes);
+var altVal = document.getElementById("solarAltVal");
+if(altVal) altVal.textContent = "太陽高度 " + pos.altitude.toFixed(1) + "°";
+var liveNote = document.getElementById("solarLiveNote");
+if(liveNote) liveNote.textContent = solarScrubMinutes === null ? "いまの時刻の光" : "スクラブ中";
+var sunEl = document.getElementById("solarSunTimes");
+if(sunEl) sunEl.textContent = "日の出 " + solarFmtTime(info.sunrise) + " ／ 日の入り " + solarFmtTime(info.sunset);
+var goldEl = document.getElementById("solarGolden");
+if(goldEl){
+var am = (info.sunrise !== null && info.goldenEnd !== null) ? solarFmtTime(info.sunrise) + "〜" + solarFmtTime(info.goldenEnd) : "--";
+var pm = (info.goldenStart !== null && info.sunset !== null) ? solarFmtTime(info.goldenStart) + "〜" + solarFmtTime(info.sunset) : "--";
+goldEl.textContent = "金色の窓：朝 " + am + " ／ 夕 " + pm;
+}
+var posEl = document.getElementById("solarPos");
+if(posEl) posEl.textContent = "高度 " + pos.altitude.toFixed(1) + "° ・ 方位 " + Math.round(pos.azimuth) + "°（" + solarCompassLabel(pos.azimuth) + "）・ " + (SOLAR_PLACES[state.solar.place] ? SOLAR_PLACES[state.solar.place].label : "手入力の場所");
+var gAm = document.getElementById("solarGoldAm"), gPm = document.getElementById("solarGoldPm");
+function placeGold(el, from, to){
+if(!el) return;
+if(from === null || to === null || to <= from){ el.style.display = "none"; return; }
+el.style.display = "block";
+el.style.left = (from / 1440 * 100) + "%";
+el.style.width = ((to - from) / 1440 * 100) + "%";
+}
+placeGold(gAm, info.sunrise, info.goldenEnd);
+placeGold(gPm, info.goldenStart, info.sunset);
+}
+/* panel wiring (elements exist: this script runs after the DOM) */
+(function wireSolarPanel(){
+var dateEl = document.getElementById("solarDate");
+if(dateEl) dateEl.addEventListener("change", function(){
+if(/^\d{4}-\d{2}-\d{2}$/.test(dateEl.value)){ state.solar.date = dateEl.value; save(); solarInfoCache.key = ""; applySolarTheme(false); }
+});
+Array.prototype.forEach.call(document.querySelectorAll("[data-solar-place]"), function(b){
+b.addEventListener("click", function(){
+var key = b.dataset.solarPlace;
+state.solar.place = key;
+var preset = SOLAR_PLACES[key];
+if(preset){ state.solar.lat = preset.lat; state.solar.lon = preset.lon; }
+save(); solarInfoCache.key = "";
+syncSolarPanel(); applySolarTheme(false);
+});
+});
+function coordChanged(){
+var latEl = document.getElementById("solarLat"), lonEl = document.getElementById("solarLon");
+var lat = parseFloat(latEl ? latEl.value : ""), lon = parseFloat(lonEl ? lonEl.value : "");
+if(isNaN(lat) || isNaN(lon)) return;
+state.solar.lat = Math.min(90, Math.max(-90, lat));
+state.solar.lon = Math.min(180, Math.max(-180, lon));
+state.solar.place = "custom";
+save(); solarInfoCache.key = "";
+Array.prototype.forEach.call(document.querySelectorAll("[data-solar-place]"), function(b){
+b.setAttribute("aria-pressed", b.dataset.solarPlace === "custom" ? "true" : "false");
+});
+applySolarTheme(false);
+}
+var latEl2 = document.getElementById("solarLat"), lonEl2 = document.getElementById("solarLon");
+if(latEl2) latEl2.addEventListener("input", coordChanged);
+if(lonEl2) lonEl2.addEventListener("input", coordChanged);
+var scrub = document.getElementById("solarScrub");
+if(scrub) scrub.addEventListener("input", function(){
+var v = parseInt(scrub.value, 10);
+if(isNaN(v)) return;
+solarScrubMinutes = Math.min(1440, Math.max(0, v)) % 1440;
+applySolarTheme(true); /* scrubbing recolours the water at once */
+});
+var nowBtn = document.getElementById("solarNowBtn");
+if(nowBtn) nowBtn.addEventListener("click", function(){
+solarScrubMinutes = null;
+applySolarTheme(false);
+toast("いまの時刻の光に戻しました");
+});
+})();
+/* while 実太陽 is live (not scrubbed), the light keeps following
+   the real clock — checked twice a minute alongside the auto
+   theme's own minute tick */
+setInterval(function(){
+if(state.themeMode === "solar" && solarScrubMinutes === null) applySolarTheme(false);
+}, 30000);
+
 /* ---------------- theme / rain / wave buttons ---------------- */
 /* automatic theme: the palette follows the real clock —
    5–9 morning, 9–17 day, 17–20 evening, otherwise night */
@@ -12248,7 +12855,7 @@ function syncViewSettingsPill(){
 var txt = document.getElementById("viewPillText");
 var iconEl = document.getElementById("viewPillIcon");
 if(!txt) return;
-var timeLabel = ({morning:"朝",day:"昼",evening:"夕",night:"夜"})[state.theme] || "夜";
+var timeLabel = state.themeMode === "solar" ? ("実太陽 " + solarTimeLabel()) : (({morning:"朝",day:"昼",evening:"夕",night:"夜"})[state.theme] || "夜");
 var effSeason = "winter";
 try{ effSeason = effectiveSeason(); }catch(e){}
 var sLabels = (typeof SEASON_LABELS !== "undefined" && SEASON_LABELS) ? SEASON_LABELS : {spring:"春",summer:"夏",autumn:"秋",winter:"冬"};
@@ -12258,25 +12865,36 @@ var surfaceLabel = surfLabels[state.surfaceMode] || "言葉";
 txt.textContent = timeLabel + "・" + seasonLabel + "・" + surfaceLabel;
 if(iconEl){
 var icons = {
+solar:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8V3M9.2 5.4 12 2.6l2.8 2.8M4 18h16M7.5 18a4.5 4.5 0 0 1 9 0M2.5 21h19"/></svg>',
 morning:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v3M5.6 5.6l1.4 1.4M18.4 5.6 17 7M3 18h18M7 18a5 5 0 0 1 10 0"/></svg>',
 day:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
 evening:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 9V5M5.6 10.6 7 9.2M18.4 10.6 17 9.2M3 18h18M7 18a5 5 0 0 1 10 0M3 21h18"/></svg>',
 night:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.6 14.2A8.8 8.8 0 0 1 9.8 3.4a.6.6 0 0 0-.8-.8 10.5 10.5 0 1 0 12.4 12.4.6.6 0 0 0-.8-.8z"/></svg>'
 };
-iconEl.innerHTML = icons[state.theme] || icons.night;
+iconEl.innerHTML = state.themeMode === "solar" ? icons.solar : (icons[state.theme] || icons.night);
 }
 }
 function syncThemeButtons(){
 Array.prototype.forEach.call(document.querySelectorAll("[data-theme-btn]"), function(b){
 var pressed = b.dataset.themeBtn === "auto"? state.themeMode === "auto"
-: state.themeMode !== "auto" && b.dataset.themeBtn === state.theme;
+: b.dataset.themeBtn === "solar"? state.themeMode === "solar"
+: state.themeMode === "manual" && b.dataset.themeBtn === state.theme;
 b.setAttribute("aria-pressed", pressed? "true": "false");
 });
 var tv = document.getElementById("timeMenuValue");
-if(tv) tv.textContent = state.themeMode === "auto" ? "自動" : ({morning:"朝",day:"昼",evening:"夕",night:"夜"})[state.theme] || "自動";
+if(tv) tv.textContent = state.themeMode === "auto" ? "自動" : state.themeMode === "solar" ? "実太陽" : ({morning:"朝",day:"昼",evening:"夕",night:"夜"})[state.theme] || "自動";
+syncSolarPanel();
 syncViewSettingsPill();
 }
 function applyTheme(name, instant){
+if(name === "solar"){
+state.themeMode = "solar";
+save();
+syncThemeButtons();
+applySolarTheme(instant);
+return;
+}
+solarScrubMinutes = null; /* leaving 実太陽 drops the scrub: coming back starts from the live clock again */
 if(name === "auto"){
 state.themeMode = "auto";
 state.theme = themeForHour(new Date().getHours());
@@ -12305,6 +12923,7 @@ Array.prototype.forEach.call(document.querySelectorAll("[data-theme-btn]"), func
 b.addEventListener("click", function(){
 applyTheme(b.dataset.themeBtn, false);
 if(b.dataset.themeBtn === "auto") toast("テーマは時刻に合わせて自動で変わります（いまは" + ({morning:"朝",day:"昼",evening:"夕",night:"夜"})[state.theme] + "）");
+if(b.dataset.themeBtn === "solar") toast("実太陽：選んだ日と場所の太陽で水面が染まります");
 });
 });
 /* ---------------- season control ----------------
@@ -13560,7 +14179,7 @@ showTodayBanner();
 }
 
 /* ---------------- init ---------------- */
-applyTheme(state.themeMode === "auto"? "auto": (state.theme || "day"), true);
+applyTheme(state.themeMode === "auto"? "auto": state.themeMode === "solar"? "solar": (state.theme || "day"), true);
 if(state.memos.length){
 /* on open, saved words surface one after another in a left-to-right flow */
 state.memos.forEach(function(m){ m.surfacedAt = Math.max(m.surfacedAt||0, Date.now() - 1000*60*60*24*4);});
