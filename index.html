@@ -1931,6 +1931,14 @@
         <div class="rain-scale"><span style="--p:0">少なめ</span><span style="--p:.5">ふつう</span><span style="--p:1">最大</span></div>
         <p class="rain-hint" style="margin-top:4px;"><span>時々、数発が横に並んでほぼ同時に開きます。量を上げるほど回数も発数も増えます</span></p>
       </div>
+      <div class="rain-control view-control" id="hanabiRapidControl" hidden>
+        <label>連発 <output id="hanabiRapidVal">オフ</output></label>
+        <div class="wake-chips" role="group" aria-label="連発の切り替え">
+          <button type="button" class="wake-chip" id="hanabiRapidOff" aria-pressed="true">オフ</button>
+          <button type="button" class="wake-chip" id="hanabiRapidOn" aria-pressed="false">オン</button>
+        </div>
+        <p class="rain-hint" style="margin-top:4px;"><span>オンの間は短い間隔で間断なく上がり続けます。同時に開く玉も増え、一斉打ち上げも時々混ざります</span></p>
+      </div>
       <div class="rain-control" id="wakeLockControl">
         <label>画面を消灯しない <output id="wakeLockVal">10分間</output></label>
         <div class="wake-chips" role="group" aria-label="消灯しない時間">
@@ -2127,7 +2135,7 @@
           <p>水面に一度に出る言葉は数に限りがあります：ブイで固定したものと今日の一枚・記念日の記憶は常に浮かび、残りは新しい順に上限までです。待っている言葉は汀リストに残り、一覧から選ぶと水面に浮かび上がります。水面の下のボタンで古い言葉へ入れ替えることもできます。上限は「設定」の「水面に出す数」で変えられます</p>
           <p>「記入」を開くと、水面だけを背景にした大画面で書けます。名言・記憶・メモ・日記はすべて同じ画面で、書いている間はボタンも浮かぶ言葉も隠れて、水面だけが見えます。日記は水面には浮かばず、汀リストの「日記」に残ります。書きかけの日記は下書きとして自動で残ります</p>
           <p>「読み込む」では、person-memo形式のJSON（records／peopleを持つファイル）も取り込めます。名言（kotono）は本文末尾の発言者名と作品タグから出典を作り、日付もそのまま記録します（日付はカード表面には出ず、詳細と汀リストで見られます）。hobby／workは記憶、quickは日記として取り込み、peopleIdsの人物名はタグに入るので名前でも探せます</p>
-          <p>「鑑賞」ボタンは押すたびに 雨の鑑賞 → 焚き火の鑑賞 → 花火の鑑賞 → なし と切り替わります。どれも言葉がひとつずつ交代で浮かび上がる鑑賞モードで、焚き火では画面の下の水面に炎の映り込みが伸び、大燃えのたびに次のカードへ替わります。雨の鑑賞で季節が夏のときは、遠くの雷が時々鳴ります：水面全体がほのかに明滅し、ときどき（3回に1回ほど、長く静かだった後の1発ではもっとよく）太くぼやけた稲光の線が薄く映り、少し遅れて小さな雷鳴が雨音に重なります（サウンドがオフのときは光だけです）。遠雷の間隔は1秒から90秒まで選べ、一番左の「ランダム」では1〜20秒の抽選になり、静かな時期と活発な時期が数分ごとに入れ替わります。短い間隔が続いた後は少し長く開き、間隔が詰まったときは雷鳴が間引かれたり遅れが短くなったりします。明滅の色味は1発ごとに白青から淡い紫の間でわずかに変わります。調整（雨の頻度／遠雷の間隔／炎の勢い／入れ替わり／大燃えの間隔／打ち上げの頻度／花火の大きさ／一斉打ち上げの量）は、鑑賞ピルの横にある小さなスライダーのアイコンを押したときだけ開くパネルで行え、設定はこの端末に保存されます。アイコンをもう一度押すか、パネルの外を押すと閉じます。同じパネルの「画面を消灯しない」では、鑑賞中に端末の自動ロックを無視して画面を点けたままにする時間を しない／5分／10分／30分／鑑賞中ずっと から選べます（初期設定は10分）。鑑賞を始めたときから数え、画面に触れるたびに数え直します。時間が過ぎたり鑑賞を終えたりすると、端末の設定に戻ります。対応していないブラウザでは効きません</p>
+          <p>「鑑賞」ボタンは押すたびに 雨の鑑賞 → 焚き火の鑑賞 → 花火の鑑賞 → なし と切り替わります。どれも言葉がひとつずつ交代で浮かび上がる鑑賞モードで、焚き火では画面の下の水面に炎の映り込みが伸び、大燃えのたびに次のカードへ替わります。雨の鑑賞で季節が夏のときは、遠くの雷が時々鳴ります：水面全体がほのかに明滅し、ときどき（3回に1回ほど、長く静かだった後の1発ではもっとよく）太くぼやけた稲光の線が薄く映り、少し遅れて小さな雷鳴が雨音に重なります（サウンドがオフのときは光だけです）。遠雷の間隔は1秒から90秒まで選べ、一番左の「ランダム」では1〜20秒の抽選になり、静かな時期と活発な時期が数分ごとに入れ替わります。短い間隔が続いた後は少し長く開き、間隔が詰まったときは雷鳴が間引かれたり遅れが短くなったりします。明滅の色味は1発ごとに白青から淡い紫の間でわずかに変わります。調整（雨の頻度／遠雷の間隔／炎の勢い／入れ替わり／大燃えの間隔／打ち上げの頻度／花火の大きさ／一斉打ち上げの量／連発）は、鑑賞ピルの横にある小さなスライダーのアイコンを押したときだけ開くパネルで行え、設定はこの端末に保存されます。アイコンをもう一度押すか、パネルの外を押すと閉じます。同じパネルの「画面を消灯しない」では、鑑賞中に端末の自動ロックを無視して画面を点けたままにする時間を しない／5分／10分／30分／鑑賞中ずっと から選べます（初期設定は10分）。鑑賞を始めたときから数え、画面に触れるたびに数え直します。時間が過ぎたり鑑賞を終えたりすると、端末の設定に戻ります。対応していないブラウザでは効きません</p>
           <p>鑑賞中は、5秒さわらないでいると上のボタン類（統合ピルと「記入」も含みます）がゆっくり薄くなって消え、景色だけになります。画面を押せばボタンは戻り、また5秒で消えます。ボタンが消えている間も、右上の小さな印（焚き火なら炎、雨なら雫、花火なら花火の印）が鑑賞中の合図として薄く残り、押せばボタンを呼び戻せます。統合ピルのシートや調整パネルを開いている間はボタンは消えません。鑑賞を終えるときは、ボタンを呼び戻してから「鑑賞」ピルを押します</p>
           <p>花火の鑑賞では、焚き火と砂地がなくなり、画面が星空の夜空（上）と水面（下）に分かれます（水際は画面の55%あたり）。時間の設定が朝や昼でも、花火の間だけ空は夜空になり、抜ければ元の時間に戻ります。花火はランダムな間隔で何発も上がり、時々3〜6発が横に並び、少しずつずれて上がる一斉打ち上げもあります。色は金系が中心で、赤・青・緑・紫・白銀の色玉も混ざります（中心から外周へ同系色に変わる玉と、単色系の玉があります）。花火は点が広がる玉が基本で、大きさは小・中・大、内側にもう一玉開く「芯入り」、外と内が少し時間差で開く「二重丸」、落ちながら強く点滅する「点滅」といったバリエーションがあります。花火は水際の少し下から小さい光点で上がり、頂点で一瞬止まってから開きます。花火モードの玉はキレのある動き（案A）で、焚き火の夏花火はゆっくり幻想的な動き（案B）です。点の花火は全ての粒が中心の1点から飛び出して円盤全体に広がり（真ん中にも粒が分布します）、開いたあとは粒ごとに別々の弧を描いて崩れながら、バラバラに点滅して消えていきます（輪の形のまま全体で落ちることはありません）。一斉打ち上げは同時ではなく少しずつずらして上がります。開いた花火は水面にも映り、波に揺れながら、粒が落ちるにつれて水際へ寄って伸び、淡くなって消えます。サウンドがオンのときは、打ち上げに合わせて花火の音も鳴ります：1発ごとに打ち上げの音から破裂までが開く瞬間に重なり、玉の大きさで音の高さと大きさが少しずつ変わります。大きな玉の一部はより大きな破裂音で開き、一斉打ち上げのときは花火大会のような音がまとめて流れます（同時に鳴る花火の音は最大3つまでです）。カードは水面の下寄り・端寄りに1枚だけ浮かびます</p>
           <p>「今日の一枚」の知らせは、1日に1回だけ（その日最初に開いたとき）、画面の下のほうに小さく出て、数秒でひとりでに消えます。その間、今日の一枚のカード自体も軽く光ります。知らせがカードの操作を妨げることはありません</p>
@@ -2283,8 +2291,9 @@ if(typeof state.rainPanelCollapsed !== "boolean") state.rainPanelCollapsed = fal
    device like the rain settings. The bonfire side carries its own
    two sliders: 炎の勢い (firePower 1–10) and 大燃えの間隔 (surgeSec
    8–30s); the fireworks side carries its own three: 打ち上げの頻度
-   (hanabiFreq 1–10), 花火の大きさ (hanabiSize 1–10) and 一斉打ち上げ
-   の量 (hanabiVolley 1–10); カードの入れ替わり (showcaseSec) is
+   (hanabiFreq 1–10), 花火の大きさ (hanabiSize 1–10), 一斉打ち上げ
+   の量 (hanabiVolley 1–10) and 連発 (hanabiRapid on/off); カードの
+   入れ替わり (showcaseSec) is
    shared by every viewing mode. */
 if(["none","rain","fire","hanabi"].indexOf(state.viewMode) === -1) state.viewMode = "none";
 if(typeof state.firePower !== "number" || isNaN(state.firePower)) state.firePower = 5;
@@ -2297,6 +2306,10 @@ if(typeof state.hanabiSize !== "number" || isNaN(state.hanabiSize)) state.hanabi
 state.hanabiSize = Math.min(10, Math.max(1, Math.round(state.hanabiSize)));
 if(typeof state.hanabiVolley !== "number" || isNaN(state.hanabiVolley)) state.hanabiVolley = 5;
 state.hanabiVolley = Math.min(10, Math.max(1, Math.round(state.hanabiVolley)));
+/* 連発 (花火の鑑賞のみ): オン中は約0.35–0.9秒間隔で間断なく
+   上がり続け、同時数は5発まで広がる。他の花火設定と同じく
+   端末に保存される */
+if(typeof state.hanabiRapid !== "boolean") state.hanabiRapid = false;
 /* screen wake lock while viewing (鑑賞中に消灯しない時間):
    0 = しない / 5 / 10 / 30 = minutes / -1 = 鑑賞中ずっと.
    Default is 10 minutes, as chosen. Saved on the device like
@@ -6720,13 +6733,31 @@ var FW_COMP_KIND = { gold: "purple", red: "green", blue: "gold", green: "purple"
    fwMakeRoom が収める。 */
 var FW_SIZE_MUL = { S: 0.70, M: 1, L: 1.32 };
 var FW_COUNT_MUL = { S: 0.62, M: 1, L: 1.38 };
-function fwPickPointVar(){
+function fwPickPointVar(sizeW){
 var rs = Math.random();
 var structure = rs < 0.34 ? "plain" : rs < 0.56 ? "core" : rs < 0.78 ? "double" : "strobe";
 var rz = Math.random();
-var sizeTier = rz < 0.30 ? "S" : rz < 0.70 ? "M" : "L";
+/* 大きさ段階の出現率: 既定は S30%／M40%／L30% で、焚き火の
+   夏花火と通常モードの反射花火はこの固定率のまま。花火の鑑賞
+   だけが sizeW ([Sの率, Mの率]) を渡し、大きさスライダーの
+   位置で出現率を寄せる (fwHanabiSizeWeights) */
+var sCut = sizeW ? sizeW[0] : 0.30;
+var mCut = sizeW ? sizeW[0] + sizeW[1] : 0.70;
+var sizeTier = rz < sCut ? "S" : rz < mCut ? "M" : "L";
 return { fwType: "peony", structure: structure, sizeTier: sizeTier, kind: fwPickColorKind(), mono: Math.random() < 0.40 };
 }
+/* 花火の鑑賞専用の出現率: 大きさスライダー (hanabiSize 1–10)
+   で小/中/大の出やすさが滑らかに寄る。1 = S70%／M25%／L5%
+   (小中心)、5 (既定) = S30%／M40%／L30% (従来どおり)、
+   10 = S5%／M25%／L70% (大中心)。1–5 と 5–10 の2区間を
+   それぞれ線形に補間する。全体倍率 (sizeF) と半径キャップは
+   従来どおりで、ここは出現率だけを動かす */
+function fwHanabiSizeWeights(){
+var s = state.hanabiSize || 5;
+if(s <= 5){ var t1 = (s - 1) / 4; return [0.70 - 0.40 * t1, 0.25 + 0.15 * t1]; }
+var t2 = (s - 5) / 5; return [0.30 - 0.25 * t2, 0.40 - 0.15 * t2];
+}
+function fwPickHanabiVar(){ return fwPickPointVar(fwHanabiSizeWeights()); }
 function fwPickShellVar(){
 /* 柳 (willow) は引退した: その開花形 — 間引きも揺らぎも
    中心充填もない正確な同心リング (全星が 0.16…1.00 の
@@ -7209,13 +7240,13 @@ if(hbBursts.length >= 9) return; /* absolute safety cap on the array (the simult
 var fxA = FW_EFFECTS.A; /* 花火モード = 案A (リアル寄り) */
 var sizeF = 0.65 + ((state.hanabiSize || 5) - 1) / 9 * 0.95; /* 1: 0.65 … 5: ~1.07 … 10: 1.60 — 調整パネルの「花火の大きさ」は全体の倍率として従来どおり */
 /* 玉の抽選: forcedVar (一斉打ち上げの各枠) があればそれ、
-   無ければ単発の抽選 (fwPickShellVar)。線の型も柳も
-   どちらでも選ばれない (どちらも引退済み) */
+   無ければ花火の鑑賞専用の抽選 (fwPickHanabiVar): 大きさ
+   段階の出現率が大きさスライダーに連動する。焚き火の夏花火・
+   通常モードの反射花火が使う共通抽選 (fwPickShellVar) は
+   固定率 S30/M40/L30 のままで、ここでは使わない。線の型も
+   柳もどちらでも選ばれない (どちらも引退済み) */
 var sv = forcedVar || null;
-if(!sv){
-if(forcedType === "peony") sv = fwPickPointVar();
-else sv = fwPickShellVar();
-}
+if(!sv) sv = fwPickHanabiVar();
 var fwType = sv.fwType;
 var R = (58 + Math.random() * 52) * sizeF * (FW_SIZE_MUL[sv.sizeTier] || 1); /* 大きさの段階 (小/中/大) はスライダー倍率に重なる */
 R = Math.min(R, Math.max(56, horizonY * 0.94));
@@ -7227,11 +7258,14 @@ var ty = tyMin + Math.random() * (tyMax - tyMin);
 var kind = forcedKind || sv.kind || "gold";
 var rays = fwBuildPointVariation("A", sv);
 var delay = delaySec || 0;
-/* 同時数: 同時に存在する玉は最大2発まで。すでに2発以上ある
-   状態で来た3発目以降は、発射を0.6秒ずつずらして待機させる
-   (wait フェーズ)。一斉打ち上げの各枠もこの同じ入口を通る
-   ので、重なりすぎはここで一括して防がれる */
-if(hbBursts.length >= 2) delay = Math.max(delay, 0.6 * (hbBursts.length - 1));
+/* 同時数: 同時に存在する玉は通常は最大2発まで、連発
+   (hanabiRapid) 中は最大5発まで。すでに上限以上ある状態で
+   来た玉は、発射を0.6秒ずつずらして待機させる (wait
+   フェーズ)。一斉打ち上げの各枠もこの同じ入口を通るので、
+   重なりすぎはここで一括して防がれる。粒上限 (900) と適応
+   品質は fwMakeRoom 側で従来どおり効く */
+var hbSimCap = state.hanabiRapid ? 5 : 2;
+if(hbBursts.length >= hbSimCap) delay = Math.max(delay, 0.6 * (hbBursts.length - hbSimCap + 1));
 if(!fwMakeRoom(hbBursts, rays.length)) return;
 /* this shell's sound voice, decided once here: volley shells are
    silent individually (fwSnd "none" — the volley recording plays
@@ -7290,7 +7324,7 @@ var fx2 = W * ((i + 0.5) / n) + (Math.random() - 0.5) * W * 0.05;
    structure), so a volley mixes kinds side by side instead
    of repeating one shell. No slot can draw the retired
    line type or the retired willow. */
-var vVar = i === 0 ? fwPickShellVar() : fwPickPointVar();
+var vVar = fwPickHanabiVar(); /* 一斉打ち上げの各枠も花火の鑑賞の抽選: 大きさの出現率はスライダー連動 */
 fwVolleyMute = true;
 launchHanabiShell(horizonY, fx2, (i < 2 ? i * 0.15 : 0.6 * (i - 1)) + Math.random() * 0.06, null, null, vVar); /* staggered launches: the first two go up together, the 3rd is held back 0.6s and each further shell another 0.6s (同時数ルール), so a volley never stacks more than 2 shells at once; height and size already vary per shell */
 fwVolleyMute = false;
@@ -7298,6 +7332,9 @@ fwVolleyMute = false;
 if(hbBursts.length > hbBeforeVolley) playHanabiVolleySound(); /* one crowd fragment for the whole volley; the shells' own sounds were muted above, so nothing stacks per shell */
 }
 function hbNextDelay(){
+/* 連発中は頻度スライダーではなく、約0.35–0.9秒のランダム
+   間隔で間断なく上がり続ける */
+if(state.hanabiRapid) return 0.35 + Math.random() * 0.55;
 var f = state.hanabiFreq || 5;
 var center = 2.9 - (f - 5) * 0.17; /* freq 1: ~3.6s … 5: ~2.9s … 10: ~2.0s between decisions */
 if(reduceMotion) center *= 1.7;
@@ -10453,14 +10490,20 @@ if(hb.life >= hb.ttl) hbBursts.splice(hu, 1);
 }
 hbTimer -= dtH;
 if(hbTimer <= 0){
-if(hbBursts.length >= 2){
-hbTimer = 0.6; /* 同時数は最大2発: 3発目は0.6秒ずらして様子を見る */
+var hbSimCapNow = state.hanabiRapid ? 5 : 2; /* 同時数: 通常は最大2発、連発中は最大5発 */
+if(hbBursts.length >= hbSimCapNow){
+hbTimer = state.hanabiRapid ? 0.3 : 0.6; /* 上限に達していたら少し待って様子を見る: 枠が空けば次の弾が上がる */
 } else if(Math.random() < hbVolleyChance()){
 launchHanabiVolley(horizonY);
 hbTimer = hbNextDelay() * 1.35; /* a breath after a volley */
 } else {
 launchHanabiShell(horizonY);
-if(Math.random() < 0.28) launchHanabiShell(horizonY); /* now and then, a pair — a would-be 3rd shell is held back 0.6s inside launchHanabiShell */
+if(state.hanabiRapid){
+/* 連発中は時々、大会の音 (一斉打ち上げの録音) を重ねて
+   賑やかさを作る。個別の音と合わせても同時再生は最大3つ
+   までで、playFwSound の上限が間引く */
+if(Math.random() < 0.10) playHanabiVolleySound();
+} else if(Math.random() < 0.28) launchHanabiShell(horizonY); /* now and then, a pair — a would-be 3rd shell is held back by the simultaneous cap inside launchHanabiShell */
 hbTimer = hbNextDelay();
 }
 }
@@ -13298,6 +13341,12 @@ var hbVRange = document.getElementById("hanabiVolleyRange");
 var hbVVal = document.getElementById("hanabiVolleyVal");
 if(hbVRange) hbVRange.value = String(state.hanabiVolley);
 if(hbVVal) hbVVal.textContent = hanabiVolleyLabel(state.hanabiVolley) + "（" + state.hanabiVolley + "/10）";
+var hbROn = document.getElementById("hanabiRapidOn");
+var hbROff = document.getElementById("hanabiRapidOff");
+var hbRVal = document.getElementById("hanabiRapidVal");
+if(hbROn) hbROn.setAttribute("aria-pressed", state.hanabiRapid ? "true" : "false");
+if(hbROff) hbROff.setAttribute("aria-pressed", state.hanabiRapid ? "false" : "true");
+if(hbRVal) hbRVal.textContent = state.hanabiRapid ? "オン" : "オフ";
 }
 function plinkVolLabel(v){
 if(v >= 100) return "連動（100%）";
@@ -13476,6 +13525,17 @@ state.hanabiVolley = Math.min(10, Math.max(1, parseInt(hanabiVolleyRange.value, 
 save(); syncRainControls();
 });
 }
+var hanabiRapidOnBtn = document.getElementById("hanabiRapidOn");
+var hanabiRapidOffBtn = document.getElementById("hanabiRapidOff");
+function setHanabiRapid(on){
+state.hanabiRapid = !!on;
+save(); syncRainControls();
+/* オンにしたら間もなく上がり始めるよう、ショーの時計を
+   近づける (オフに戻すときは通常の頻度計算がそのまま効く) */
+if(on && typeof hbTimer === "number") hbTimer = Math.min(hbTimer, 0.25);
+}
+if(hanabiRapidOnBtn) hanabiRapidOnBtn.addEventListener("click", function(){ setHanabiRapid(true); });
+if(hanabiRapidOffBtn) hanabiRapidOffBtn.addEventListener("click", function(){ setHanabiRapid(false); });
 /* ---------- water-feel levers ----------
    Each lever's visible droplet is a real element (.lever-drop)
    overlaid on the track — NOT the native range thumb, whose
@@ -13701,7 +13761,7 @@ var viewPanelTitle = document.getElementById("viewPanelTitle");
 var viewPanelNote = document.getElementById("viewPanelNote");
 var RAIN_PANEL_NOTE = viewPanelNote? viewPanelNote.textContent: "";
 var FIRE_PANEL_NOTE = "炎の勢いを上げても、炎は白一色にはなりません：明るさには上限があり、色は深い橙〜赤のまま、量と高さで勢いを表します。大燃えは間隔ごとに一度、炎が大きく膨らんで火の粉が舞い、その瞬間にカードが明るくなって次のカードへ交代します。サウンドがオンのとき、パチパチ音が水の音に重なって鳴ります（間隔・大きさ・高さは毎回ランダムです）。スライダーはすぐに反映され、設定はこの端末に保存されます。「画面を消灯しない」では、鑑賞中に端末の自動ロックを無視して画面を点けたままにする時間を選べます（初期設定は10分、画面に触れるたび数え直します）。";
-var HANABI_PANEL_NOTE = "花火は夜空のショーです：時間の設定が朝や昼でも、花火の鑑賞の間だけ空は夜になります（モードを抜ければ元の時間に戻ります）。「打ち上げの頻度」は次の弾までの間隔、「花火の大きさ」は開く円の大きさ、「一斉打ち上げの量」は時々起きる一斉打ち上げの回数と発数を変えます。色は中心の白金から外周の赤金へ変わる金系が中心で、時々赤・青・緑・紫の色玉が混ざります。花火には、全ての粒が中心から飛ぶ点の型と、独立した細い線が開いて全体で落ち、最後は点になって消える線の型があり、玉ごとにランダムに選ばれます。花火モードはキレのある案Aの動き、焚き火の夏花火はゆっくりした案Bの動きです。サウンドがオンのときは打ち上げに合わせて花火の音が鳴ります（1発ごとの音・大きな玉の破裂音・一斉打ち上げの音。同時に鳴るのは最大3つまでで、水の環境音はそのままです）。スライダーはすぐに反映され、設定はこの端末に保存されます。「画面を消灯しない」では、鑑賞中に端末の自動ロックを無視して画面を点けたままにする時間を選べます（初期設定は10分、画面に触れるたび数え直します）。";
+var HANABI_PANEL_NOTE = "花火は夜空のショーです：時間の設定が朝や昼でも、花火の鑑賞の間だけ空は夜になります（モードを抜ければ元の時間に戻ります）。「打ち上げの頻度」は次の弾までの間隔、「花火の大きさ」は開く円の大きさと小・中・大の出やすさ（左へ寄せるほど小さい玉が、右へ寄せるほど大きい玉が増えます）、「一斉打ち上げの量」は時々起きる一斉打ち上げの回数と発数を変えます。「連発」をオンにすると、短い間隔で間断なく上がり続けます（一斉打ち上げも時々混ざります）。色は中心の白金から外周の赤金へ変わる金系が中心で、時々赤・青・緑・紫の色玉が混ざります。花火には、全ての粒が中心から飛ぶ点の型と、独立した細い線が開いて全体で落ち、最後は点になって消える線の型があり、玉ごとにランダムに選ばれます。花火モードはキレのある案Aの動き、焚き火の夏花火はゆっくりした案Bの動きです。サウンドがオンのときは打ち上げに合わせて花火の音が鳴ります（1発ごとの音・大きな玉の破裂音・一斉打ち上げの音。同時に鳴るのは最大3つまでで、水の環境音はそのままです）。スライダーはすぐに反映され、設定はこの端末に保存されます。「画面を消灯しない」では、鑑賞中に端末の自動ロックを無視して画面を点けたままにする時間を選べます（初期設定は10分、画面に触れるたび数え直します）。";
 function syncViewingPill(){
 var mode = state.viewMode;
 if(!rainBtn) return;
@@ -13752,6 +13812,8 @@ var hsc = document.getElementById("hanabiSizeControl");
 if(hsc) hsc.hidden = mode !== "hanabi";
 var hvc = document.getElementById("hanabiVolleyControl");
 if(hvc) hvc.hidden = mode !== "hanabi";
+var hrc = document.getElementById("hanabiRapidControl");
+if(hrc) hrc.hidden = mode !== "hanabi";
 if(viewPanelNote) viewPanelNote.textContent = mode === "fire"? FIRE_PANEL_NOTE: mode === "hanabi"? HANABI_PANEL_NOTE: RAIN_PANEL_NOTE;
 if(mode !== "none"){
 /* levers re-measure now their rows are visible again */
