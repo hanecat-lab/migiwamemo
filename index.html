@@ -1080,23 +1080,36 @@
          onto a row of its own and waste the whole line. It now sits
          at the row's end as a small toggle chip, pushed right, so
          the whole header stays one compact line in both views */
-      .filter-row.filter-main{flex-wrap:nowrap; align-items:center;}
-      .filter-row.filter-main > button{padding:4px 5px; font-size:12.5px; min-height:32px; white-space:nowrap; letter-spacing:.02em;}
+      .filter-row.filter-main{flex-wrap:nowrap; align-items:center; gap:3px;}
+      .filter-row.filter-main > button{padding:4px 4px; font-size:12.5px; min-height:32px; white-space:nowrap; letter-spacing:.02em;}
       .filter-row button.pinned-chip{
         margin-left:auto; flex:none;
         border:1px solid var(--panel-line); border-radius:999px;
         background:rgba(255,255,255,.55); color:var(--ink-soft);
-        padding:3px 10px; min-height:28px; font-size:11.5px; font-weight:600; letter-spacing:.03em;
+        padding:3px 7px; min-height:28px; font-size:11.5px; font-weight:600; letter-spacing:.03em;
       }
       .filter-row button.pinned-chip[aria-pressed="true"]{
         color:var(--accent); font-weight:700; text-decoration:none;
         border-color:var(--accent); background:rgba(255,255,255,.92);
         box-shadow:0 0 0 1px rgba(23,112,127,.25), 0 1px 3px rgba(20,70,95,.16);
       }
+      /* 設定へ chip, right beside 固定のみ: the 設定 fold sits at the
+         very bottom of the scrolling drawer body, under every record,
+         so as records pile up it drifts a long scroll away. This chip
+         opens the fold and scrolls straight to it (see the JS beside
+         the settings toggle). Same small chip language as 固定のみ,
+         in the accent colour so it reads as a way down, not a filter */
+      .filter-row button.settings-jump-chip{
+        flex:none;
+        border:1px solid var(--panel-line); border-radius:999px;
+        background:rgba(255,255,255,.55); color:var(--accent);
+        padding:3px 7px; min-height:28px; font-size:11.5px; font-weight:700; letter-spacing:.03em;
+      }
       @media (max-width:380px){
         .filter-row.filter-main{gap:3px;}
-        .filter-row.filter-main > button{padding:4px 4px; font-size:12px;}
-        .filter-row button.pinned-chip{padding:3px 8px; font-size:11px;}
+        .filter-row.filter-main > button{padding:4px 3px; font-size:11.5px;}
+        .filter-row button.pinned-chip{padding:3px 6px; font-size:11px;}
+        .filter-row button.settings-jump-chip{padding:3px 6px; font-size:11px;}
         .drawer-count{font-size:11px;}
       }
       .shore-list{flex:none; margin-top:8px; display:flex; flex-direction:column; gap:8px; padding-bottom:6px;}
@@ -1372,6 +1385,7 @@
       }
       .sheet-backdrop.open{display:flex;}
       .sheet{
+        position:relative;
         width:min(560px, 100vw); max-height:82vh; overflow-y:auto;
         background:var(--panel); border-radius:20px 20px 0 0; border:1px solid var(--panel-line);
         backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
@@ -1383,7 +1397,18 @@
         .sheet{border-radius:20px;}
       }
       @keyframes sheetUp{from{transform:translateY(26px); opacity:.4;} to{transform:translateY(0); opacity:1;}}
-      .sheet .s-type{font-size:11px; font-weight:700; letter-spacing:.14em; color:var(--accent);}
+      .sheet .s-type{font-size:11px; font-weight:700; letter-spacing:.14em; color:var(--accent); padding-right:44px;}
+      /* top-right ×: a long text used to leave 閉じる only at the
+         very bottom of the sheet, a long scroll away; this closes
+         from the top too (the bottom 閉じる stays where it was) */
+      .sheet-close-x{
+        position:absolute; top:10px; right:10px; z-index:2;
+        width:38px; height:38px; min-height:38px; padding:0;
+        border:0; border-radius:50%; background:transparent;
+        color:var(--ink-soft); font-size:16px; line-height:1; cursor:pointer;
+        display:flex; align-items:center; justify-content:center;
+      }
+      .sheet-close-x:hover{background:rgba(120,160,180,.16);}
       .sheet .s-text{
         font-family:"Shippori Mincho",serif; font-size:20px; line-height:1.85; font-weight:500;
         margin:10px 0 6px; white-space:pre-wrap; word-break:break-word; color:var(--ink);
@@ -1876,6 +1901,7 @@
         <button type="button" data-filter="memo" aria-pressed="false">メモ</button>
         <button type="button" data-filter="diary" aria-pressed="false">日記</button>
         <button type="button" class="pinned-chip" data-filter="pinned" aria-pressed="false">固定のみ</button>
+        <button type="button" class="settings-jump-chip" id="settingsJumpBtn" aria-label="設定へ移動">設定へ ↓</button>
       </div>
       <div class="filter-row tag-row" id="tagFilterRow" hidden role="group" aria-label="タグで絞り込み"></div>
       <div class="view-toggle" role="group" aria-label="見方の切り替え">
@@ -1990,6 +2016,7 @@
 
     <div class="sheet-backdrop" id="sheetBackdrop">
       <div class="sheet" role="dialog" aria-modal="true" aria-label="メモの詳細">
+        <button type="button" class="sheet-close-x" id="sheetCloseTop" aria-label="閉じる">✕</button>
         <div class="s-type" id="sheetType"></div>
         <p class="s-text" id="sheetText"></p>
         <div class="s-meta" id="sheetMeta"></div>
@@ -2355,14 +2382,16 @@ setTimeout(function(){ try{ if(src) src.stop(); }catch(e){} }, 900);
 function maybePlayRainPlink(){
 /* one soft plink for some of the visible raindrops: the denser the rain,
    the more often a drop is heard, and a little louder — this is what
-   makes frequency read as "more rain" rather than "same loop, louder" */
+   makes frequency read as "more rain" rather than "same loop, louder".
+   The gain stays low (0.12 at the usual frequency 5) so a single plink
+   never pokes out of the rain around it */
 if(!state.soundOn || !audioCtx || !dropBuf || !raining) return;
 var f = state.rainFreq || 5;
 var nowMs = performance.now();
 var minGap = 950 - f * 78; /* 1:872ms … 5:560ms … 10:170ms between plinks */
 if(nowMs - lastRainPlinkMs < minGap + Math.random() * 220) return;
 lastRainPlinkMs = nowMs;
-try{ playBuffer(dropBuf, masterGain, 0.07 + f * 0.021, 0.88 + Math.random() * 0.34); }catch(e){}
+try{ playBuffer(dropBuf, masterGain, 0.02 + f * 0.02, 0.88 + Math.random() * 0.34); }catch(e){}
 }
 function startRainAudio(){
 if(!audioCtx || !state.soundOn) return;
@@ -10177,6 +10206,7 @@ if(shouldFloat(m)) addRipple(m.fx * W + 50, m.fy * H + 14, false);
 }
 function closeSheet(){ sheetBackdrop.classList.remove("open"); selectedId = null;}
 document.getElementById("sheetCloseBtn").addEventListener("click", closeSheet);
+document.getElementById("sheetCloseTop").addEventListener("click", closeSheet);
 sheetBackdrop.addEventListener("click", function(e){ if(e.target === sheetBackdrop) closeSheet();});
 sheetPinBtn.addEventListener("click", function(){
 var m = findMemo(selectedId); if(!m) return;
@@ -10353,6 +10383,27 @@ settingsToggle.addEventListener("click", function(){
 var open = settingsBody.hidden;
 settingsBody.hidden = !open;
 settingsToggle.setAttribute("aria-expanded", open? "true": "false");
+});
+}
+/* 「設定へ」chip beside 固定のみ in the fixed drawer head: opens the
+   設定 fold (if it was folded) and scrolls the drawer body straight
+   to it, so the settings stay one tap away however many records sit
+   above them. The scroll offset is measured after the fold opens,
+   in the next frame, so the expanded height is already laid out */
+var settingsJumpBtn = document.getElementById("settingsJumpBtn");
+if(settingsJumpBtn && settingsToggle && settingsBody){
+settingsJumpBtn.addEventListener("click", function(){
+if(settingsBody.hidden){
+settingsBody.hidden = false;
+settingsToggle.setAttribute("aria-expanded", "true");
+}
+var drawerBodyEl = document.getElementById("drawerBody");
+var configEl = settingsToggle.closest? settingsToggle.closest(".drawer-config"): null;
+var targetEl = configEl || settingsToggle;
+requestAnimationFrame(function(){
+var top = targetEl.getBoundingClientRect().top - drawerBodyEl.getBoundingClientRect().top + drawerBodyEl.scrollTop - 6;
+drawerBodyEl.scrollTo({ top: top, behavior: reduceMotion? "auto": "smooth" });
+});
 });
 }
 /* データ at the bottom of the drawer: 書き出し／読み込みはこの
