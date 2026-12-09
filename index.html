@@ -1761,6 +1761,18 @@
         <div class="rain-scale"><span style="--p:0">まばら</span><span style="--p:.5">しとしと</span><span style="--p:1">どしゃ降り</span></div>
         <p class="rain-hint" style="margin-top:4px;"><span>雨音も連動します</span><span id="rainSoundVal">雨音 約45%</span></p>
       </div>
+      <div class="rain-control" id="plinkControl">
+        <label for="plinkRange">落ちる水の音 <output id="plinkVal" for="plinkRange">連動（100%）</output></label>
+        <div class="lever"><input type="range" id="plinkRange" min="0" max="100" step="5" value="100" aria-label="落ちる水の音の大きさ（雨の頻度への連動に対する割合）" /><span class="lever-drop" aria-hidden="true"></span></div>
+        <div class="rain-scale"><span style="--p:0">0%（鳴らない）</span><span style="--p:.5">50%</span><span style="--p:1">100%（連動）</span></div>
+        <p class="rain-hint" style="margin-top:4px;"><span>雨粒が水面に落ちる雫音（ポツン）の大きさです。100%で雨の頻度に連動し、下げるほど小さくなります。0%では雫音だけが消えて、雨の下地だけが聴けます</span></p>
+      </div>
+      <div class="rain-control" id="plinkFreqControl">
+        <label for="plinkFreqRange">落ちる水の頻度 <output id="plinkFreqVal" for="plinkFreqRange">連動（100%）</output></label>
+        <div class="lever"><input type="range" id="plinkFreqRange" min="0" max="200" step="5" value="100" aria-label="落ちる水の頻度（雨の頻度への連動に対する割合）" /><span class="lever-drop" aria-hidden="true"></span></div>
+        <div class="rain-scale"><span style="--p:0">0%（出ない）</span><span style="--p:.5">100%（連動）</span><span style="--p:1">200%（約2倍）</span></div>
+        <p class="rain-hint" style="margin-top:4px;"><span>雨粒が水面に落ちる雫音（ポツン）の出る頻度です。100%で雨の頻度に連動し、下げるほど間隔が空いて、0%では出なくなります。200%では約2倍の頻度で鳴ります</span></p>
+      </div>
       <div class="rain-control">
         <label for="showcaseSecRange">カードの入れ替わり <output id="showcaseSecVal" for="showcaseSecRange">5秒ごと</output></label>
         <div class="lever"><input type="range" id="showcaseSecRange" min="3" max="20" step="1" value="5" aria-label="カードの入れ替わりの時間（秒）" /><span class="lever-drop" aria-hidden="true"></span></div>
@@ -2095,6 +2107,23 @@ if(typeof state.showcaseSec !== "number" || isNaN(state.showcaseSec)) state.show
 state.showcaseSec = Math.min(20, Math.max(3, Math.round(state.showcaseSec)));
 if(typeof state.bobAmp !== "number" || isNaN(state.bobAmp)) state.bobAmp = 5;
 state.bobAmp = Math.min(10, Math.max(0, Math.round(state.bobAmp)));
+/* 落ちる水の音 (rain-plink volume): a percentage multiplier on the
+   plink gain that the rain frequency implies — 100 (the default) is
+   full linkage with the frequency, lower values scale the plinks
+   down, and 0 silences them so only the rain bed remains. Saved on
+   the device like the other rain settings; older saves have no key
+   and land on the linked default. */
+if(typeof state.plinkVol !== "number" || isNaN(state.plinkVol)) state.plinkVol = 100;
+state.plinkVol = Math.min(100, Math.max(0, Math.round(state.plinkVol)));
+/* 落ちる水の頻度 (rain-plink frequency): a percentage multiplier on
+   the plink cadence that the rain frequency implies — 100 (the
+   default) is full linkage, lower values stretch the interval
+   between plinks, 0 stops them altogether, and up to 200 makes
+   them fall about twice as often. Saved on the device like the
+   other rain settings; older saves have no key and land on the
+   linked default. */
+if(typeof state.plinkFreq !== "number" || isNaN(state.plinkFreq)) state.plinkFreq = 100;
+state.plinkFreq = Math.min(200, Math.max(0, Math.round(state.plinkFreq)));
 /* distant-thunder cadence for the rain viewing (遠雷の間隔 lever):
    seconds, 1–90, default 30; each actual gap is 0.5–1.5× this.
    Older saves have no key and land on the default, which matches
@@ -2253,7 +2282,7 @@ thunder2: "assets/samc44-lightning-189909.mp3",
 thunder3: "assets/dragon-studio-dry-thunder-443132.mp3"
 };
 var audioCtx = null, masterGain = null, rainGainNode = null, rainSourceNode = null, ambientGainNode = null, sampleGainNode = null;
-var rainPatterSourceNode = null, rainPatterGainNode = null, lastRainPlinkMs = 0;
+var rainPatterSourceNode = null, rainPatterGainNode = null, lastRainPlinkMs = 0, nextRainPlinkMs = 0;
 var dropBuf = null, splashBuf = null, ambBuf = null, rainBuf = null, thunderBufs = [null, null, null], soundLoadStarted = false;
 var rainTierBufs = [null, null, null, null], rainTierNodes = null, rainTierMode = false;
 /* per-tier trim gains: equalise the measured bed levels of the four
@@ -2479,14 +2508,28 @@ function maybePlayRainPlink(){
    the more often a drop is heard, and a little louder — this is what
    makes frequency read as "more rain" rather than "same loop, louder".
    The gain stays low (0.12 at the usual frequency 5) so a single plink
-   never pokes out of the rain around it */
+   never pokes out of the rain around it. The 落ちる水の音 lever then
+   scales that gain by state.plinkVol percent: 100% is the plain
+   linkage above, 0% mutes the plinks so only the rain bed is heard.
+   The 落ちる水の頻度 lever (state.plinkFreq percent) scales the
+   cadence the same way: the next plink is scheduled one base
+   interval ahead, divided by the multiplier, so the expected gap
+   shrinks and grows in plain inverse proportion to the lever —
+   100% is the linkage above, 0% schedules nothing, 200% halves
+   the gap. Scheduling by interval (rather than scaling a per-tick
+   probability) keeps that proportion exact at every setting. */
 if(!state.soundOn || !audioCtx || !dropBuf || !raining) return;
 var f = state.rainFreq || 5;
+var plinkMul = (typeof state.plinkVol === "number" && !isNaN(state.plinkVol)? state.plinkVol: 100) / 100;
+if(plinkMul <= 0) return;
+var plinkFreqMul = (typeof state.plinkFreq === "number" && !isNaN(state.plinkFreq)? state.plinkFreq: 100) / 100;
+if(plinkFreqMul <= 0) return;
 var nowMs = performance.now();
+if(nowMs < nextRainPlinkMs) return;
 var minGap = 950 - f * 78; /* 1:872ms … 5:560ms … 10:170ms between plinks */
-if(nowMs - lastRainPlinkMs < minGap + Math.random() * 220) return;
+nextRainPlinkMs = nowMs + (minGap + Math.random() * 220) / plinkFreqMul;
 lastRainPlinkMs = nowMs;
-try{ playBuffer(dropBuf, masterGain, 0.02 + f * 0.02, 0.88 + Math.random() * 0.34); }catch(e){}
+try{ playBuffer(dropBuf, masterGain, (0.02 + f * 0.02) * plinkMul, 0.88 + Math.random() * 0.34); }catch(e){}
 }
 function startRainAudio(){
 if(!audioCtx || !state.soundOn) return;
@@ -11266,6 +11309,10 @@ var showcaseSecRange = document.getElementById("showcaseSecRange");
 var showcaseSecVal = document.getElementById("showcaseSecVal");
 var bobAmpRange = document.getElementById("bobAmpRange");
 var bobAmpVal = document.getElementById("bobAmpVal");
+var plinkRange = document.getElementById("plinkRange");
+var plinkVal = document.getElementById("plinkVal");
+var plinkFreqRange = document.getElementById("plinkFreqRange");
+var plinkFreqVal = document.getElementById("plinkFreqVal");
 function syncRainControls(){
 if(rainFreqRange) rainFreqRange.value = String(state.rainFreq);
 if(showcaseSecRange) showcaseSecRange.value = String(state.showcaseSec);
@@ -11273,6 +11320,10 @@ if(bobAmpRange) bobAmpRange.value = String(state.bobAmp);
 if(rainFreqVal) rainFreqVal.textContent = rainFreqLabel(state.rainFreq) + "（" + state.rainFreq + "/10）";
 if(showcaseSecVal) showcaseSecVal.textContent = state.showcaseSec + "秒ごと";
 if(bobAmpVal) bobAmpVal.textContent = bobLabel(state.bobAmp) + "（" + state.bobAmp + "/10）";
+if(plinkRange) plinkRange.value = String(state.plinkVol);
+if(plinkVal) plinkVal.textContent = plinkVolLabel(state.plinkVol);
+if(plinkFreqRange) plinkFreqRange.value = String(state.plinkFreq);
+if(plinkFreqVal) plinkFreqVal.textContent = plinkFreqLabel(state.plinkFreq);
 var thRange = document.getElementById("thunderRange");
 var thVal = document.getElementById("thunderVal");
 if(thRange) thRange.value = String(state.thunderRandom? 0: state.thunderSec);
@@ -11299,6 +11350,17 @@ var hbVRange = document.getElementById("hanabiVolleyRange");
 var hbVVal = document.getElementById("hanabiVolleyVal");
 if(hbVRange) hbVRange.value = String(state.hanabiVolley);
 if(hbVVal) hbVVal.textContent = hanabiVolleyLabel(state.hanabiVolley) + "（" + state.hanabiVolley + "/10）";
+}
+function plinkVolLabel(v){
+if(v >= 100) return "連動（100%）";
+if(v <= 0) return "なし（0%）";
+return v + "%";
+}
+function plinkFreqLabel(v){
+if(v >= 200) return "約2倍（200%）";
+if(v === 100) return "連動（100%）";
+if(v <= 0) return "なし（0%）";
+return v + "%";
 }
 function hanabiFreqLabel(f){
 if(f <= 2) return "少ない";
@@ -11377,6 +11439,27 @@ state.bobAmp = Math.min(10, Math.max(0, parseInt(bobAmpRange.value, 10) || 0));
 save(); syncRainControls();
 /* nothing else to poke: updateMemos reads state.bobAmp every frame,
    so the card on show starts riding higher or flatter at once */
+});
+}
+if(plinkRange){
+plinkRange.addEventListener("input", function(){
+var v = parseInt(plinkRange.value, 10);
+state.plinkVol = isNaN(v)? 100: Math.min(100, Math.max(0, v));
+save(); syncRainControls();
+/* nothing else to poke: maybePlayRainPlink reads state.plinkVol
+   on every drop, so the next plink already follows the new level
+   (at 0% it simply never sounds) */
+});
+}
+if(plinkFreqRange){
+plinkFreqRange.addEventListener("input", function(){
+var v = parseInt(plinkFreqRange.value, 10);
+state.plinkFreq = isNaN(v)? 100: Math.min(200, Math.max(0, v));
+save(); syncRainControls();
+/* take effect at once: clearing the schedule lets the next
+   raindrop re-time the plinks from now on the new cadence
+   (at 0% maybePlayRainPlink simply never schedules one) */
+nextRainPlinkMs = 0;
 });
 }
 var thunderRange = document.getElementById("thunderRange");
@@ -11626,6 +11709,8 @@ input.addEventListener("pointercancel", endDrag);
 window.addEventListener("pointerup", endDrag);
 }
 waterizeRange(rainFreqRange);
+waterizeRange(plinkRange);
+waterizeRange(plinkFreqRange);
 waterizeRange(showcaseSecRange);
 waterizeRange(bobAmpRange);
 waterizeRange(thunderRange);
@@ -11701,6 +11786,10 @@ var mode = state.viewMode;
 if(viewPanelTitle) viewPanelTitle.textContent = mode === "fire"? "焚き火の鑑賞 — 調整": mode === "hanabi"? "花火の鑑賞 — 調整": "雨の鑑賞 — 調整";
 var rfc = document.getElementById("rainFreqControl");
 if(rfc) rfc.hidden = mode !== "rain";
+var pkc = document.getElementById("plinkControl");
+if(pkc) pkc.hidden = mode !== "rain";
+var pfc = document.getElementById("plinkFreqControl");
+if(pfc) pfc.hidden = mode !== "rain";
 var bc = document.getElementById("bobControl");
 if(bc) bc.hidden = mode !== "rain";
 var thc = document.getElementById("thunderControl");
