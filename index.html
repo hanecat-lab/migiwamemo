@@ -2309,12 +2309,21 @@ fwFar: "assets/dragon-studio-fireworks-12-419031.mp3",
    playIceCrackSound). If it cannot be loaded the cracks stay
    silent — there is no synthesized substitute, exactly like
    the firework voices */
-ice: "assets/freesound_community-breaking-ice-98676.mp3"
+ice: "assets/freesound_community-breaking-ice-98676.mp3",
+/* 水をなでる音 (stroking the water surface by dragging): one
+   real recording (capaholiczsfx "water splashing", 8.86s of
+   gentle lapping water, mean −34dB / peak −4.2dB, its level
+   already breathing with the motion). It loops over 0.3–8.2s
+   while the pointer drags across the water canvas, its gain
+   and rate following the stroke speed (see the stir engine
+   below). If it cannot be loaded the stir stays silent — no
+   synthesized substitute, exactly like the ice and fireworks */
+stir: "assets/capaholiczsfx-water-splashing-403197.mp3"
 };
 var audioCtx = null, masterGain = null, rainGainNode = null, rainSourceNode = null, ambientGainNode = null, sampleGainNode = null;
 var rainPatterSourceNode = null, rainPatterGainNode = null, lastRainPlinkMs = 0, nextRainPlinkMs = 0;
 var dropBuf = null, splashBuf = null, ambBuf = null, rainBuf = null, thunderBufs = [null, null, null], soundLoadStarted = false;
-var fwSingleBuf = null, fwBigBuf = null, fwVolleyBufs = [null, null], fwFarBuf = null, iceBuf = null;
+var fwSingleBuf = null, fwBigBuf = null, fwVolleyBufs = [null, null], fwFarBuf = null, iceBuf = null, stirBuf = null;
 var rainTierBufs = [null, null, null, null], rainTierNodes = null, rainTierMode = false;
 /* per-tier trim gains: equalise the measured bed levels of the four
    rain recordings (tier2 = reference 1.0; tier1 +0.5dB, tier3 +13dB
@@ -2353,6 +2362,7 @@ load(SOUND_FILES.fwVolley1, function(b){ fwVolleyBufs[0] = b; });
 load(SOUND_FILES.fwVolley2, function(b){ fwVolleyBufs[1] = b; });
 load(SOUND_FILES.fwFar, function(b){ fwFarBuf = b; });
 load(SOUND_FILES.ice, function(b){ iceBuf = b; });
+load(SOUND_FILES.stir, function(b){ stirBuf = b; });
 }
 /* if rain viewing started on the water-noises fallback before the
    dripping recording arrived, cross over to the dripping loop */
@@ -3312,6 +3322,91 @@ if(!state.soundOn || !audioCtx || !iceBuf) return;
 try{
 if(big) playBufferSeg(iceBuf, masterGain, 0.66 + Math.random() * 0.08, 0.86 + Math.random() * 0.08, 0.55, 0);
 else playBufferSeg(iceBuf, masterGain, 0.46 + Math.random() * 0.08, 0.94 + Math.random() * 0.12, 0.55, 0);
+}catch(e){}
+}
+/* ---------------- stroking the water (水をなでる音) ----------------
+   Dragging across the water canvas stirs the surface, and the
+   stir has its own voice: the real recording in SOUND_FILES.stir,
+   played ONLY while the pointer is actually moving over the
+   water canvas, looped over 0.3–8.2s (the file's tail falls
+   quiet, so the loop keeps to the lively part). The gain follows
+   the stroke speed — faster is louder, capped — and the playback
+   rate leans with it (0.9–1.1x); when the motion stops, the gain
+   fades out over ~0.4s and the source stops. The recording itself
+   is quiet (mean −34dB), so the base gain sits high and a final
+   compressor keeps the summed output from clipping.
+   This is a separate path from the tap drop and the big-wave
+   splash: the canvas pointerdown defers the tap's drop by 130ms,
+   and a press that turns into a stir cancels that drop, so the
+   two never overlap. Card flicks and UI drags never reach the
+   canvas handlers, so they stay silent. On the winter ice the
+   drag still ripples as before, so the stir sounds there too.
+   No buffer (file missing or not yet loaded) means silence —
+   no synthesized substitute is ever made for this. */
+var stirSrc = null, stirGainNode = null;
+var stirSpeed = 0, stirLastMoveMs = 0, stirTickTimer = 0;
+var stirArmed = false; /* true only for a press that began on the water itself (not the bonfire's log-feeding tap) */
+var tapDropTimer = 0; /* the deferred tap drop; a stir cancels it */
+var STIR_LOOP_START = 0.3, STIR_LOOP_END = 8.2;
+var STIR_GAIN_MAX = 1.5;
+var STIR_START_DIST = 24; /* px of travel before a press counts as a stir */
+function startStirSound(){
+if(!state.soundOn || !audioCtx || !stirBuf || stirSrc) return;
+try{
+var src = audioCtx.createBufferSource();
+src.buffer = stirBuf; src.loop = true;
+src.loopStart = STIR_LOOP_START; src.loopEnd = STIR_LOOP_END;
+var g = audioCtx.createGain(); g.gain.value = 0;
+var lim = audioCtx.createDynamicsCompressor();
+lim.threshold.value = -8; lim.knee.value = 18; lim.ratio.value = 12;
+lim.attack.value = 0.003; lim.release.value = 0.24;
+src.connect(g); g.connect(lim); lim.connect(masterGain);
+src.start(0, STIR_LOOP_START + Math.random() * 2.5);
+stirSrc = src; stirGainNode = g;
+if(!stirTickTimer) stirTickTimer = setInterval(stirTick, 50);
+}catch(e){}
+}
+function stirTick(){
+if(!stirSrc || !audioCtx){ stopStirSound(); return; }
+var idle = performance.now() - stirLastMoveMs;
+var target = 0, rate = 1;
+if(state.soundOn && dragging && stirArmed && idle < 220){
+var sp = Math.min(1, stirSpeed / 2.2);
+target = 0.25 + sp * (STIR_GAIN_MAX - 0.25);
+rate = 0.9 + sp * 0.2;
+}
+try{
+stirGainNode.gain.setTargetAtTime(target, audioCtx.currentTime, target > 0? 0.09: 0.13);
+stirSrc.playbackRate.setTargetAtTime(rate, audioCtx.currentTime, 0.15);
+}catch(e){}
+stirSpeed *= 0.55;
+if(target === 0 && idle > 500) stopStirSound();
+}
+/* called from the canvas pointermove with the distance of this
+   single move: feeds the speed estimate, and once the press has
+   travelled far enough to be a stir (not a tap), cancels the
+   deferred tap drop and starts the loop */
+function feedStirDrag(d){
+if(!dragging || !stirArmed) return;
+stirLastMoveMs = performance.now();
+stirSpeed = Math.min(3, stirSpeed + d / 55);
+if(dragDist > STIR_START_DIST && !stirSrc){
+if(tapDropTimer){ clearTimeout(tapDropTimer); tapDropTimer = 0; }
+startStirSound();
+}
+}
+function stopStirSound(){
+if(stirTickTimer){ clearInterval(stirTickTimer); stirTickTimer = 0; }
+var src = stirSrc, g = stirGainNode;
+stirSrc = null; stirGainNode = null; stirSpeed = 0;
+if(!src) return;
+try{
+if(g && audioCtx){
+var t = audioCtx.currentTime;
+g.gain.cancelScheduledValues(t);
+g.gain.setTargetAtTime(0, t, 0.1);
+}
+setTimeout(function(){ try{ src.stop(); }catch(e){} try{ src.disconnect(); }catch(e){} }, 430);
 }catch(e){}
 }
 function playDropSynth(big){
@@ -10942,12 +11037,21 @@ if(bonfireActive && fireAmt > 0.5 && fireTapHit(e.clientX, e.clientY)){
 dragging = true; dragDist = 0; downT = Date.now();
 lastPX = e.clientX; lastPY = e.clientY;
 lastTapT = 0;
+stirArmed = false; /* feeding the fire is not stroking the water */
 feedLog();
 return;
 }
 dragging = true; dragDist = 0; downT = Date.now();
 lastPX = e.clientX; lastPY = e.clientY;
-if(state.soundOn){ ensureAudio(); playDropSound(false); }
+stirArmed = true;
+if(state.soundOn){
+ensureAudio();
+/* the tap's drop is deferred a moment: if this press turns
+   into a drag it is a stir, and the stir loop speaks instead —
+   the drop must never overlap it (see feedStirDrag) */
+if(tapDropTimer) clearTimeout(tapDropTimer);
+tapDropTimer = setTimeout(function(){ tapDropTimer = 0; playDropSound(false); }, 130);
+}
 addRipple(e.clientX, e.clientY, false);
 if(iceActive()){ spawnIceCrack(e.clientX, e.clientY, false); playIceCrackSound(); }
 stirEnergy = Math.min(1.6, stirEnergy + 0.12);
@@ -10967,6 +11071,7 @@ if(!dragging) return;
 var dx = e.clientX - lastPX, dy = e.clientY - lastPY;
 var d = Math.sqrt(dx*dx + dy*dy);
 dragDist += d;
+feedStirDrag(d);
 if(d > 14){
 addRipple(e.clientX, e.clientY, false, true);
 stirEnergy = Math.min(1.6, stirEnergy + 0.05);
@@ -10974,10 +11079,20 @@ lastPX = e.clientX; lastPY = e.clientY;
 }
 });
 function endDrag(){
-if(dragging && dragDist > 130){ resurfaceRandom(false);}
+var wasDrag = dragging, dist = dragDist;
+if(wasDrag && dist > 130){ resurfaceRandom(false);}
 /* a stir is not a tap: it must not pair with the next tap as a double-click */
-if(dragging && dragDist > 30) lastTapT = 0;
+if(wasDrag && dist > 30) lastTapT = 0;
 dragging = false;
+stirArmed = false;
+if(tapDropTimer){
+clearTimeout(tapDropTimer); tapDropTimer = 0;
+/* released before the defer elapsed and never became a stir:
+   it was a tap after all, so its drop sounds now instead of
+   at pointerdown */
+if(wasDrag && dist <= STIR_START_DIST) playDropSound(false);
+}
+stopStirSound();
 }
 canvas.addEventListener("pointerup", endDrag);
 canvas.addEventListener("pointercancel", endDrag);
@@ -13190,6 +13305,7 @@ playDropSound(false);
 toast("サウンドをオンにしました。タップの水滴から雨・焚き火・遠雷まで、すべての音が鳴ります");
 } else {
 if(masterGain && audioCtx) masterGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.15);
+stopStirSound();
 toast("サウンドをオフにしました。すべての音が止まります");
 }
 });
