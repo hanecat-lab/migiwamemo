@@ -1237,15 +1237,17 @@
         border-color:var(--accent); background:rgba(255,255,255,.92);
         box-shadow:0 0 0 1px rgba(23,112,127,.25), 0 1px 3px rgba(20,70,95,.16);
       }
-      /* タグの渦 lives in the drawer now, right under the tag chips:
-         the same turquoise water-slab pill as before, sized down to
-         the drawer's chip scale, with a quiet hint beside it. The
-         spiral still turns only while the vortex is on (the
-         .pill-turq rules above carry that). */
-      .vortex-row{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:7px;}
-      .vortex-row #vortexBtn{min-height:32px; padding:4px 12px; font-size:12.5px; gap:6px;}
-      .vortex-row #vortexBtn svg{width:14px; height:14px;}
-      .vortex-hint{font-size:11px; color:var(--ink-soft); letter-spacing:.02em;}
+      /* タグの渦 sits on the SAME row as the リスト／カレンダー
+         toggle inside the drawer: the toggle first, the turquoise
+         water-slab pill right beside it, and no caption text.
+         The row wraps as a whole on very narrow screens so
+         neither control is ever squeezed. The spiral still
+         turns only while the vortex is on (the .pill-turq
+         rules above carry that). */
+      .view-vortex-row{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:8px;}
+      .view-vortex-row .view-toggle{margin-top:0; flex:none;}
+      .view-vortex-row #vortexBtn{min-height:38px; padding:5px 13px; font-size:12.5px; gap:6px; flex:none;}
+      .view-vortex-row #vortexBtn svg{width:14px; height:14px;}
       /* the reservation marker in the shore list: a small water pill
          naming the day the word will surface */
       .shore-item .si-reserve{
@@ -2028,16 +2030,15 @@
         <button type="button" class="settings-jump-chip" id="settingsJumpBtn" aria-label="設定へ移動">設定へ ↓</button>
       </div>
       <div class="filter-row tag-row" id="tagFilterRow" hidden role="group" aria-label="タグで絞り込み"></div>
-      <div class="vortex-row">
+      <div class="view-vortex-row">
+        <div class="view-toggle" role="group" aria-label="見方の切り替え">
+          <button type="button" id="viewListBtn" aria-pressed="true">リスト</button>
+          <button type="button" id="viewCalBtn" aria-pressed="false">カレンダー</button>
+        </div>
         <button type="button" class="pill-btn pill-color pill-turq" id="vortexBtn" aria-pressed="true">
           <svg class="vortex-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M12 12.2c.9.1 1.5-.5 1.4-1.3-.1-1.1-1.2-1.8-2.3-1.5-1.5.4-2.3 2-1.8 3.5.6 2 2.9 3 4.9 2.2 2.5-1 3.7-3.9 2.7-6.4C15.7 3.9 12.2 2.3 8.9 3.8 5 5.6 3.2 10.2 4.9 14.2"/></svg>
           <span>タグの渦</span>
         </button>
-        <span class="vortex-hint">同じタグの言葉が水面で寄り合います</span>
-      </div>
-      <div class="view-toggle" role="group" aria-label="見方の切り替え">
-        <button type="button" id="viewListBtn" aria-pressed="true">リスト</button>
-        <button type="button" id="viewCalBtn" aria-pressed="false">カレンダー</button>
       </div>
       <div class="cal-wrap" id="calWrap" hidden>
         <div class="cal-head">
@@ -2732,6 +2733,93 @@ if(typeof isFireSceneActive === "function" && isFireSceneActive()) startFireAudi
 return audioCtx;
 }catch(e){ return null; }
 }
+/* ---------------- silencing the app switch (画面を切り替えた時の「プーン」対策) ----------------
+   While a loop bed is sounding (環境音・雨音・焚き火のうなりと
+   ヒス・なでる音), switching to another app or screen used to
+   let out a short "プーン": the browser tears the running
+   AudioContext down mid-waveform (interruption / auto-suspend),
+   and a loop cut off at a non-zero level rings for a moment on
+   the way out. So the instant the page goes hidden, both output
+   buses are faded to zero FIRST (the master in ~80ms; the
+   sample bus too, since it bypasses the master on its way to
+   the destination) and only once nothing is sounding is the
+   context suspended. pagehide gets the same treatment at once,
+   because a page being discarded leaves no time for the fade
+   to finish. On return, the context is resumed and the master
+   level restored ONLY while サウンド is on; if iOS refuses a
+   resume outside a gesture, the context simply stays suspended
+   and the next tap's ensureAudio() — which already resumes a
+   suspended context — brings the sound back, as before.
+   Nothing about normal in-app play/stop changes. */
+var audioHideTimer = 0, audioSuspendedForHide = false;
+function fadeAudioBusesToZero(fadeSec){
+if(!audioCtx) return;
+var t = audioCtx.currentTime;
+try{
+if(masterGain){
+masterGain.gain.cancelScheduledValues(t);
+masterGain.gain.setValueAtTime(masterGain.gain.value, t);
+masterGain.gain.linearRampToValueAtTime(0, t + fadeSec);
+}
+if(sampleGainNode){
+sampleGainNode.gain.cancelScheduledValues(t);
+sampleGainNode.gain.setValueAtTime(sampleGainNode.gain.value, t);
+sampleGainNode.gain.linearRampToValueAtTime(0, t + fadeSec);
+}
+}catch(e){}
+}
+function suspendAudioForHidden(immediate){
+if(!audioCtx) return;
+if(audioHideTimer){ clearTimeout(audioHideTimer); audioHideTimer = 0; }
+try{ stopStirSound(); }catch(e){}
+audioSuspendedForHide = true;
+if(immediate){
+fadeAudioBusesToZero(0.05);
+try{ if(audioCtx.state === "running") audioCtx.suspend(); }catch(e){}
+return;
+}
+fadeAudioBusesToZero(0.08);
+audioHideTimer = setTimeout(function(){
+audioHideTimer = 0;
+if(document.visibilityState !== "visible" && audioCtx && audioCtx.state === "running"){
+try{ audioCtx.suspend(); }catch(e){}
+}
+}, 110);
+}
+function resumeAudioAfterVisible(){
+if(audioHideTimer){ clearTimeout(audioHideTimer); audioHideTimer = 0; }
+if(!audioCtx) return;
+var wasHiddenSuspend = audioSuspendedForHide;
+audioSuspendedForHide = false;
+/* the sample bus always returns to its resting level: it is
+   fed only by explicit auditions, which themselves refuse to
+   play while サウンド is off, so restoring it cannot make
+   the app sound while muted */
+if(sampleGainNode){
+try{
+var t0 = audioCtx.currentTime;
+sampleGainNode.gain.cancelScheduledValues(t0);
+sampleGainNode.gain.setValueAtTime(sampleGainNode.gain.value, t0);
+sampleGainNode.gain.setTargetAtTime(0.9, t0, 0.12);
+}catch(e){}
+}
+if(!state.soundOn) return; /* the master stays at zero; a later サウンド-on tap runs ensureAudio() and restores it */
+if(!wasHiddenSuspend && audioCtx.state === "running") return;
+try{ var rp = audioCtx.resume(); if(rp && rp.catch) rp.catch(function(){}); }catch(e){}
+if(masterGain){
+try{
+var t = audioCtx.currentTime;
+masterGain.gain.cancelScheduledValues(t);
+masterGain.gain.setValueAtTime(masterGain.gain.value, t);
+masterGain.gain.setTargetAtTime(0.9, t, 0.12);
+}catch(e){}
+}
+}
+document.addEventListener("visibilitychange", function(){
+if(document.visibilityState === "hidden") suspendAudioForHidden(false);
+else if(document.visibilityState === "visible") resumeAudioAfterVisible();
+});
+window.addEventListener("pagehide", function(){ suspendAudioForHidden(true); });
 function rainGainForFreq(){
 var f = state.rainFreq || 5;
 /* synth fallback: widened curve so 1→10 is clearly audible (was 0.036→0.135) */
