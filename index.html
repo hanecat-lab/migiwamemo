@@ -1817,7 +1817,7 @@
         <div class="rain-hint"><span>端末の自動ロックより優先されます</span><span class="wake-status" id="wakeLockStatus">—</span></div>
         <p class="rain-hint" style="margin-top:4px;"><span>鑑賞を始めてから（画面に触れるたび数え直し）選んだ時間、画面が消えません。時間が過ぎると端末の設定に戻ります。対応ブラウザでのみ有効です</span></p>
       </div>
-      <p class="rain-panel-note" id="viewPanelNote">頻度を上げるほど雨音も強くなります：滴り音の音量が大きくなるだけでなく、7以上では雨の「ざーっ」という音の層と、雨粒が水面を打つ雫音が重なって厚みが出ます。「浮き沈み」は、浮かんでいるカードが波で上下したり傾いたりする大きさです。レバーの水滴は指に少し遅れてついてきて、離すと動いた方向へ少し行き過ぎてから、バネで元の位置に戻ります。スライダーはすぐに反映され、設定はこの端末に保存されます。「画面を消灯しない」では、鑑賞中に端末の自動ロックを無視して画面を点けたままにする時間を選べます（初期設定は10分、画面に触れるたび数え直します）。</p>
+      <p class="rain-panel-note" id="viewPanelNote">頻度を上げるほど雨の密度そのものが変わります：まばらな雨から本降りまで、密度の違う4つの実録音がレバーの位置でなめらかに混ざり合い、音量も連動して大きくなります。雨粒が水面を打つ雫音も重なって厚みが出ます。「浮き沈み」は、浮かんでいるカードが波で上下したり傾いたりする大きさです。レバーの水滴は指に少し遅れてついてきて、離すと動いた方向へ少し行き過ぎてから、バネで元の位置に戻ります。スライダーはすぐに反映され、設定はこの端末に保存されます。「画面を消灯しない」では、鑑賞中に端末の自動ロックを無視して画面を点けたままにする時間を選べます（初期設定は10分、画面に触れるたび数え直します）。</p>
     </div>
 
     <div class="today-notice" id="todayNotice" hidden role="status" aria-label="今日の一枚の知らせ">
@@ -1963,7 +1963,7 @@
         <div class="sound-sample-list">
           <button type="button" class="sound-sample" data-sample="1"><span class="ss-num">1</span><span class="ss-body"><span class="ss-name">水滴（タップ音）</span><span class="ss-desc">実録音 — freesound_community「water drop」。タップや波紋のたびに鳴ります</span></span><span class="ss-play">▶ 再生</span></button>
           <button type="button" class="sound-sample" data-sample="2"><span class="ss-num">2</span><span class="ss-body"><span class="ss-name">水しぶき（大波）</span><span class="ss-desc">実録音 — universfield「water splash」。大波のときに鳴ります</span></span><span class="ss-play">▶ 再生</span></button>
-          <button type="button" class="sound-sample" data-sample="3"><span class="ss-num">3</span><span class="ss-body"><span class="ss-name">水の滴り（雨の鑑賞）</span><span class="ss-desc">実録音 — dragon-studio「water dripping」。雨の鑑賞で流れます（試聴は冒頭だけ）</span></span><span class="ss-play">▶ 再生</span></button>
+          <button type="button" class="sound-sample" data-sample="3"><span class="ss-num">3</span><span class="ss-body"><span class="ss-name">雨音（雨の鑑賞）</span><span class="ss-desc">実録音 — 密度の違う4つの雨音。雨の鑑賞で流れ、試聴は調整パネルの頻度レバーの現在位置の混ざり方で鳴ります（試聴は冒頭だけ）</span></span><span class="ss-play">▶ 再生</span></button>
           <button type="button" class="sound-sample" data-sample="4"><span class="ss-num">4</span><span class="ss-body"><span class="ss-name">遠雷 1（ゴロゴロ）</span><span class="ss-desc">実録音 — dragon-studio「dry thunder rumble」（約3秒）。夏の雨の鑑賞で、3種からランダムに鳴ります</span></span><span class="ss-play">▶ 再生</span></button>
           <button type="button" class="sound-sample" data-sample="5"><span class="ss-num">5</span><span class="ss-body"><span class="ss-name">遠雷 2（長い雷鳴）</span><span class="ss-desc">実録音 — samc44「lightning」（約11秒）。夏の雨の鑑賞で、3種からランダムに鳴ります</span></span><span class="ss-play">▶ 再生</span></button>
           <button type="button" class="sound-sample" data-sample="6"><span class="ss-num">6</span><span class="ss-body"><span class="ss-name">遠雷 3（乾いた雷）</span><span class="ss-desc">実録音 — dragon-studio「dry thunder」（約5秒）。夏の雨の鑑賞で、3種からランダムに鳴ります</span></span><span class="ss-play">▶ 再生</span></button>
@@ -2214,10 +2214,20 @@ repo alongside it:
   drop    freesound_community-water-drop-85731.mp3        (tap / ripple)
   splash  universfield-water-splash-02-352021.mp3         (big wave)
   ambience soul_serenity_sounds-water-noises-241049.mp3   (ambient bed)
-  rain    dragon-studio-water-dripping-364450.mp3         (rain viewing)
-Rain viewing loops the dripping recording; the water-noises file now
-only feeds the quiet ambient bed underneath (and remains the rain
-fallback if the dripping file cannot be loaded).
+  rain    dragon-studio-water-dripping-364450.mp3         (rain viewing fallback)
+  rain1   dragon-studio-gentle-rain-07-437321.mp3         (rain tier 1: sparse)
+  rain2   dragon-studio-gentle-midday-rain-499668.mp3     (rain tier 2)
+  rain3   dragon-studio-rain-444805.mp3                   (rain tier 3, quiet master: +13dB trim)
+  rain4   boons_freak-rain-sound-188158.mp3               (rain tier 4: downpour)
+Rain viewing crossfades FOUR density-tiered rain recordings with
+the frequency lever (1–10), so the density itself — not just the
+volume — changes from sparse drops to a downpour. Each tier has a
+per-file trim gain that equalises the measured bed levels
+(-38.7 / -33.0 / -48.3 / -29.4 dB) so the midpoint of a crossfade
+never jumps. Tiers that fail to load simply drop out of the
+crossfade; if none of them load, the dripping recording below
+takes over, and the water-noises file only feeds the quiet
+ambient bed underneath (and remains the last rain fallback).
 They are fetched and decoded once the audio context exists (a user
 gesture). Until a file arrives — or if it cannot be loaded at all —
 the synthesized sounds below remain as a quiet fallback. Everything
@@ -2227,6 +2237,10 @@ drop: "assets/freesound_community-water-drop-85731.mp3",
 splash: "assets/universfield-water-splash-02-352021.mp3",
 amb: "assets/soul_serenity_sounds-water-noises-241049.mp3",
 rain: "assets/dragon-studio-water-dripping-364450.mp3",
+rain1: "assets/dragon-studio-gentle-rain-07-437321.mp3",
+rain2: "assets/dragon-studio-gentle-midday-rain-499668.mp3",
+rain3: "assets/dragon-studio-rain-444805.mp3",
+rain4: "assets/boons_freak-rain-sound-188158.mp3",
 /* 遠雷 (rain viewing, summer only): THREE real recordings.
    Every rumble picks one of them at random (see
    playDistantThunder) so the thunder never repeats the same
@@ -2241,6 +2255,11 @@ thunder3: "assets/dragon-studio-dry-thunder-443132.mp3"
 var audioCtx = null, masterGain = null, rainGainNode = null, rainSourceNode = null, ambientGainNode = null, sampleGainNode = null;
 var rainPatterSourceNode = null, rainPatterGainNode = null, lastRainPlinkMs = 0;
 var dropBuf = null, splashBuf = null, ambBuf = null, rainBuf = null, thunderBufs = [null, null, null], soundLoadStarted = false;
+var rainTierBufs = [null, null, null, null], rainTierNodes = null, rainTierMode = false;
+/* per-tier trim gains: equalise the measured bed levels of the four
+   rain recordings (tier2 = reference 1.0; tier1 +5.7dB, tier3 +13dB
+   for its very quiet master, tier4 −3.6dB) */
+var RAIN_TIER_CORR = [1.93, 1.0, 4.47, 0.66];
 var ambientSourceNode = null, ambientFilterNode = null, ambientUsesRec = false, rainUsesRec = false;
 function loadSoundBuffers(){
 if(soundLoadStarted || !audioCtx) return; soundLoadStarted = true;
@@ -2255,6 +2274,10 @@ load(SOUND_FILES.drop, function(b){ dropBuf = b; });
 load(SOUND_FILES.splash, function(b){ splashBuf = b; });
 load(SOUND_FILES.amb, function(b){ ambBuf = b; swapAmbientToRecording(); });
 load(SOUND_FILES.rain, function(b){ rainBuf = b; swapRainToDripping(); });
+load(SOUND_FILES.rain1, function(b){ rainTierBufs[0] = b; maybeUpgradeRainToTiers(); });
+load(SOUND_FILES.rain2, function(b){ rainTierBufs[1] = b; maybeUpgradeRainToTiers(); });
+load(SOUND_FILES.rain3, function(b){ rainTierBufs[2] = b; maybeUpgradeRainToTiers(); });
+load(SOUND_FILES.rain4, function(b){ rainTierBufs[3] = b; maybeUpgradeRainToTiers(); });
 load(SOUND_FILES.thunder1, function(b){ thunderBufs[0] = b; });
 load(SOUND_FILES.thunder2, function(b){ thunderBufs[1] = b; });
 load(SOUND_FILES.thunder3, function(b){ thunderBufs[2] = b; });
@@ -2262,6 +2285,7 @@ load(SOUND_FILES.thunder3, function(b){ thunderBufs[2] = b; });
 /* if rain viewing started on the water-noises fallback before the
    dripping recording arrived, cross over to the dripping loop */
 function swapRainToDripping(){
+if(rainTierMode) return;
 if(!audioCtx || !rainBuf || !rainSourceNode || !rainGainNode || !rainUsesRec) return;
 if(rainSourceNode.buffer === rainBuf) return;
 try{
@@ -2270,6 +2294,68 @@ var src = audioCtx.createBufferSource(); src.buffer = rainBuf; src.loop = true;
 src.connect(rainGainNode); src.start();
 rainSourceNode = src;
 setTimeout(function(){ try{ old.stop(); }catch(e){} }, 300);
+}catch(e){}
+}
+/* ---------------- rain density tiers ----------------
+   The frequency lever (1–10) is a position across the loaded
+   tiers; each tier's weight is a triangle around that position,
+   power-normalised so the crossfade midpoint neither dips nor
+   jumps. Only loaded tiers take part — with a single tier loaded
+   the lever falls back to plain volume, exactly like before. */
+function loadedRainTiers(){
+var out = [];
+for(var i = 0; i < 4; i++) if(rainTierBufs[i]) out.push(i);
+return out;
+}
+function rainTierWeights(){
+var w = [0, 0, 0, 0];
+var tiers = loadedRainTiers(), n = tiers.length;
+if(!n) return w;
+if(n === 1){ w[tiers[0]] = 1; return w; }
+var f = state.rainFreq || 5;
+var p = (f - 1) / 9 * (n - 1), power = 0, k;
+for(k = 0; k < n; k++){
+var v = Math.max(0, 1 - Math.abs(p - k));
+w[tiers[k]] = v; power += v * v;
+}
+var norm = power > 0? 1 / Math.sqrt(power): 1;
+for(k = 0; k < 4; k++) w[k] *= norm;
+return w;
+}
+function applyRainTierGains(tc){
+if(!audioCtx || !rainTierNodes) return;
+var w = rainTierWeights();
+for(var i = 0; i < 4; i++){
+if(rainTierNodes[i]){ try{ rainTierNodes[i].gain.gain.setTargetAtTime(w[i] * RAIN_TIER_CORR[i], audioCtx.currentTime, tc || 0.4); }catch(e){} }
+}
+}
+function startRainTierSources(){
+rainTierNodes = [null, null, null, null];
+for(var i = 0; i < 4; i++){
+if(!rainTierBufs[i]) continue;
+try{
+var src = audioCtx.createBufferSource(); src.buffer = rainTierBufs[i]; src.loop = true;
+var g = audioCtx.createGain(); g.gain.value = 0;
+src.connect(g); g.connect(rainGainNode);
+src.start(0, Math.random() * Math.max(1, rainTierBufs[i].duration - 2));
+rainTierNodes[i] = { src: src, gain: g };
+}catch(e){}
+}
+rainTierMode = true;
+applyRainTierGains(0.6);
+}
+/* if rain viewing started on the legacy single loop before any
+   tier recording arrived, cross over to the tier crossfade */
+function maybeUpgradeRainToTiers(){
+if(!audioCtx || rainTierMode || !rainGainNode || !rainSourceNode) return;
+if(!loadedRainTiers().length) return;
+try{
+var old = rainSourceNode; rainSourceNode = null;
+startRainTierSources();
+rainUsesRec = true;
+rainGainNode.gain.setTargetAtTime(rainRecGainForFreq(), audioCtx.currentTime, 0.4);
+if(rainPatterGainNode) rainPatterGainNode.gain.setTargetAtTime(rainPatterGainForFreq(), audioCtx.currentTime, 0.4);
+setTimeout(function(){ try{ old.stop(); }catch(e){} }, 400);
 }catch(e){}
 }
 /* once the ambience recording is decoded, retire the synthesized
@@ -2350,7 +2436,10 @@ var f = state.rainFreq || 5;
    heavy rain needs this broad patter underneath it. */
 if(f <= 3) return 0;
 var t = (f - 3) / 7;
-return t * t * 0.42;
+/* with the tiered recordings the dense tiers already ARE heavy
+   rain, so the synth layer drops to a quiet thickener that never
+   fights them; on the legacy fallback it keeps its full voice */
+return t * t * 0.42 * (rainTierMode? 0.3: 1);
 }
 function rainSoundPercent(){
 var f = state.rainFreq || 5;
@@ -2395,18 +2484,35 @@ try{ playBuffer(dropBuf, masterGain, 0.02 + f * 0.02, 0.88 + Math.random() * 0.3
 }
 function startRainAudio(){
 if(!audioCtx || !state.soundOn) return;
+if(rainTierMode && rainTierNodes && rainGainNode){
+rainGainNode.gain.setTargetAtTime(rainRecGainForFreq(), audioCtx.currentTime, 0.4);
+applyRainTierGains(0.4);
 ensureRainPatter();
-if(rainSourceNode){ rainGainNode.gain.setTargetAtTime(rainUsesRec? rainRecGainForFreq(): rainGainForFreq(), audioCtx.currentTime, 0.4); return; }
+return;
+}
+if(rainSourceNode){ rainGainNode.gain.setTargetAtTime(rainUsesRec? rainRecGainForFreq(): rainGainForFreq(), audioCtx.currentTime, 0.4); ensureRainPatter(); return; }
+try{
+rainGainNode = audioCtx.createGain(); rainGainNode.gain.value = 0;
+rainGainNode.connect(masterGain);
+}catch(e){ rainGainNode = null; return; }
+if(loadedRainTiers().length){
+try{
+startRainTierSources();
+rainUsesRec = true;
+rainGainNode.gain.setTargetAtTime(rainRecGainForFreq(), audioCtx.currentTime, 0.5);
+}catch(e){ rainTierNodes = null; rainTierMode = false; }
+if(rainTierMode){ ensureRainPatter(); return; }
+}
 if(rainBuf || ambBuf){
 try{
 rainSourceNode = audioCtx.createBufferSource();
 rainSourceNode.buffer = rainBuf || ambBuf; rainSourceNode.loop = true;
-rainGainNode = audioCtx.createGain(); rainGainNode.gain.value = 0;
-rainSourceNode.connect(rainGainNode); rainGainNode.connect(masterGain);
+rainSourceNode.connect(rainGainNode);
 rainSourceNode.start();
 rainUsesRec = true;
 rainGainNode.gain.setTargetAtTime(rainRecGainForFreq(), audioCtx.currentTime, 0.5);
-}catch(e){ rainSourceNode = null; rainGainNode = null; rainUsesRec = false; }
+}catch(e){ rainSourceNode = null; rainUsesRec = false; }
+ensureRainPatter();
 return;
 }
 try{
@@ -2415,14 +2521,22 @@ rainSourceNode.buffer = makeNoiseBuffer(audioCtx); rainSourceNode.loop = true;
 rainSourceNode.playbackRate.value = 0.58; /* slowed noise reads as water, not static hiss */
 var hp = audioCtx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 220;
 var lp = audioCtx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 1250;
-rainGainNode = audioCtx.createGain(); rainGainNode.gain.value = 0;
-rainSourceNode.connect(hp); hp.connect(lp); lp.connect(rainGainNode); rainGainNode.connect(masterGain);
+rainSourceNode.connect(hp); hp.connect(lp); lp.connect(rainGainNode);
 rainSourceNode.start();
 rainGainNode.gain.setTargetAtTime(rainGainForFreq(), audioCtx.currentTime, 0.5);
 }catch(e){}
+ensureRainPatter();
 }
 function stopRainAudio(){
 stopRainPatter();
+if(audioCtx && rainTierNodes){
+var tnodes = rainTierNodes; rainTierNodes = null; rainTierMode = false;
+tnodes.forEach(function(nd){
+if(!nd) return;
+try{ nd.gain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.3); }catch(e){}
+setTimeout(function(){ try{ nd.src.stop(); }catch(e){} }, 900);
+});
+}
 if(!audioCtx || !rainGainNode) return;
 try{
 rainGainNode.gain.setTargetAtTime(0, audioCtx.currentTime, 0.3);
@@ -2431,12 +2545,16 @@ setTimeout(function(){ try{ if(src) src.stop(); }catch(e){} }, 900);
 }catch(e){}
 }
 function updateRainAudio(){
+if(audioCtx && rainTierMode && rainTierNodes){
+if(rainGainNode) rainGainNode.gain.setTargetAtTime(rainRecGainForFreq(), audioCtx.currentTime, 0.25);
+applyRainTierGains(0.25);
+}
 if(audioCtx && rainGainNode && rainSourceNode){
 rainGainNode.gain.setTargetAtTime(rainUsesRec? rainRecGainForFreq(): rainGainForFreq(), audioCtx.currentTime, 0.25);
 }
 if(audioCtx && rainPatterGainNode && rainPatterSourceNode){
 rainPatterGainNode.gain.setTargetAtTime(rainPatterGainForFreq(), audioCtx.currentTime, 0.25);
-} else if(audioCtx && rainSourceNode){
+} else if(audioCtx && (rainSourceNode || rainTierMode)){
 ensureRainPatter();
 }
 }
@@ -3155,8 +3273,27 @@ if(!ensureAudio() || !sampleGainNode) return 600;
 try{
 if(n === 1 && dropBuf){ playBuffer(dropBuf, sampleGainNode, 0.85, 1); return 3400; }
 if(n === 2 && splashBuf){ playBuffer(splashBuf, sampleGainNode, 0.9, 1); return 4700; }
+if(n === 3 && loadedRainTiers().length){
+/* rain-viewing preview: the tier crossfade exactly as the
+   frequency lever currently sets it, faded out after a few
+   seconds — so the audition judges the real mix, trims and all */
+var t0p = audioCtx.currentTime;
+var wts = rainTierWeights();
+var pg = audioCtx.createGain();
+pg.gain.setValueAtTime(0.85, t0p);
+pg.gain.setValueAtTime(0.85, t0p + 5.6);
+pg.gain.linearRampToValueAtTime(0.001, t0p + 7);
+pg.connect(sampleGainNode);
+loadedRainTiers().forEach(function(ti){
+var s = audioCtx.createBufferSource(); s.buffer = rainTierBufs[ti];
+var sg = audioCtx.createGain(); sg.gain.value = wts[ti] * RAIN_TIER_CORR[ti];
+s.connect(sg); sg.connect(pg);
+s.start(t0p, Math.random() * Math.max(1, rainTierBufs[ti].duration - 8), 7.1);
+});
+return 7000;
+}
 if(n === 3 && (rainBuf || ambBuf)){
-/* rain-viewing preview: the first seconds of the dripping recording, faded out */
+/* fallback preview: the first seconds of the dripping recording, faded out */
 var t0 = audioCtx.currentTime;
 var src = audioCtx.createBufferSource(); src.buffer = rainBuf || ambBuf;
 var g = audioCtx.createGain();
@@ -11135,7 +11272,7 @@ var thVal = document.getElementById("thunderVal");
 if(thRange) thRange.value = String(state.thunderRandom? 0: state.thunderSec);
 if(thVal) thVal.textContent = state.thunderRandom? "ランダム（1〜20秒）": "約" + state.thunderSec + "秒ごと";
 var rsv = document.getElementById("rainSoundVal");
-if(rsv) rsv.textContent = "雨音 約" + rainSoundPercent() + "%" + (state.rainFreq >= 7 ? "（ざーっという層あり）" : state.rainFreq >= 4 ? "" : "（滴りのみ）");
+if(rsv) rsv.textContent = "雨音 約" + rainSoundPercent() + "%" + (state.rainFreq >= 8 ? "（本降りの雨音）" : state.rainFreq >= 5 ? "（ふつうの雨音）" : state.rainFreq >= 3 ? "（ややまばらな雨音）" : "（まばらな雨音）");
 var fpRange = document.getElementById("firePowerRange");
 var fpVal = document.getElementById("firePowerVal");
 if(fpRange) fpRange.value = String(state.firePower);
