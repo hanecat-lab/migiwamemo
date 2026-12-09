@@ -183,6 +183,28 @@
       .solar-info{border-top:1px solid rgba(30,50,60,.10); padding-top:7px; display:flex; flex-direction:column; gap:2px;}
       .solar-info p{margin:0; font-size:12.5px; line-height:1.55; color:#243b46; font-variant-numeric:tabular-nums;}
       .solar-info .solar-pos{font-size:11px; color:rgba(30,50,60,.62);}
+      /* 今日の光: one quiet line under the pill naming the next
+         golden window — a small warm water-slab chip in the pill
+         family's language, in flow so the measured --topbar-h
+         band grows with it. Out of the viewing modes and out of
+         カードを全て隠す (the body classes carry both), where
+         the water is watched bare; pointer-events off so it
+         never eats a tap meant for the water. */
+      .today-light{
+        display:block; width:fit-content; max-width:calc(100vw - 24px);
+        margin-top:5px; margin-left:2px; padding:3px 10px; border-radius:999px;
+        overflow:hidden; white-space:nowrap; text-overflow:ellipsis; pointer-events:none;
+        font-size:11.5px; font-weight:600; letter-spacing:.03em; color:#7c5410; font-variant-numeric:tabular-nums;
+        background:linear-gradient(158deg, rgba(255,252,240,.72) 0%, rgba(250,233,192,.48) 60%, rgba(240,205,130,.42) 100%);
+        border:1px solid rgba(255,255,255,.62); border-bottom-color:rgba(214,164,60,.35);
+        backdrop-filter:blur(6px) saturate(1.3); -webkit-backdrop-filter:blur(6px) saturate(1.3);
+        box-shadow:0 2px 8px rgba(60,40,5,.12), inset 0 1px 1px rgba(255,255,255,.8);
+      }
+      .today-light[hidden]{display:none !important;}
+      body.viewing .today-light, body.cards-hidden .today-light{display:none;}
+      /* その日の光 in the shore list: the same line the detail
+         sheet shows, in warm gold-brown on the item's pale slab */
+      .shore-item .si-light{margin-top:3px; font-size:11px; line-height:1.6; color:rgba(146,106,32,.92); font-variant-numeric:tabular-nums;}
       /* 記入: 他のピルと同じ高さの横長ピル（アイコン＋文字の横並び）。
          縦書きに潰れないよう nowrap と flex:none を保証する */
       #composeBtn{flex:none; white-space:nowrap; height:38px; min-height:38px; padding:6px 16px 6px 14px; display:inline-flex; align-items:center; justify-content:center; gap:7px; line-height:1;}
@@ -1215,6 +1237,15 @@
         border-color:var(--accent); background:rgba(255,255,255,.92);
         box-shadow:0 0 0 1px rgba(23,112,127,.25), 0 1px 3px rgba(20,70,95,.16);
       }
+      /* タグの渦 lives in the drawer now, right under the tag chips:
+         the same turquoise water-slab pill as before, sized down to
+         the drawer's chip scale, with a quiet hint beside it. The
+         spiral still turns only while the vortex is on (the
+         .pill-turq rules above carry that). */
+      .vortex-row{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:7px;}
+      .vortex-row #vortexBtn{min-height:32px; padding:4px 12px; font-size:12.5px; gap:6px;}
+      .vortex-row #vortexBtn svg{width:14px; height:14px;}
+      .vortex-hint{font-size:11px; color:var(--ink-soft); letter-spacing:.02em;}
       /* the reservation marker in the shore list: a small water pill
          naming the day the word will surface */
       .shore-item .si-reserve{
@@ -1669,21 +1700,21 @@
            so each button can be placed freely while the DOM, the
            handlers and the viewing auto-hide (which fades the whole
            .topbar) stay exactly as they are.
-           Row 1: 統合ピル (left) … タグの渦 ・ 記入 (right, vortex
-           immediately left of 記入).
+           Row 1: 統合ピル (left) … 記入 (right corner; タグの渦
+           moved into the 汀リスト drawer, so nothing sits between
+           the pill and 記入 any more).
            Row 2: 鑑賞ピル ・ 調整アイコン (left edge) … 汀リスト
            (right edge, as before). The middle column is a flexible
            spacer the 統合ピル may grow into; its label ellipsises
-           instead of pushing the right-hand pair off-screen. */
-        .topbar{display:grid; grid-template-columns:auto auto minmax(0,1fr) auto auto; grid-template-rows:auto auto; column-gap:6px; row-gap:6px; align-items:center;}
+           instead of pushing 記入 off-screen. */
+        .topbar{display:grid; grid-template-columns:auto auto minmax(0,1fr) auto; grid-template-rows:auto auto; column-gap:6px; row-gap:6px; align-items:center;}
         .top-row, .top-actions{display:contents;}
         .view-settings-wrap{grid-row:1; grid-column:1 / 4; justify-self:start; min-width:0;}
         .view-pill-btn{max-width:100%;}
-        #vortexBtn{grid-row:1; grid-column:4; justify-self:end;}
-        #composeBtn{grid-row:1; grid-column:5; justify-self:end;}
+        #composeBtn{grid-row:1; grid-column:4; justify-self:end;}
         #rainBtn{grid-row:2; grid-column:1; justify-self:start;}
         #adjustBtn{grid-row:2; grid-column:2; justify-self:start;}
-        #listBtn{grid-row:2; grid-column:5; justify-self:end;}
+        #listBtn{grid-row:2; grid-column:4; justify-self:end;}
         .pill-btn{font-size:12.5px; padding:4px 7px; min-height:32px; gap:5px;}
         .pill-btn svg{width:13px; height:13px;}
         .pill-color{min-height:36px;}
@@ -1718,6 +1749,7 @@
             <span class="view-pill-text" id="viewPillText">夜・冬・言葉</span>
             <svg class="view-pill-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
           </button>
+          <div class="today-light" id="todayLightLine" hidden></div>
           <div class="view-sheet" id="viewSheet" hidden role="group" aria-label="眺めの設定">
             <div class="view-row">
               <span class="view-row-label" id="viewRowTimeLabel">時間</span>
@@ -1727,7 +1759,7 @@
                 <button type="button" class="view-chip" data-theme-btn="day" aria-pressed="false">昼</button>
                 <button type="button" class="view-chip" data-theme-btn="evening" aria-pressed="false">夕</button>
                 <button type="button" class="view-chip" data-theme-btn="night" aria-pressed="false">夜</button>
-                <button type="button" class="view-chip" data-theme-btn="solar" aria-pressed="false">実太陽</button>
+                <button type="button" class="view-chip" data-theme-btn="solar" aria-pressed="false">実光</button>
               </div>
             </div>
             <div class="view-row solar-panel" id="solarPanel" hidden>
@@ -1781,7 +1813,7 @@
               <span class="view-row-label" id="viewRowSurfaceLabel">水面</span>
               <div class="view-chips" role="group" aria-labelledby="viewRowSurfaceLabel">
                 <button type="button" class="view-chip" data-surface-btn="words" aria-pressed="true">言葉</button>
-                <button type="button" class="view-chip" data-surface-btn="quotes" aria-pressed="false">名言のみ</button>
+                <button type="button" class="view-chip" data-surface-btn="quotes" aria-pressed="false">名言</button>
                 <button type="button" class="view-chip" data-surface-btn="todayMemo" aria-pressed="false">今日のメモ</button>
                 <button type="button" class="view-chip" data-surface-btn="all" aria-pressed="false">言葉＋メモ</button>
               </div>
@@ -1813,10 +1845,6 @@
         </button>
         <button type="button" class="pill-btn pill-color pill-view-off pill-adjust" id="adjustBtn" hidden aria-expanded="false" aria-controls="rainPanel" aria-label="鑑賞の調整パネルを開く">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg>
-        </button>
-        <button type="button" class="pill-btn pill-color pill-turq" id="vortexBtn" aria-pressed="true">
-          <svg class="vortex-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 12.2c.9.1 1.5-.5 1.4-1.3-.1-1.1-1.2-1.8-2.3-1.5-1.5.4-2.3 2-1.8 3.5.6 2 2.9 3 4.9 2.2 2.5-1 3.7-3.9 2.7-6.4C15.7 3.9 12.2 2.3 8.9 3.8 5 5.6 3.2 10.2 4.9 14.2"/></svg>
-          <span>タグの渦</span>
         </button>
         <button type="button" class="pill-btn pill-color pill-lav" id="listBtn">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
@@ -2000,6 +2028,13 @@
         <button type="button" class="settings-jump-chip" id="settingsJumpBtn" aria-label="設定へ移動">設定へ ↓</button>
       </div>
       <div class="filter-row tag-row" id="tagFilterRow" hidden role="group" aria-label="タグで絞り込み"></div>
+      <div class="vortex-row">
+        <button type="button" class="pill-btn pill-color pill-turq" id="vortexBtn" aria-pressed="true">
+          <svg class="vortex-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M12 12.2c.9.1 1.5-.5 1.4-1.3-.1-1.1-1.2-1.8-2.3-1.5-1.5.4-2.3 2-1.8 3.5.6 2 2.9 3 4.9 2.2 2.5-1 3.7-3.9 2.7-6.4C15.7 3.9 12.2 2.3 8.9 3.8 5 5.6 3.2 10.2 4.9 14.2"/></svg>
+          <span>タグの渦</span>
+        </button>
+        <span class="vortex-hint">同じタグの言葉が水面で寄り合います</span>
+      </div>
       <div class="view-toggle" role="group" aria-label="見方の切り替え">
         <button type="button" id="viewListBtn" aria-pressed="true">リスト</button>
         <button type="button" id="viewCalBtn" aria-pressed="false">カレンダー</button>
@@ -2079,12 +2114,12 @@
         </button>
         <div class="help-body" id="helpBody" hidden>
           <p>水面をなでると波紋が広がって近くの言葉を押し流し、沈んでいた記憶も浮かび上がります</p>
-          <p>浮かんでいるカードをすばやく弾く（フリックする）と、そのカードが波紋を残して沈み、代わりに別の言葉が浮かび上がります。代わりは今の水面の項目（言葉／名言のみ／今日のメモ／言葉＋メモ）の中から選ばれ、鑑賞モードで浮かんでいる1枚も同じように送れます。沈んだカードは記録として残り、水面の項目を変えたり一覧から選び直したりするとまた浮かびます</p>
+          <p>浮かんでいるカードをすばやく弾く（フリックする）と、そのカードが波紋を残して沈み、代わりに別の言葉が浮かび上がります。代わりは今の水面の項目（言葉／名言／今日のメモ／言葉＋メモ）の中から選ばれ、鑑賞モードで浮かんでいる1枚も同じように送れます。沈んだカードは記録として残り、水面の項目を変えたり一覧から選び直したりするとまた浮かびます</p>
           <p>大波はダブルクリック（ダブルタップ）のときだけ来ます（自動では来ません）</p>
-          <p>同じタグの言葉は「タグの渦」で近くに寄り合い、時間・季節・水面は左上の統合ピル（いまの状態が「夜・秋・言葉」のように表示されます）から変えられます。ピルを押すと真下にシートが開き、時間［自動・朝・昼・夕・夜・実太陽］／季節［自動・春・夏・秋・冬］／水面［言葉・名言のみ・今日のメモ・言葉＋メモ］の3行をその場で切り替えられます。選ぶとすぐに画面へ反映され、シートは開いたままなので3行まとめて変更できます。閉じるのはピルをもう一度押すか、シートの外を押します（時間の「自動」では時刻に合わせて変わります）</p>
-          <p>時間の「実太陽」は光の予行です：日付と場所（和歌山・大阪・東京のプリセット、または緯度・経度の手入力）を選ぶと、その日の本当の太陽の高度に合わせて水面と空の光が連続的に染まります。時刻のスライダーをなぞればその日の光を早送りで確かめられ、「今の時刻に戻す」で現在の光に戻ります。日の出・日の入りと、朝と夕の金色の窓（ゴールデンアワー）の時刻もシートの中に表示され、スライダーの上の金色の帯でも範囲が分かります。太陽の位置は端末の中で計算するので、通信がなくても動きます。鑑賞モードでも雨と焚き火の光は実太陽に連動します（焚き火は太陽の高度に合わせて空・砂地・映り込みが連続的に変わり、沈んだ後は夜の焚き火に戻ります。花火は夜空のままです）</p>
+          <p>同じタグの言葉は、汀リストの中の「タグの渦」で近くに寄り合い、時間・季節・水面は左上の統合ピル（いまの状態が「夜・秋・言葉」のように表示されます）から変えられます。ピルを押すと真下にシートが開き、時間［自動・朝・昼・夕・夜・実光］／季節［自動・春・夏・秋・冬］／水面［言葉・名言・今日のメモ・言葉＋メモ］の3行をその場で切り替えられます。選ぶとすぐに画面へ反映され、シートは開いたままなので3行まとめて変更できます。閉じるのはピルをもう一度押すか、シートの外を押します（時間の「自動」では時刻に合わせて変わります）</p>
+          <p>時間の「実光」は光の予行です：日付と場所（和歌山・大阪・東京のプリセット、または緯度・経度の手入力）を選ぶと、その日の本当の太陽の高度に合わせて水面と空の光が連続的に染まります。時刻のスライダーをなぞればその日の光を早送りで確かめられ、「今の時刻に戻す」で現在の光に戻ります。日の出・日の入りと、朝と夕の金色の窓（ゴールデンアワー）の時刻もシートの中に表示され、スライダーの上の金色の帯でも範囲が分かります。太陽の位置は端末の中で計算するので、通信がなくても動きます。鑑賞モードでも雨と焚き火の光は実光に連動します（焚き火は太陽の高度に合わせて空・砂地・映り込みが連続的に変わり、沈んだ後は夜の焚き火に戻ります。花火は夜空のままです）。記憶と日記の詳細には、その日付と選んだ場所から計算した「その日の光」（日の出・日の入りと朝夕の金色の窓）が添えられ、汀リストの読み返しでも同じ行が見られます（値は保存されず、開くたびに計算されます。未来の日に浮かぶ予約のある記憶には、浮かぶ日の光も計画として添えられます）。また通常モードでは、統合ピルの下に次に来る金色の窓が「今日の光」として小さく出ます（時間の設定によらず常に出ます。鑑賞中と、カードを全て隠している間は出ません）</p>
           <p>季節は日付で自動で変わります：春は桜の花びらが舞い、秋は紅葉が漂い、冬は水面に薄い氷が張ります（タップするとその点からひびが入り、しばらくすると静かに凍り直します。大波ではそれまでのひびがすべて消えて、画面全体に新しいひびが入り直します）。統合ピルのシートで手動でも切り替えられます（「自動」のときピルには「自動・冬」のように現在の季節も表示されます）</p>
-          <p>水面の項目は統合ピルのシートで切り替えます。「言葉」は名言・記憶、「名言のみ」では出典のある名言だけが浮かび記憶は浮かびません。メモは日付（その日）の分だけが「今日のメモ」に浮かびます</p>
+          <p>水面の項目は統合ピルのシートで切り替えます。「言葉」は名言・記憶、「名言」では出典のある名言だけが浮かび記憶は浮かびません。メモは日付（その日）の分だけが「今日のメモ」に浮かびます</p>
           <p>日記のつもりで記憶に書いてしまったときは、その記憶の詳細（カードや汀リストから開く画面）の下にある小さな「日記へ移動」で日記に移せます。本文・日付・タグはそのまま残ります</p>
           <p>汀リストの検索欄では、本文・出典・タグを横断して探せます。種類の絞り込みやタグのチップと組み合わせることもでき、検索中はヒット件数が出ます（✕で解除）。記憶とメモには「浮かべる日」を予約できます：詳細画面か記入画面で日付を指定すると、その日まで水面に出ずに眠り、当日に浮かび上がって「今日の一枚」の候補になります。過ぎれば通常の浮かび方に戻ります</p>
           <p>汀リストの「カレンダー」に切り替えると、カレンダーが上に固定され、月ごとに記録のある日が泡の印で分かり、予約のある日には輪の印が付きます。開いた時点では今日が選ばれていて、日を押すとカレンダーの下の記録だけがその日のものに入れ替わります（記録を押すと詳細が開きます）。記録のない日には、その日付で書ける「＋この日で書く」が出ます。前後の月へは矢印で移れます。書き出しと読み込みは、リストでもカレンダーでも記録の下にある「データ」の折りたたみの中にあります</p>
@@ -11780,6 +11815,7 @@ sheetText.textContent = m.text;
 var lines = [];
 if(m.type === "quote" && m.source) lines.push("出典：" + m.source);
 if(m.date) lines.push("日付：" + m.date);
+recordLightLines(m).forEach(function(ll){ lines.push(ll); });
 if(m.tag) lines.push("タグ：" + m.tag);
 var sfd = floatDateOf(m);
 if(isReservable(m) && sfd) lines.push("浮かべる日：" + sfd);
@@ -12052,6 +12088,9 @@ else if(isReservable(m) && rfd && isReservedToday(m)){ var rt = document.createE
 if(shouldFloat(m) && !(visIds && visIds[m.id])){ var wt = document.createElement("span"); wt.textContent = "水面は待機中"; meta.appendChild(wt);}
 if(isSunk(m) && !isReservedFuture(m)){ var sk = document.createElement("span"); sk.textContent = "水底近く"; meta.appendChild(sk);}
 btn.appendChild(t); btn.appendChild(meta);
+recordLightLines(m).forEach(function(ll){
+var ld = document.createElement("div"); ld.className = "si-light"; ld.textContent = ll; btn.appendChild(ld);
+});
 btn.addEventListener("click", function(){
 closeDrawer();
 if(m.type === "diary" || !shouldFloat(m)){ openSheet(m.id); return; }
@@ -12650,19 +12689,99 @@ var altDeg = pos.altitude / SC_RAD;
 var azCompass = ((pos.azimuth / SC_RAD) + 180) % 360;
 return { altitude: altDeg, azimuth: azCompass, minutes: mins };
 }
-function solarDayInfo(){
-var key = state.solar.date + "|" + state.solar.lat + "|" + state.solar.lon;
-if(solarInfoCache.key === key && solarInfoCache.info) return solarInfoCache.info;
-var pd = solarParseDate(state.solar.date);
+function solarDayInfoFor(dateStr, lat, lon){
+var pd = solarParseDate(dateStr);
 var noonInst = pd ? new Date(Date.UTC(pd.y, pd.m - 1, pd.d, 3, 0)) : new Date();
-var t = scGetDayTimes(noonInst, state.solar.lat, state.solar.lon);
-var info = {
+var t = scGetDayTimes(noonInst, lat, lon);
+return {
 sunrise: solarJstMinutesOfDay(t.sunrise), sunset: solarJstMinutesOfDay(t.sunset),
 goldenEnd: solarJstMinutesOfDay(t.goldenHourEnd), goldenStart: solarJstMinutesOfDay(t.goldenHour)
 };
+}
+function solarDayInfo(){
+var key = state.solar.date + "|" + state.solar.lat + "|" + state.solar.lon;
+if(solarInfoCache.key === key && solarInfoCache.info) return solarInfoCache.info;
+var info = solarDayInfoFor(state.solar.date, state.solar.lat, state.solar.lon);
 solarInfoCache = { key: key, info: info };
 return info;
 }
+/* ---- その日の光 (a day's light, shared by the records and
+   the 今日の光 line): computed on display from a date plus the
+   saved place — never stored on a record, so changing the
+   place re-reads every record's light at once, and a record
+   whose day lies ahead shows that day's light as-is, which is
+   exactly the planning information a reservation wants. ---- */
+function solarPlaceLabel(){
+return SOLAR_PLACES[state.solar.place] ? SOLAR_PLACES[state.solar.place].label : "手入力の場所";
+}
+function solarFmtTimeShort(mins){
+if(mins === null || typeof mins !== "number" || isNaN(mins)) return "--:--";
+mins = ((Math.round(mins) % 1440) + 1440) % 1440;
+return Math.floor(mins / 60) + ":" + String(mins % 60).padStart(2, "0");
+}
+function solarLightLine(dateStr, headPrefix){
+var pd = solarParseDate(dateStr);
+if(!pd) return "";
+var info = solarDayInfoFor(dateStr, state.solar.lat, state.solar.lon);
+var parts = [(headPrefix || "") + pd.m + "/" + pd.d + "の光（" + solarPlaceLabel() + "）"];
+if(info.sunrise !== null) parts.push("日の出 " + solarFmtTimeShort(info.sunrise));
+if(info.sunset !== null) parts.push("日の入り " + solarFmtTimeShort(info.sunset));
+if(info.sunrise !== null && info.goldenEnd !== null) parts.push("朝の金色 " + solarFmtTimeShort(info.sunrise) + "–" + solarFmtTimeShort(info.goldenEnd));
+if(info.goldenStart !== null && info.sunset !== null) parts.push("夕の金色 " + solarFmtTimeShort(info.goldenStart) + "–" + solarFmtTimeShort(info.sunset));
+return parts.length > 1 ? parts.join("｜") : "";
+}
+/* the light lines a record carries in its detail sheet and in
+   the shore list: 記憶・日記 only (the dated kinds), one line
+   for the record's own day, plus — for a 記憶 still waiting
+   for a future 浮かべる日 — a second line for the day it will
+   surface, read as that day's planned light. */
+function recordLightLines(m){
+var out = [];
+if(!m || (m.type !== "memory" && m.type !== "diary")) return out;
+if(typeof m.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(m.date)){
+var line = solarLightLine(m.date, "");
+if(line) out.push(line);
+}
+var fd = floatDateOf(m);
+if(fd && fd !== m.date && isReservedFuture(m)){
+var fline = solarLightLine(fd, "浮かぶ日 ");
+if(fline) out.push(fline);
+}
+return out;
+}
+/* ---- 今日の光 (the next golden window, one quiet line under
+   the pill): shown whatever the 時間 setting is — 自動・朝・
+   昼・夕・夜・実太陽 alike — always for the real today at the
+   saved place. Before and during the morning window it names
+   the morning, through the day it names the evening, and once
+   both have passed it reaches for tomorrow's morning. The CSS
+   keeps it out of the viewing modes and out of カードを全て
+   隠す, where the water is meant to be watched bare. ---- */
+function nextGoldenText(){
+var now = new Date();
+var nowMin = now.getHours() * 60 + now.getMinutes();
+var info = solarDayInfoFor(todayKeyOf(now), state.solar.lat, state.solar.lon);
+if(info.sunrise !== null && info.goldenEnd !== null && nowMin < info.goldenEnd)
+return "朝の金色 " + solarFmtTimeShort(info.sunrise) + "–" + solarFmtTimeShort(info.goldenEnd);
+if(info.goldenStart !== null && info.sunset !== null && nowMin < info.sunset)
+return "夕の金色 " + solarFmtTimeShort(info.goldenStart) + "–" + solarFmtTimeShort(info.sunset);
+var tm = new Date(now.getTime() + 86400000);
+var tinfo = solarDayInfoFor(todayKeyOf(tm), state.solar.lat, state.solar.lon);
+if(tinfo.sunrise !== null && tinfo.goldenEnd !== null)
+return "明日の朝の金色 " + solarFmtTimeShort(tinfo.sunrise) + "–" + solarFmtTimeShort(tinfo.goldenEnd);
+return "";
+}
+function syncTodayLightLine(){
+var el = document.getElementById("todayLightLine");
+if(!el) return;
+var txt = "";
+try{ txt = nextGoldenText(); }catch(e){ txt = ""; }
+el.textContent = txt;
+el.hidden = !txt;
+if(typeof measureTopbar === "function") measureTopbar();
+}
+syncTodayLightLine();
+setInterval(syncTodayLightLine, 60000);
 /* ---- the palette: the hand-tuned themes become keyframes on
    the sun's altitude, interpolated in the same colour space
    (mixPal / palColors) the theme crossfades already use ---- */
@@ -12737,7 +12856,7 @@ syncViewSettingsPill();
    try 実太陽 again. */
 state.themeMode = "auto";
 try{ applyTheme("auto", instant); }catch(e2){}
-if(window.console && console.warn) console.warn("migiwamemo: 実太陽の適用に失敗したため自動テーマに戻しました", e);
+if(window.console && console.warn) console.warn("migiwamemo: 実光の適用に失敗したため自動テーマに戻しました", e);
 }
 }
 /* ---- the sub-panel: inputs, readouts, golden windows ---- */
@@ -12802,7 +12921,7 @@ state.solar.place = key;
 var preset = SOLAR_PLACES[key];
 if(preset){ state.solar.lat = preset.lat; state.solar.lon = preset.lon; }
 save(); solarInfoCache.key = "";
-syncSolarPanel(); applySolarTheme(false);
+syncSolarPanel(); applySolarTheme(false); syncTodayLightLine();
 });
 });
 function coordChanged(){
@@ -12816,7 +12935,7 @@ save(); solarInfoCache.key = "";
 Array.prototype.forEach.call(document.querySelectorAll("[data-solar-place]"), function(b){
 b.setAttribute("aria-pressed", b.dataset.solarPlace === "custom" ? "true" : "false");
 });
-applySolarTheme(false);
+applySolarTheme(false); syncTodayLightLine();
 }
 var latEl2 = document.getElementById("solarLat"), lonEl2 = document.getElementById("solarLon");
 if(latEl2) latEl2.addEventListener("input", coordChanged);
@@ -12855,12 +12974,12 @@ function syncViewSettingsPill(){
 var txt = document.getElementById("viewPillText");
 var iconEl = document.getElementById("viewPillIcon");
 if(!txt) return;
-var timeLabel = state.themeMode === "solar" ? ("実太陽 " + solarTimeLabel()) : (({morning:"朝",day:"昼",evening:"夕",night:"夜"})[state.theme] || "夜");
+var timeLabel = state.themeMode === "solar" ? ("実光 " + solarTimeLabel()) : (({morning:"朝",day:"昼",evening:"夕",night:"夜"})[state.theme] || "夜");
 var effSeason = "winter";
 try{ effSeason = effectiveSeason(); }catch(e){}
 var sLabels = (typeof SEASON_LABELS !== "undefined" && SEASON_LABELS) ? SEASON_LABELS : {spring:"春",summer:"夏",autumn:"秋",winter:"冬"};
 var seasonLabel = state.seasonMode === "auto" ? ("自動・" + (sLabels[effSeason] || "冬")) : (sLabels[effSeason] || "冬");
-var surfLabels = (typeof SURFACE_LABELS !== "undefined" && SURFACE_LABELS) ? SURFACE_LABELS : {words:"言葉",quotes:"名言のみ",todayMemo:"今日のメモ",all:"言葉＋メモ"};
+var surfLabels = (typeof SURFACE_LABELS !== "undefined" && SURFACE_LABELS) ? SURFACE_LABELS : {words:"言葉",quotes:"名言",todayMemo:"今日のメモ",all:"言葉＋メモ"};
 var surfaceLabel = surfLabels[state.surfaceMode] || "言葉";
 txt.textContent = timeLabel + "・" + seasonLabel + "・" + surfaceLabel;
 if(iconEl){
@@ -12882,7 +13001,7 @@ var pressed = b.dataset.themeBtn === "auto"? state.themeMode === "auto"
 b.setAttribute("aria-pressed", pressed? "true": "false");
 });
 var tv = document.getElementById("timeMenuValue");
-if(tv) tv.textContent = state.themeMode === "auto" ? "自動" : state.themeMode === "solar" ? "実太陽" : ({morning:"朝",day:"昼",evening:"夕",night:"夜"})[state.theme] || "自動";
+if(tv) tv.textContent = state.themeMode === "auto" ? "自動" : state.themeMode === "solar" ? "実光" : ({morning:"朝",day:"昼",evening:"夕",night:"夜"})[state.theme] || "自動";
 syncSolarPanel();
 syncViewSettingsPill();
 }
@@ -12923,7 +13042,7 @@ Array.prototype.forEach.call(document.querySelectorAll("[data-theme-btn]"), func
 b.addEventListener("click", function(){
 applyTheme(b.dataset.themeBtn, false);
 if(b.dataset.themeBtn === "auto") toast("テーマは時刻に合わせて自動で変わります（いまは" + ({morning:"朝",day:"昼",evening:"夕",night:"夜"})[state.theme] + "）");
-if(b.dataset.themeBtn === "solar") toast("実太陽：選んだ日と場所の太陽で水面が染まります");
+if(b.dataset.themeBtn === "solar") toast("実光：選んだ日と場所の太陽で水面が染まります");
 });
 });
 /* ---------------- season control ----------------
@@ -12966,7 +13085,7 @@ if(seasonBtn) seasonBtn.addEventListener("click", function(){ openDrawer(); });
    今日のメモ shows only today's メモ (the things to do that day);
    言葉＋メモ shows both. 日記 never floats in any mode. The choice
    is saved on the device. */
-var SURFACE_LABELS = { words: "言葉", quotes: "名言のみ", todayMemo: "今日のメモ", all: "言葉＋メモ" };
+var SURFACE_LABELS = { words: "言葉", quotes: "名言", todayMemo: "今日のメモ", all: "言葉＋メモ" };
 function syncSurfaceUI(){
 Array.prototype.forEach.call(document.querySelectorAll("[data-surface-btn]"), function(b){
 b.setAttribute("aria-pressed", b.dataset.surfaceBtn === state.surfaceMode ? "true" : "false");
