@@ -1130,6 +1130,32 @@
       .search-status[hidden]{display:none !important;}
       .tag-row{margin-top:2px;}
       .tag-row[hidden]{display:none !important;}
+      /* tag chips are ONE tag each (a record's tag field joins its
+         tags with ・, so the row is built from the split parts —
+         see tagPartsOf). Each chip is a small single-line pill:
+         nowrap + ellipsis, never a full-width multi-line block.
+         The row itself is height-capped with its own scroll, so
+         however many distinct tags the records carry, the row can
+         never grow down the fixed drawer head and squeeze the
+         record list (in .drawer-body) out of the drawer. */
+      .tag-row{
+        max-height:72px; overflow-y:auto; overflow-x:hidden;
+        overscroll-behavior:contain; scrollbar-width:thin;
+        -webkit-overflow-scrolling:touch;
+        align-items:flex-start; align-content:flex-start;
+      }
+      .tag-row button{
+        flex:none; max-width:100%;
+        border:1px solid var(--panel-line); border-radius:999px;
+        background:rgba(255,255,255,.55); color:var(--ink-soft);
+        padding:3px 10px; min-height:28px; font-size:11.5px; font-weight:600; letter-spacing:.03em;
+        white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+      }
+      .tag-row button[aria-pressed="true"]{
+        color:var(--accent); font-weight:700; text-decoration:none;
+        border-color:var(--accent); background:rgba(255,255,255,.92);
+        box-shadow:0 0 0 1px rgba(23,112,127,.25), 0 1px 3px rgba(20,70,95,.16);
+      }
       /* the reservation marker in the shore list: a small water pill
          naming the day the word will surface */
       .shore-item .si-reserve{
@@ -2938,7 +2964,7 @@ osc.start(t0); osc.stop(t0 + dur);
 function playDropSound(big){
 if(!state.soundOn || !audioCtx) return;
 if(dropBuf){
-try{ playBuffer(dropBuf, masterGain, big? 0.9: 0.62, big? 0.85: 0.94 + Math.random() * 0.12); }catch(e){}
+try{ playBuffer(dropBuf, masterGain, big? 0.55: 0.38, big? 0.85: 0.94 + Math.random() * 0.12); }catch(e){}
 return;
 }
 playDropSynth(big);
@@ -10390,6 +10416,22 @@ setTimeout(function(){ openSheet(m.id);}, 350);
 });
 return btn;
 }
+/* a record's tag field is a ・-joined list of its tags (the
+   person-memo import joins people / genre / free tags that way,
+   and the write screen's field follows the same convention).
+   The shore list's chips and its tag filter work on the
+   individual parts: treating the whole joined string as one
+   "tag" made nearly every record its own chip — dozens of long
+   multi-line chips that filled the drawer head and pushed the
+   record list itself off-screen. */
+function tagPartsOf(m){
+var parts = [];
+String((m && m.tag) || "").split(/[・,、]/).forEach(function(p){
+p = p.trim();
+if(p && parts.indexOf(p) === -1) parts.push(p);
+});
+return parts;
+}
 /* tag chips under the type filters: one chip per distinct tag in
    the records; tapping narrows the list to that tag (tapping the
    same chip again releases it). Combines with the type filter
@@ -10399,8 +10441,9 @@ var row = document.getElementById("tagFilterRow");
 if(!row) return;
 var seen = {}, tags = [];
 state.memos.forEach(function(m){
-var tg = (m.tag || "").trim();
-if(tg && !seen[tg]){ seen[tg] = true; tags.push(tg); }
+tagPartsOf(m).forEach(function(tg){
+if(!seen[tg]){ seen[tg] = true; tags.push(tg); }
+});
 });
 tags.sort();
 if(listTag && !seen[listTag]) listTag = "";
@@ -10429,7 +10472,7 @@ if(listFilter === "memory" && m.type!== "memory") return false;
 if(listFilter === "memo" && m.type!== "memo") return false;
 if(listFilter === "diary" && m.type!== "diary") return false;
 if(listFilter === "pinned" &&!m.pinned) return false;
-if(listTag && (m.tag || "").trim() !== listTag) return false;
+if(listTag && tagPartsOf(m).indexOf(listTag) === -1) return false;
 if(q){
 var hay = (m.text + " " + (m.source||"") + " " + (m.tag||"") + " " + (m.date||"") + " " + (m.floatDate||"")).toLowerCase();
 if(hay.indexOf(q) === -1) return false;
