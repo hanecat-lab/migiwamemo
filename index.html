@@ -2257,9 +2257,15 @@ var rainPatterSourceNode = null, rainPatterGainNode = null, lastRainPlinkMs = 0;
 var dropBuf = null, splashBuf = null, ambBuf = null, rainBuf = null, thunderBufs = [null, null, null], soundLoadStarted = false;
 var rainTierBufs = [null, null, null, null], rainTierNodes = null, rainTierMode = false;
 /* per-tier trim gains: equalise the measured bed levels of the four
-   rain recordings (tier2 = reference 1.0; tier1 +5.7dB, tier3 +13dB
-   for its very quiet master, tier4 −3.6dB) */
-var RAIN_TIER_CORR = [1.93, 1.0, 4.47, 0.66];
+   rain recordings (tier2 = reference 1.0; tier1 +0.5dB, tier3 +13dB
+   for its very quiet master, tier4 −3.6dB). Tier1 sits lower than a
+   strict bed match on purpose: gentle-rain-07 has the widest crest
+   of the four (bed −38.7dB vs file peak −5.5dB, ≈33dB), so at the
+   old +5.7dB its sparse drops poked above the denser tier-2 mix
+   and まばら sounded louder than 少なめ; at +0.5dB its drop peaks
+   stay at or below tier2's while its bed sits ~5dB under, which is
+   what sparse rain should do. */
+var RAIN_TIER_CORR = [1.06, 1.0, 4.47, 0.66];
 var ambientSourceNode = null, ambientFilterNode = null, ambientUsesRec = false, rainUsesRec = false;
 function loadSoundBuffers(){
 if(soundLoadStarted || !audioCtx) return; soundLoadStarted = true;
