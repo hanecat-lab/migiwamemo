@@ -1995,9 +1995,10 @@
         </button>
         <div class="help-body" id="helpBody" hidden>
           <p>水面をなでると波紋が広がって近くの言葉を押し流し、沈んでいた記憶も浮かび上がります</p>
+          <p>浮かんでいるカードをすばやく弾く（フリックする）と、そのカードが波紋を残して沈み、代わりに別の言葉が浮かび上がります。代わりは今の水面の項目（言葉／名言のみ／今日のメモ／言葉＋メモ）の中から選ばれ、鑑賞モードで浮かんでいる1枚も同じように送れます。沈んだカードは記録として残り、水面の項目を変えたり一覧から選び直したりするとまた浮かびます</p>
           <p>大波はダブルクリック（ダブルタップ）のときだけ来ます（自動では来ません）</p>
           <p>同じタグの言葉は「タグの渦」で近くに寄り合い、時間・季節・水面は左上の統合ピル（いまの状態が「夜・秋・言葉」のように表示されます）から変えられます。ピルを押すと真下にシートが開き、時間［自動・朝・昼・夕・夜］／季節［自動・春・夏・秋・冬］／水面［言葉・名言のみ・今日のメモ・言葉＋メモ］の3行をその場で切り替えられます。選ぶとすぐに画面へ反映され、シートは開いたままなので3行まとめて変更できます。閉じるのはピルをもう一度押すか、シートの外を押します（時間の「自動」では時刻に合わせて変わります）</p>
-          <p>季節は日付で自動で変わります：春は桜の花びらが舞い、秋は紅葉が漂います。統合ピルのシートで手動でも切り替えられます（「自動」のときピルには「自動・冬」のように現在の季節も表示されます）</p>
+          <p>季節は日付で自動で変わります：春は桜の花びらが舞い、秋は紅葉が漂い、冬は水面に薄い氷が張ります（タップするとその点からひびが入り、しばらくすると静かに凍り直します。大波では広い範囲にひびが入ります）。統合ピルのシートで手動でも切り替えられます（「自動」のときピルには「自動・冬」のように現在の季節も表示されます）</p>
           <p>水面の項目は統合ピルのシートで切り替えます。「言葉」は名言・記憶、「名言のみ」では出典のある名言だけが浮かび記憶は浮かびません。メモは日付（その日）の分だけが「今日のメモ」に浮かびます</p>
           <p>日記のつもりで記憶に書いてしまったときは、その記憶の詳細（カードや汀リストから開く画面）の下にある小さな「日記へ移動」で日記に移せます。本文・日付・タグはそのまま残ります</p>
           <p>汀リストの検索欄では、本文・出典・タグを横断して探せます。種類の絞り込みやタグのチップと組み合わせることもでき、検索中はヒット件数が出ます（✕で解除）。記憶とメモには「浮かべる日」を予約できます：詳細画面か記入画面で日付を指定すると、その日まで水面に出ずに眠り、当日に浮かび上がって「今日の一枚」の候補になります。過ぎれば通常の浮かび方に戻ります</p>
@@ -2299,12 +2300,21 @@ fwSingle: "assets/freesound_community-firework_single-83058.mp3",
 fwBig: "assets/dragon-studio-fireworks-07-419025.mp3",
 fwVolley1: "assets/dragon-studio-fireworks-02-419019.mp3",
 fwVolley2: "assets/dragon-studio-fireworks-08-419026.mp3",
-fwFar: "assets/dragon-studio-fireworks-12-419031.mp3"
+fwFar: "assets/dragon-studio-fireworks-12-419031.mp3",
+/* 氷のひび (winter taps on the thin ice): one real recording
+   (freesound_community "breaking ice", 3.48s). Its first ~0.6s
+   is near silence before the creaks and cracks run ~0.6–2.4s
+   (peak ~2.0s, file peak 0dB), so playback starts at offset
+   0.55s to land the first crack on the tap (see
+   playIceCrackSound). If it cannot be loaded the cracks stay
+   silent — there is no synthesized substitute, exactly like
+   the firework voices */
+ice: "assets/freesound_community-breaking-ice-98676.mp3"
 };
 var audioCtx = null, masterGain = null, rainGainNode = null, rainSourceNode = null, ambientGainNode = null, sampleGainNode = null;
 var rainPatterSourceNode = null, rainPatterGainNode = null, lastRainPlinkMs = 0, nextRainPlinkMs = 0;
 var dropBuf = null, splashBuf = null, ambBuf = null, rainBuf = null, thunderBufs = [null, null, null], soundLoadStarted = false;
-var fwSingleBuf = null, fwBigBuf = null, fwVolleyBufs = [null, null], fwFarBuf = null;
+var fwSingleBuf = null, fwBigBuf = null, fwVolleyBufs = [null, null], fwFarBuf = null, iceBuf = null;
 var rainTierBufs = [null, null, null, null], rainTierNodes = null, rainTierMode = false;
 /* per-tier trim gains: equalise the measured bed levels of the four
    rain recordings (tier2 = reference 1.0; tier1 +0.5dB, tier3 +13dB
@@ -2342,6 +2352,7 @@ load(SOUND_FILES.fwBig, function(b){ fwBigBuf = b; });
 load(SOUND_FILES.fwVolley1, function(b){ fwVolleyBufs[0] = b; });
 load(SOUND_FILES.fwVolley2, function(b){ fwVolleyBufs[1] = b; });
 load(SOUND_FILES.fwFar, function(b){ fwFarBuf = b; });
+load(SOUND_FILES.ice, function(b){ iceBuf = b; });
 }
 /* if rain viewing started on the water-noises fallback before the
    dripping recording arrived, cross over to the dripping loop */
@@ -3288,6 +3299,21 @@ return;
 }
 playDropSynth(big);
 }
+/* the thin ice cracking: the real recording only, played from
+   offset 0.55s — the file's first ~0.6s is near silence, so
+   starting there puts the first creak/crack right on the tap.
+   A tap plays at gain ~0.5; a big wave's wide crack (big) is
+   fuller at ~0.7 and a little lower in pitch. Every play gets
+   a small random gain/rate wander so repeated taps never sound
+   identical. No buffer (file missing or not yet loaded) means
+   silence — no synthesized substitute is ever made for this */
+function playIceCrackSound(big){
+if(!state.soundOn || !audioCtx || !iceBuf) return;
+try{
+if(big) playBufferSeg(iceBuf, masterGain, 0.66 + Math.random() * 0.08, 0.86 + Math.random() * 0.08, 0.55, 0);
+else playBufferSeg(iceBuf, masterGain, 0.46 + Math.random() * 0.08, 0.94 + Math.random() * 0.12, 0.55, 0);
+}catch(e){}
+}
 function playDropSynth(big){
 if(!state.soundOn || !audioCtx) return;
 try{
@@ -3643,6 +3669,11 @@ return state.memos.filter(shouldFloat);
    a time, as before. Words waiting below stay in the 汀リスト. */
 var surfaceOffset = 0;
 var extraSurfaceIds = [];
+/* cards sunk by a flick (see flickCard): they stay down for the
+   rest of the session — until the surface mode changes, the
+   surface is rotated back to the newest page, or the reader
+   calls the word back from the 汀リスト */
+var flickSunkIds = [];
 function byNewest(a, b){
 var d = (b.createdAt || 0) - (a.createdAt || 0);
 if(d) return d;
@@ -3657,7 +3688,12 @@ function visibleMemos(){
 var pool = floatingMemos();
 if(showcaseActive) return pool.slice().sort(byNewest);
 var forced = [], rest = [];
-pool.forEach(function(m){ (isForcedSurface(m)? forced: rest).push(m); });
+pool.forEach(function(m){
+/* a word sunk by a flick stays down (see flickSunkIds): it
+   never re-enters through the forced slots or the window */
+if(flickSunkIds.indexOf(m.id) !== -1) return;
+(isForcedSurface(m)? forced: rest).push(m);
+});
 forced.sort(byNewest); rest.sort(byNewest);
 if(state.floatLimit === 0) return forced.concat(rest);
 /* words asked for by name keep their place ahead of the window */
@@ -3678,6 +3714,8 @@ return forced.concat(picked, restWindow.slice(surfaceOffset, surfaceOffset + slo
    displacing the oldest shown words, and the view returns to the
    newest page so the word is easy to find */
 function surfaceMemoByRequest(id){
+/* calling a word up by name also lifts a flick's sinking of it */
+var fi = flickSunkIds.indexOf(id); if(fi !== -1) flickSunkIds.splice(fi, 1);
 if(extraSurfaceIds.indexOf(id) === -1){
 extraSurfaceIds.push(id);
 if(extraSurfaceIds.length > 3) extraSurfaceIds.shift();
@@ -3905,7 +3943,7 @@ return "winter";
 function effectiveSeason(){
 return state.seasonMode === "auto" ? seasonForDate(new Date()) : state.seasonMode;
 }
-var petals = [], maples = [], fwBursts = [], fwTimer = 1.2, seasonLastMs = 0;
+var petals = [], maples = [], fwBursts = [], fwTimer = 1.2, seasonLastMs = 0, iceCracks = [];
 var FW_COLORS = [[255,190,90], [255,110,120], [120,220,200], [150,190,255], [255,230,160], [255,150,80]];
 function spawnPetal(atTop){
 return {
@@ -3928,7 +3966,7 @@ mode: "air", floatT: 0, drift: 4 + Math.random() * 6, alpha: 0.8 + Math.random()
 };
 }
 function resetSeasonParticles(){
-petals = []; maples = []; fwBursts = []; fwTimer = 0.9;
+petals = []; maples = []; fwBursts = []; fwTimer = 0.9; iceCracks = [];
 var season = effectiveSeason();
 if(season === "spring"){ var np = reduceMotion ? 12 : 26; for(var i = 0; i < np; i++) petals.push(spawnPetal(false)); }
 if(season === "autumn"){ var nm = reduceMotion ? 9 : 18; for(var j = 0; j < nm; j++){ var lf = spawnMaple(false); if(j % 3 !== 0){ lf.mode = "float"; lf.floatT = Math.random() * 14; } maples.push(lf); } }
@@ -4161,9 +4199,92 @@ if(isPetal) drawPetalSprite(p, p.alpha * fade); else drawMapleSprite(p, p.alpha 
 ctx.restore();
 }
 }
+/* ---- winter: 薄氷 (a thin skin of ice on the pond) ----
+   Winter's seasonal layer, in the same position as spring's
+   petals and autumn's maples: in 通常モード with the season set
+   to winter (auto Dec–Feb, or 冬 chosen by hand) the surface
+   carries a very thin milky film, a little denser toward the
+   edges, kept faint enough that the water's clarity and the
+   ripples' relief are untouched, and it never intercepts a tap.
+   A tap cracks the film at that point — jagged branching lines
+   radiate while the usual ripple spreads underneath — and the
+   cracks slowly fade as the surface freezes over again; a
+   double-tap big wave cracks a wide area at once. At most
+   ICE_CRACK_MAX cracks live at once. The film and cracks never
+   appear in a viewing mode (雨・焚き火・花火) or behind the
+   writing screen. The crack sound is a real recording
+   (assets/freesound_community-breaking-ice-98676.mp3, played
+   from offset 0.55s — see playIceCrackSound) heard only if
+   the file has loaded — there is NO synthesized substitute,
+   so a missing file means silence, exactly like the firework
+   voices. */
+var ICE_CRACK_MAX = 6, ICE_CRACK_LIFE = 15000;
+function iceActive(){
+if(effectiveSeason() !== "winter") return false;
+if(showcaseActive || bonfireActive || hanabiActive) return false;
+if(typeof writeIsOpen === "function" && writeIsOpen()) return false;
+return true;
+}
+function spawnIceCrack(x, y, big){
+var segs = [];
+var nB = big? 9: 6;
+for(var b = 0; b < nB; b++){
+var ang = (b / nB) * Math.PI * 2 + (Math.random() - 0.5) * 0.6;
+var pts = [{ x: x, y: y }];
+var cx = x, cy = y, a = ang;
+var steps = big? 5 + Math.floor(Math.random() * 3): 4 + Math.floor(Math.random() * 2);
+var stepLen = big? 24 + Math.random() * 20: 15 + Math.random() * 13;
+for(var s = 0; s < steps; s++){
+a += (Math.random() - 0.5) * 0.75;
+var l = stepLen * (0.65 + Math.random() * 0.7) * (1 - s / (steps + 2));
+cx += Math.cos(a) * l; cy += Math.sin(a) * l;
+pts.push({ x: cx, y: cy });
+/* a short side branch forks off some of the mid points */
+if(s > 0 && Math.random() < 0.4){
+var ba = a + (Math.random() < 0.5? 1: -1) * (0.6 + Math.random() * 0.5);
+var bl = l * (0.8 + Math.random() * 0.5);
+segs.push([{ x: cx, y: cy }, { x: cx + Math.cos(ba) * bl, y: cy + Math.sin(ba) * bl }]);
+}
+}
+segs.push(pts);
+}
+iceCracks.push({ segs: segs, born: performance.now(), big: !!big });
+while(iceCracks.length > ICE_CRACK_MAX) iceCracks.shift();
+}
+function drawIce(now){
+if(!iceActive()){ if(iceCracks.length) iceCracks = []; return; }
+/* the film: a faint milky wash, a little denser toward the rim */
+var g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.25, W / 2, H / 2, Math.max(W, H) * 0.72);
+g.addColorStop(0, "rgba(238,247,251,0.045)");
+g.addColorStop(0.65, "rgba(238,247,251,0.085)");
+g.addColorStop(1, "rgba(233,244,250,0.17)");
+ctx.fillStyle = g;
+ctx.fillRect(0, 0, W, H);
+/* the cracks: quick to appear, then slowly frozen over */
+var nowMs = performance.now();
+iceCracks = iceCracks.filter(function(c){ return nowMs - c.born < ICE_CRACK_LIFE; });
+ctx.save();
+ctx.lineJoin = "round"; ctx.lineCap = "round";
+iceCracks.forEach(function(c){
+var age = (nowMs - c.born) / ICE_CRACK_LIFE;
+var al = age < 0.07? age / 0.07: 1 - (age - 0.07) / 0.93;
+if(al <= 0) return;
+for(var pass = 0; pass < 2; pass++){
+ctx.strokeStyle = pass === 0? "rgba(196,228,246," + (0.16 * al).toFixed(3) + ")": "rgba(255,255,255," + (0.6 * al).toFixed(3) + ")";
+ctx.lineWidth = pass === 0? (c.big? 3.2: 2.6): (c.big? 1.3: 1.0);
+ctx.beginPath();
+c.segs.forEach(function(pts){
+ctx.moveTo(pts[0].x, pts[0].y);
+for(var i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+});
+ctx.stroke();
+}
+});
+ctx.restore();
+}
 function drawSeasonal(now){
 var season = effectiveSeason();
-if(season === "winter") { seasonLastMs = now; return; }
+if(season === "winter") { seasonLastMs = now; drawIce(now); return; }
 var dt = seasonLastMs ? Math.min(0.05, Math.max(0.001, (now - seasonLastMs) / 1000)) : 0.016;
 seasonLastMs = now;
 var t = (now - startTime) / 1000;
@@ -6459,6 +6580,11 @@ for(var i = 0; i < 7; i++){
 }
 stirEnergy = Math.min(1.6, stirEnergy + 1.0);
 playWaveSound();
+if(iceActive()){
+/* the big wave cracks the thin ice across a wide area at once */
+for(var k = 0; k < 5; k++) spawnIceCrack(W * (0.12 + Math.random() * 0.76), H * (0.2 + Math.random() * 0.6), true);
+playIceCrackSound(true);
+}
 shuffleMemos();
 }
 
@@ -9570,6 +9696,10 @@ function updateFireAudio(){
 /* ---------------- floating memos ---------------- */
 var memoEls = {}; // id -> {outer, vx, vy}
 var selectedId = null;
+/* card flick tracking: the press being measured on a card right
+   now, and the click a successful flick leaves behind (swallowed
+   once, so the detail sheet does not open on the flick's tail) */
+var cardPress = null, suppressCardClickId = null, suppressCardClickAt = 0;
 
 function isSunk(m){
 return m.type === "memory" && (Date.now() - (m.surfacedAt || m.createdAt) > 1000*60*60*24*3);
@@ -9618,7 +9748,31 @@ card.appendChild(tlabel);
 }
 card.appendChild(txt); card.appendChild(meta);
 outer.appendChild(card);
-outer.addEventListener("click", function(ev){ ev.stopPropagation(); openSheet(m.id);});
+outer.addEventListener("click", function(ev){
+ev.stopPropagation();
+if(suppressCardClickId === m.id && Date.now() - suppressCardClickAt < 600){ suppressCardClickId = null; return; }
+openSheet(m.id);
+});
+/* flick: a fast swipe on the card (40px or more within 300ms —
+   see flickCard) sinks it and surfaces a different word. The
+   pointer capture keeps the release on this element even when
+   the finger slides off the card mid-swipe. A plain tap never
+   reaches the threshold, so opening the sheet is untouched,
+   and a slow drag is not a flick either. */
+outer.addEventListener("pointerdown", function(ev){
+cardPress = { id: m.id, x: ev.clientX, y: ev.clientY, t: Date.now() };
+try{ outer.setPointerCapture(ev.pointerId); }catch(e){}
+});
+outer.addEventListener("pointerup", function(ev){
+if(!cardPress || cardPress.id !== m.id){ cardPress = null; return; }
+var fdx = ev.clientX - cardPress.x, fdy = ev.clientY - cardPress.y;
+var fdt = Date.now() - cardPress.t;
+cardPress = null;
+if(fdt > 0 && fdt <= 300 && Math.sqrt(fdx * fdx + fdy * fdy) >= 40){
+if(flickCard(m.id)){ suppressCardClickId = m.id; suppressCardClickAt = Date.now(); }
+}
+});
+outer.addEventListener("pointercancel", function(){ cardPress = null; });
 outer.addEventListener("keydown", function(ev){ if(ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); openSheet(m.id);}});
 layer.appendChild(outer);
 outer.style.left = "0px"; outer.style.top = "0px";
@@ -9689,7 +9843,9 @@ if(surfaceMoreBtn){
 surfaceMoreBtn.addEventListener("click", function(){
 /* rotate the newest-first window one page toward older words;
    pinned and today's words stay up throughout. Stepping past
-   the oldest page wraps back to the newest. */
+   the oldest page wraps back to the newest. Rotating also
+   lifts any flick-sinking, so a sunk word can come round again. */
+flickSunkIds = [];
 var pool = floatingMemos().filter(function(m){
 return !isForcedSurface(m) && extraSurfaceIds.indexOf(m.id) === -1;
 });
@@ -9712,6 +9868,7 @@ var surfaceResetBtn = document.getElementById("surfaceResetBtn");
 if(surfaceResetBtn){
 surfaceResetBtn.addEventListener("click", function(){
 surfaceOffset = 0;
+flickSunkIds = [];
 renderMemos(false);
 toast("最新の言葉に戻りました");
 });
@@ -9789,6 +9946,74 @@ rec.outer.classList.remove("submerged");
 void rec.outer.offsetWidth;
 rec.outer.classList.add("emerging");
 setTimeout(function(){ rec.outer.classList.remove("emerging");}, 1750);
+}
+/* ---------------- card flick (フリックで沈めて入れ替え) ----------------
+A fast swipe on a floating card (40px or more within 300ms —
+deliberately stricter than a tap, so opening the detail sheet
+is never mistaken for it, and a slow drag across the card is
+not one either) sinks that card, leaving a ripple where it
+was, and a different record surfaces in its place, rising the
+same way a newly dropped word does. The draw follows the
+current display rules:
+  - the normal surface: the pool is floatingMemos() — the words
+    the current 水面モード allows (言葉 / 名言のみ / 今日のメモ /
+    言葉＋メモ), 日記 never floats — minus the cards already on
+    the surface and the ones already sunk by a flick. When the
+    floating set is limited to one kind, the draw comes from
+    that kind alone.
+  - a viewing mode's single card (雨・焚き火・花火): the pool
+    is the same floatingMemos() set the showcase rotation
+    draws from, minus the card on show; the incoming card
+    takes over the turn and the rotation timer restarts.
+The sunk card itself is untouched as a record and stays in the
+pool for future draws — only this draw excludes it; it stays
+down until the surface mode changes, the surface is rotated,
+or the reader calls it back from the 汀リスト
+(surfaceMemoByRequest lifts the sinking). With no candidate to
+bring up, the flick does nothing and the card stays where it
+was. While カードを全て隠す is on there are no cards to flick. */
+function flickCard(id){
+if(cardsHidden) return false;
+var m = findMemo(id); if(!m) return false;
+var rec = memoEls[id]; if(!rec) return false;
+var cx = rec.dx + (rec.w || 180) / 2, cy = rec.dy + (rec.h || 80) / 2;
+if(showcaseActive){
+if(id !== showcaseCurrentId) return false;
+var poolS = floatingMemos().filter(function(mm){ return mm.id !== id; });
+if(!poolS.length) return false;
+var pickS = poolS[Math.floor(Math.random() * poolS.length)];
+clearTimeout(showcaseTimer);
+addRipple(cx, cy, false);
+if(state.soundOn){ ensureAudio(); playDropSound(false); }
+rec.outer.classList.add("submerged");
+setTimeout(function(){
+if(!showcaseActive) return;
+var outRec = memoEls[id];
+if(outRec){ outRec.outer.classList.add("rain-hidden"); outRec.outer.classList.remove("submerged"); }
+var idx = showcaseOrder.indexOf(pickS.id);
+if(idx === -1){ showcaseOrder.push(pickS.id); idx = showcaseOrder.length - 1; }
+showcaseIdx = idx - 1;
+advanceShowcase();
+}, reduceMotion? 60: SHOWCASE_SINK_MS);
+return true;
+}
+var shownIds = {};
+Object.keys(memoEls).forEach(function(k){ shownIds[k] = true; });
+var pool = floatingMemos().filter(function(mm){
+return mm.id !== id && !shownIds[mm.id] && flickSunkIds.indexOf(mm.id) === -1;
+});
+if(!pool.length) return false;
+var pick = pool[Math.floor(Math.random() * pool.length)];
+addRipple(cx, cy, false);
+if(state.soundOn){ ensureAudio(); playDropSound(false); }
+rec.outer.classList.add("submerged");
+flickSunkIds.push(id);
+if(extraSurfaceIds.indexOf(pick.id) === -1) extraSurfaceIds.push(pick.id);
+setTimeout(function(){
+renderMemos(false, pick.id);
+emergeMemo(pick.id);
+}, reduceMotion? 60: 620);
+return true;
 }
 var lastMemoMs = null;
 function updateMemos(t, nowMs){
@@ -10132,6 +10357,7 @@ dragging = true; dragDist = 0; downT = Date.now();
 lastPX = e.clientX; lastPY = e.clientY;
 if(state.soundOn){ ensureAudio(); playDropSound(false); }
 addRipple(e.clientX, e.clientY, false);
+if(iceActive()){ spawnIceCrack(e.clientX, e.clientY, false); playIceCrackSound(); }
 stirEnergy = Math.min(1.6, stirEnergy + 0.12);
 /* big-wave double-click, judged by hand: only a second tap within
    0.6s of the first counts — the native dblclick window (OS setting)
@@ -11430,7 +11656,7 @@ state.surfaceMode = mode;
 save();
 syncSurfaceUI();
 if(!changed) return;
-surfaceOffset = 0; extraSurfaceIds = [];
+surfaceOffset = 0; extraSurfaceIds = []; flickSunkIds = [];
 if(showcaseActive) stopShowcase();
 renderMemos(false);
 }
