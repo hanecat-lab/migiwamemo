@@ -16,6 +16,7 @@
         --ink:#17323f;
         --ink-soft:rgba(23,50,63,.72);
         --panel:rgba(250,253,253,.88);
+        --sheet-bg:rgba(250,253,253,.79);
         --panel-line:rgba(23,50,63,.14);
         --accent:#1f7a8c;
         --accent-ink:#ffffff;
@@ -30,14 +31,14 @@
       html[data-theme="morning"]{
         --scene-top:#bfe0e8;
         --ink:#274b57; --ink-soft:rgba(39,75,87,.72);
-        --panel:rgba(250,253,252,.9); --panel-line:rgba(39,75,87,.14);
+        --panel:rgba(250,253,252,.9); --sheet-bg:rgba(250,253,252,.80); --panel-line:rgba(39,75,87,.14);
         --accent:#2e8b9a; --chip:rgba(255,255,255,.5);
         --card-quote:rgba(234,250,250,.52); --card-memory:rgba(251,246,232,.54);
       }
       html[data-theme="evening"]{
         --scene-top:#d99a76;
         --ink:#f3e7d7; --ink-soft:rgba(243,231,215,.75);
-        --panel:rgba(38,36,58,.82); --panel-line:rgba(243,231,215,.18);
+        --panel:rgba(38,36,58,.82); --sheet-bg:rgba(36,34,56,.73); --panel-line:rgba(243,231,215,.18);
         --accent:#e8a37c; --accent-ink:#2c2135; --chip:rgba(255,255,255,.12);
         --card-quote:rgba(244,242,230,.54); --card-memory:rgba(250,240,220,.56);
         --card-ink:#33291f; --shadow:0 0 0 3px rgba(96,150,180,.52), 0 0 0 4px rgba(255,225,200,.26), 0 0 9px 3px rgba(30,60,90,.22), inset 0 1px 1px rgba(255,255,255,.75), inset 0 -9px 14px rgba(20,50,80,.28), inset 7px 0 14px rgba(255,255,255,.16), inset -7px 0 14px rgba(20,50,80,.16);
@@ -46,7 +47,7 @@
       html[data-theme="night"]{
         --scene-top:#27435f;
         --ink:#dcebf2; --ink-soft:rgba(220,235,242,.7);
-        --panel:rgba(13,28,44,.85); --panel-line:rgba(220,235,242,.16);
+        --panel:rgba(13,28,44,.85); --sheet-bg:rgba(12,26,42,.76); --panel-line:rgba(220,235,242,.16);
         --accent:#7fd1c8; --accent-ink:#0b2233; --chip:rgba(255,255,255,.1);
         --card-quote:rgba(232,248,252,.56); --card-memory:rgba(250,245,230,.56);
         --card-ink:#1e323c; --shadow:0 0 0 3px rgba(80,140,175,.55), 0 0 0 4px rgba(190,230,245,.24), 0 0 9px 3px rgba(5,25,45,.3), inset 0 1px 1px rgba(255,255,255,.8), inset 0 -9px 14px rgba(10,40,70,.3), inset 7px 0 14px rgba(255,255,255,.18), inset -7px 0 14px rgba(10,40,70,.18);
@@ -1458,19 +1459,34 @@
       .help-body p + p{margin-top:6px;}
 
       /* ---------- detail sheet ---------- */
+      /* the sheet is frosted glass, a shade thinner than the other
+         panels (--sheet-bg sits a step below --panel in every theme):
+         the living surface — ripples, rain, firelight, fireworks —
+         glows and moves faintly through it, while the stronger blur
+         and saturation melt that motion into a soft wash so it never
+         competes with the words. While a viewing scene is running
+         (雨・焚き火・花火) the glass thins one step further, and the
+         text picks up a halo in the theme's own direction (see the
+         s-text / s-meta shadows below) so bright bursts behind the
+         sheet cannot wash the ink out. */
       .sheet-backdrop{
-        position:fixed; inset:0; z-index:50; background:rgba(6,25,38,.4);
+        position:fixed; inset:0; z-index:50; background:rgba(6,25,38,.34);
         display:none; align-items:flex-end; justify-content:center;
       }
       .sheet-backdrop.open{display:flex;}
       .sheet{
         position:relative;
         width:min(560px, 100vw); max-height:82vh; overflow-y:auto;
-        background:var(--panel); border-radius:20px 20px 0 0; border:1px solid var(--panel-line);
-        backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+        background:var(--sheet-bg, var(--panel)); border-radius:20px 20px 0 0; border:1px solid var(--panel-line);
+        backdrop-filter:blur(18px) saturate(1.3); -webkit-backdrop-filter:blur(18px) saturate(1.3);
+        box-shadow:0 10px 34px rgba(4,22,36,.26), inset 0 22px 28px -22px rgba(255,255,255,.45);
         padding:20px 22px calc(18px + env(safe-area-inset-bottom));
         animation:sheetUp .3s cubic-bezier(.25,.8,.3,1);
       }
+      body.viewing .sheet{backdrop-filter:blur(20px) saturate(1.35); -webkit-backdrop-filter:blur(20px) saturate(1.35);}
+      html[data-theme="day"] body.viewing .sheet, html[data-theme="morning"] body.viewing .sheet{background:rgba(250,253,253,.71);}
+      html[data-theme="evening"] body.viewing .sheet{background:rgba(36,34,56,.66);}
+      html[data-theme="night"] body.viewing .sheet{background:rgba(12,26,42,.69);}
       @media (min-width:640px){
         .sheet-backdrop{align-items:center; padding:20px;}
         .sheet{border-radius:20px;}
@@ -1491,11 +1507,32 @@
       .sheet .s-text{
         font-family:"Shippori Mincho",serif; font-size:20px; line-height:1.85; font-weight:500;
         margin:10px 0 6px; white-space:pre-wrap; word-break:break-word; color:var(--ink);
+        /* a pale halo under the ink: whatever glows through the
+           thinner glass, the words keep their own ground */
+        text-shadow:0 1px 3px rgba(255,255,255,.55), 0 0 2px rgba(255,255,255,.35);
       }
       html[data-theme="day"] .sheet .s-text, html[data-theme="morning"] .sheet .s-text{color:#1d3038;}
-      .sheet .s-meta{font-size:13px; color:var(--ink-soft); line-height:1.9;}
+      html[data-theme="evening"] .sheet .s-text, html[data-theme="night"] .sheet .s-text{
+        text-shadow:0 1px 4px rgba(0,10,22,.6), 0 0 2px rgba(0,10,22,.45);
+      }
+      .sheet .s-meta{font-size:13px; color:var(--ink-soft); line-height:1.9; text-shadow:0 1px 2px rgba(255,255,255,.4);}
+      html[data-theme="evening"] .sheet .s-meta, html[data-theme="night"] .sheet .s-meta{
+        text-shadow:0 1px 3px rgba(0,10,22,.5);
+      }
       .sheet-actions{display:flex; gap:8px; flex-wrap:wrap; margin-top:16px;}
       .sheet-actions button{padding:7px 10px; font-size:14px; min-height:40px;}
+      /* the sheet's smaller words ride on the same halo as the body
+         text, so labels and buttons stay legible over a bright scene */
+      .sheet .s-type, .sheet-actions button, .sheet-float button, .sheet-move-btn, .sheet-move-confirm button{
+        text-shadow:0 1px 2px rgba(255,255,255,.45);
+      }
+      html[data-theme="evening"] .sheet .s-type, html[data-theme="night"] .sheet .s-type,
+      html[data-theme="evening"] .sheet-actions button, html[data-theme="night"] .sheet-actions button,
+      html[data-theme="evening"] .sheet-float button, html[data-theme="night"] .sheet-float button,
+      html[data-theme="evening"] .sheet-move-btn, html[data-theme="night"] .sheet-move-btn,
+      html[data-theme="evening"] .sheet-move-confirm button, html[data-theme="night"] .sheet-move-confirm button{
+        text-shadow:0 1px 3px rgba(0,10,22,.5);
+      }
       /* 日記へ移動: a rescue for a 記憶 written by mistake. Rarely
          used, so it sits quietly under the main actions as one small
          muted text button; its confirmation unfolds in place, in the
@@ -2137,7 +2174,7 @@
           <p>「読み込む」では、person-memo形式のJSON（records／peopleを持つファイル）も取り込めます。名言（kotono）は本文末尾の発言者名と作品タグから出典を作り、日付もそのまま記録します（日付はカード表面には出ず、詳細と汀リストで見られます）。hobby／workは記憶、quickは日記として取り込み、peopleIdsの人物名はタグに入るので名前でも探せます</p>
           <p>「鑑賞」ボタンは押すたびに 雨の鑑賞 → 焚き火の鑑賞 → 花火の鑑賞 → なし と切り替わります。どれも言葉がひとつずつ交代で浮かび上がる鑑賞モードで、焚き火では画面の下の水面に炎の映り込みが伸び、大燃えのたびに次のカードへ替わります。雨の鑑賞で季節が夏のときは、遠くの雷が時々鳴ります：水面全体がほのかに明滅し、ときどき（3回に1回ほど、長く静かだった後の1発ではもっとよく）太くぼやけた稲光の線が薄く映り、少し遅れて小さな雷鳴が雨音に重なります（サウンドがオフのときは光だけです）。遠雷の間隔は1秒から90秒まで選べ、一番左の「ランダム」では1〜20秒の抽選になり、静かな時期と活発な時期が数分ごとに入れ替わります。短い間隔が続いた後は少し長く開き、間隔が詰まったときは雷鳴が間引かれたり遅れが短くなったりします。明滅の色味は1発ごとに白青から淡い紫の間でわずかに変わります。調整（雨の頻度／遠雷の間隔／炎の勢い／入れ替わり／大燃えの間隔／打ち上げの頻度／花火の大きさ／一斉打ち上げの量／連発）は、鑑賞ピルの横にある小さなスライダーのアイコンを押したときだけ開くパネルで行え、設定はこの端末に保存されます。アイコンをもう一度押すか、パネルの外を押すと閉じます。同じパネルの「画面を消灯しない」では、鑑賞中に端末の自動ロックを無視して画面を点けたままにする時間を しない／5分／10分／30分／鑑賞中ずっと から選べます（初期設定は10分）。鑑賞を始めたときから数え、画面に触れるたびに数え直します。時間が過ぎたり鑑賞を終えたりすると、端末の設定に戻ります。対応していないブラウザでは効きません</p>
           <p>鑑賞中は、5秒さわらないでいると上のボタン類（統合ピルと「記入」も含みます）がゆっくり薄くなって消え、景色だけになります。画面を押せばボタンは戻り、また5秒で消えます。ボタンが消えている間も、右上の小さな印（焚き火なら炎、雨なら雫、花火なら花火の印）が鑑賞中の合図として薄く残り、押せばボタンを呼び戻せます。統合ピルのシートや調整パネルを開いている間はボタンは消えません。鑑賞を終えるときは、ボタンを呼び戻してから「鑑賞」ピルを押します</p>
-          <p>花火の鑑賞では、焚き火と砂地がなくなり、画面が星空の夜空（上）と水面（下）に分かれます（水際は画面の55%あたり）。時間の設定が朝や昼でも、花火の間だけ空は夜空になり、抜ければ元の時間に戻ります。花火はランダムな間隔で何発も上がり、時々3〜6発が横に並び、少しずつずれて上がる一斉打ち上げもあります。色は金系が中心で、赤・青・緑・紫・白銀の色玉も混ざります（中心から外周へ同系色に変わる玉と、単色系の玉があります）。花火は点が広がる玉が基本で、大きさは小・中・大、内側にもう一玉開く「芯入り」、外と内が少し時間差で開く「二重丸」、落ちながら強く点滅する「点滅」といったバリエーションがあります。時々、本玉が開いた後に中から小さな玉が十数個それぞれ開く「千輪」と、落ちながら粒の色が2〜3段に移っていく「変色玉」、本玉が消えた後に一拍おいて小さい花火が数個順に開く「跡咲き」も上がります（いずれも焚き火の夏花火にも出ますが、通常モードの水面の反射花火には出ません）。花火は水際の少し下から小さい光点で上がり、頂点で一瞬止まってから開きます。花火モードの玉はキレのある動き（案A）で、焚き火の夏花火はゆっくり幻想的な動き（案B）です。点の花火は全ての粒が中心の1点から飛び出して円盤全体に広がり（真ん中にも粒が分布します）、開いたあとは粒ごとに別々の弧を描いて崩れながら、バラバラに点滅して消えていきます（輪の形のまま全体で落ちることはありません）。一斉打ち上げは同時ではなく少しずつずらして上がります。開いた花火は水面にも映り、波に揺れながら、粒が落ちるにつれて水際へ寄って伸び、淡くなって消えます。サウンドがオンのときは、打ち上げに合わせて花火の音も鳴ります：1発ごとに打ち上げの音から破裂までが開く瞬間に重なり、玉の大きさで音の高さと大きさが少しずつ変わります。大きな玉の一部はより大きな破裂音で開き、一斉打ち上げのときは花火大会のような音がまとめて流れます（同時に鳴る花火の音は最大3つまでです）。音の枠がいっぱいで自分の音が鳴らせなかった玉も、開く瞬間には小さな破裂音が必ず付きます（古い余韻を早めに引っ込めて枠を空けます）。「連発」の間は、遠くの花火大会の音が薄く下地として流れ続け、破裂の瞬間には少し引っ込みます。カードは水面の下寄り・端寄りに1枚だけ浮かびます</p>
+          <p>花火の鑑賞では、焚き火と砂地がなくなり、画面が星空の夜空（上）と水面（下）に分かれます（水際は画面の55%あたり）。時間の設定が朝や昼でも、花火の間だけ空は夜空になり、抜ければ元の時間に戻ります。花火はランダムな間隔で何発も上がり、時々3〜6発が横に並び、少しずつずれて上がる一斉打ち上げもあります。色は金系が中心で、赤・青・緑・紫・白銀の色玉も混ざります（中心から外周へ同系色に変わる玉と、単色系の玉があります）。花火は点が広がる玉が基本で、大きさは小・中・大、内側にもう一玉開く「芯入り」、外と内が少し時間差で開く「二重丸」、落ちながら強く点滅する「点滅」といったバリエーションがあります。時々、本玉が開いた後に中から小さな玉が十数個それぞれ開く「千輪」と、落ちながら粒の色が2〜3段に移っていく「変色玉」、本玉が消えた後に一拍おいて小さい花火が数個順に開く「跡咲き」も上がります（いずれも焚き火の夏花火にも出ますが、通常モードの水面の反射花火には出ません）。花火は水際の少し下から小さい光点で上がり、頂点で一瞬止まってから開きます。花火モードの玉はキレのある動き（案A）で、焚き火の夏花火はゆっくり幻想的な動き（案B）です。点の花火は全ての粒が中心の1点から飛び出して円盤全体に広がり（真ん中にも粒が分布します）、開いたあとは粒ごとに別々の弧を描いて崩れながら、バラバラに点滅して消えていきます（輪の形のまま全体で落ちることはありません）。一斉打ち上げは同時ではなく少しずつずらして上がります。開いた花火は水面にも映り、波に揺れながら、粒が落ちるにつれて水際へ寄って伸び、淡くなって消えます。サウンドがオンのときは、打ち上げに合わせて花火の音も鳴ります：1発ごとに打ち上げの音から破裂までが開く瞬間に重なり、玉の大きさで音の高さと大きさが少しずつ変わります。大きな玉の一部はより大きな破裂音で開き、一斉打ち上げのときは花火大会のような音がまとめて流れます（同時に鳴る花火の音は最大3つまでです）。音の枠がいっぱいで自分の音が鳴らせなかった玉も、開く瞬間には小さな破裂音が必ず付きます（古い余韻を早めに引っ込めて枠を空けます）。「連発」の間は、遠くの花火大会の音が薄く下地として流れ続け、破裂の瞬間には少し引っ込みます。連発をオフにした瞬間には、締めとして特大の玉が1発だけ上がります（連発の間も、およそ20〜40秒に1回、特大の玉が混ざります）。大きな玉が開いた瞬間には、その真下の水面に玉の色の光の輪がふわっと広がって消えます。カードは水面の下寄り・端寄りに1枚だけ浮かびます</p>
           <p>「今日の一枚」の知らせは、1日に1回だけ（その日最初に開いたとき）、画面の下のほうに小さく出て、数秒でひとりでに消えます。その間、今日の一枚のカード自体も軽く光ります。知らせがカードの操作を妨げることはありません</p>
           <p>焚き火の鑑賞は統合ピルの「時間」に連動します：夜は星空の場面、夕は夕焼けに炎が映える色調、朝は明け方の淡い光の中で炎の明かりが弱く柔らかく、昼は明るい砂浜で炎の光だまりがほぼ消え、煙がゆらぎます。鑑賞中でも時間を切り替えると、その場で場面が変わります。季節が夏のときは、夕と夜の焚き火の空に花火が上がります：焚き火の左右の空で開き、手前の水面にも波に揺れながら映ります（朝と昼は空が明るいので上がりません。サウンドがオンのときは、遠くで鳴る花火のように小さく音も重なります）</p>
           <p>焚き火の鑑賞中は、焚き火そのものを押すと薪をくべられます。くべると薪が1本増えて炎が勢いづき、火の粉とパチパチがはじけます。くべた薪はだんだん炭になって縮み、やがて元の焚き火に戻ります。立て続けにくべすぎると煙が増えて少し燻ります。昇った火の粉の一部は手前の水面へ落ち、小さな音と白い蒸気とごく小さな波紋を残して消えます</p>
@@ -2803,6 +2840,7 @@ try{ fwBed.gain.gain.setTargetAtTime(FW_BED_GAIN * 0.38, audioCtx.currentTime, 0
    random wobble so no two shells sound identical */
 function fwSizeVoice(sizeTier){
 if(sizeTier === "S") return { rate: 1.06 + Math.random() * 0.06, gainMul: 0.7 };
+if(sizeTier === "XL") return { rate: 0.84 + Math.random() * 0.05, gainMul: 1.45 };
 if(sizeTier === "L") return { rate: 0.90 + Math.random() * 0.06, gainMul: 1.25 };
 return { rate: 0.98 + Math.random() * 0.06, gainMul: 1.0 };
 }
@@ -6373,6 +6411,82 @@ ctx.setTransform(1, 0, 0, 1, 0, 0);
 ctx.drawImage(fwReflCv, 0, 0);
 ctx.restore();
 }
+/* ---- 開花の光が水面に広がる (glow rings on the water) ----
+   大きな玉 (L と締めの XL) が開花した瞬間、その真下の水際を
+   中心に、玉の色に染まった光の輪が潰れた楕円状にふわっと
+   広がって消える追加レイヤー。対象は花火の鑑賞と焚き火の
+   夏花火だけで、中・小の玉と通常モードの反射花火には出ない。
+   既存の転写反射 (fwBlitReflection) には一切触れず、その上に
+   重ねて描く。広がりは約1.2–2秒、最大の横幅は玉の半径の
+   約1.2–1.8倍、縦は遠近に合わせて潰す (rx の約0.22)。
+   濃さは控えめに抑え、反射の邪魔をせず水面が一瞬明るく
+   なる程度に留める。輪は開花した玉に ringDone で1回だけ
+   生まれ (fwSpawnGlowRing の呼び出しは各システムの寿命
+   時計側)、描画と経過はこの関数が担う */
+var fwGlowRings = [];
+function fwSpawnGlowRing(x, waterY, R, colArr, sceneTag){
+if(!colArr || typeof x !== "number" || typeof waterY !== "number") return;
+if(fwGlowRings.length > 10) fwGlowRings.splice(0, fwGlowRings.length - 10);
+fwGlowRings.push({
+x: x, y: waterY,
+col: colArr[0] + "," + colArr[1] + "," + colArr[2],
+age: 0, dur: 1.2 + Math.random() * 0.8, /* 約1.2–2秒 */
+bornMs: performance.now(),
+maxRx: R * (1.2 + Math.random() * 0.6), /* 玉の半径の約1.2–1.8倍 (横) */
+peak: 0.17 + Math.random() * 0.05,
+scene: sceneTag
+});
+}
+function fwDrawGlowRings(sceneTag, dt, alphaMul){
+if(!fwGlowRings.length) return;
+for(var gi = fwGlowRings.length - 1; gi >= 0; gi--){
+var rg = fwGlowRings[gi];
+/* 経過は自分の場面の描画時だけ進める: 焚き火と花火の場面は
+   両方とも毎フレーム呼ばれるので、相手の輪まで進めると
+   寿命が半分になってしまう。他場面の輪は実時刻でだけ
+   掃除する (場面が切り替わった残り物の始末) */
+if(rg.scene !== sceneTag){
+if(performance.now() - rg.bornMs > rg.dur * 1000 + 500) fwGlowRings.splice(gi, 1);
+continue;
+}
+rg.age += dt;
+if(rg.age >= rg.dur){ fwGlowRings.splice(gi, 1); continue; }
+if(alphaMul <= 0.01) continue;
+var p = rg.age / rg.dur;
+var ease = 1 - (1 - p) * (1 - p); /* easeOut: さっと広がってゆっくり止まる */
+var rx = Math.max(2, rg.maxRx * ease);
+var ry = rx * 0.22; /* 水面の遠近に合わせた潰れた楕円 */
+var fadeIn = Math.min(1, p / 0.12);
+var aEnv = fadeIn * Math.pow(1 - p, 1.6) * alphaMul;
+if(aEnv <= 0.004) continue;
+/* 中心は波のうねりで僅かに揺れる (転写反射の帯シフトと同じ読み方) */
+var sway = Math.max(-5, Math.min(5, sampleHSmooth(rg.x, rg.y + 6) * 0.030)) * (0.4 + 0.6 * p);
+var cxr = rg.x + sway, cyr = rg.y + 2;
+ctx.save();
+ctx.globalCompositeOperation = "lighter";
+/* 柔らかい光だまり: 潰れた円盤のグラデーション (中心が
+   明るく、縁で消える) — 輪の内側全体がほんのり明るくなる */
+ctx.save();
+ctx.translate(cxr, cyr); ctx.scale(1, 0.22);
+var pool = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+pool.addColorStop(0, "rgba(" + rg.col + "," + (rg.peak * 0.55 * aEnv).toFixed(3) + ")");
+pool.addColorStop(0.55, "rgba(" + rg.col + "," + (rg.peak * 0.28 * aEnv).toFixed(3) + ")");
+pool.addColorStop(1, "rgba(" + rg.col + ",0)");
+ctx.fillStyle = pool;
+ctx.beginPath(); ctx.arc(0, 0, rx, 0, Math.PI * 2); ctx.fill();
+ctx.restore();
+/* 広がる輪そのもの: 縁の線が外へ進みながら薄くなる */
+ctx.beginPath(); ctx.ellipse(cxr, cyr, rx, ry, 0, 0, Math.PI * 2);
+ctx.strokeStyle = "rgba(" + rg.col + "," + (rg.peak * aEnv).toFixed(3) + ")";
+ctx.lineWidth = 1.4 + rx * 0.045 * (1 - p);
+ctx.stroke();
+ctx.beginPath(); ctx.ellipse(cxr, cyr, rx * 0.86, ry * 0.86, 0, 0, Math.PI * 2);
+ctx.strokeStyle = "rgba(" + rg.col + "," + (rg.peak * 0.45 * aEnv).toFixed(3) + ")";
+ctx.lineWidth = 1 + rx * 0.08 * (1 - p);
+ctx.stroke();
+ctx.restore();
+}
+}
 /* one grain's glow, pre-rendered: bright core at the centre,
    the grain colour through the body (radius fraction 0.465 of
    the sprite = the old body's edge inside its 2.15x halo),
@@ -7004,8 +7118,12 @@ silver: ["silver", "blue"]
    中 (M) が従来の牡丹そのもの (倍率1)。大でも1発の粒数は
    芯入り・二重丸込みで粒上限 (FW_GRAIN_CAP 900) の枠に
    fwMakeRoom が収める。 */
-var FW_SIZE_MUL = { S: 0.70, M: 1, L: 1.32 };
-var FW_COUNT_MUL = { S: 0.62, M: 1, L: 1.38 };
+var FW_SIZE_MUL = { S: 0.70, M: 1, L: 1.32, XL: 1.98 };
+var FW_COUNT_MUL = { S: 0.62, M: 1, L: 1.38, XL: 1.85 };
+/* XL は連発の締め (フィナーレ玉) 専用の段階: 半径は L の
+   1.5倍 (1.32 × 1.5 = 1.98)、星の数も締めらしく増やす。
+   通常の抽選 (fwPickPointVar) が XL を引くことはなく、
+   fwPickFinaleVar だけが sizeTier を XL に差し替える */
 function fwPickPointVar(sizeW, noNew){
 var rs = Math.random();
 var structure;
@@ -7704,6 +7822,20 @@ playBonfireFwSound(sv.sizeTier, reduceMotion);
    instead of per-shell sounds — see the firework-sound
    engine); the water ambience is untouched. */
 var hbBursts = [], hbTimer = 1.1, lastHanabiMs = 0;
+/* 空が空く間の解消 (drawHanabiScene の前倒し発射) 用: この
+   花火モードの回で既に1発でも上がったかどうか。入った直後
+   は従来どおり最初のタイマー (1.1秒) を待たせるため、モード
+   を抜けるたび・入るたびに false へ戻す */
+var hbEverLaunched = false;
+/* 連発の締め (フィナーレ玉): 連発をオフにした瞬間に1発だけ
+   上がる特大の玉は、トグルの側では直接上げず hbFinaleQueued
+   に積む — 実際の打ち上げは drawHanabiScene が水際
+   (horizonY) を持つフレームで消費するので、花火モードを
+   抜けていれば (hanabiActive でなければ) 締めは出ない。
+   連発中の定期フィナーレは hbFinaleTimer が数え、約20–40秒
+   に1回、同じ特大の玉が混ざる (連発をオンにした時に
+   数え直すので、オン直後にいきなり締めは来ない) */
+var hbFinaleTimer = 20 + Math.random() * 20, hbFinaleQueued = false;
 var HBFW_GRADS = {
 gold: BFFW_GRAD,
 red: [[0, 255, 246, 240], [0.38, 255, 196, 178], [0.72, 255, 96, 92], [1, 196, 30, 44]],
@@ -7770,7 +7902,7 @@ if(bdx * bdx + bdy * bdy < bMin * bMin) return bb;
 }
 return null;
 }
-function launchHanabiShell(horizonY, forcedX, delaySec, forcedKind, forcedType, forcedVar){
+function launchHanabiShell(horizonY, forcedX, delaySec, forcedKind, forcedType, forcedVar, isFinale){
 if(hbBursts.length >= 9) return; /* absolute safety cap on the array (the simultaneous cap below is the operative one) */
 var fxA = FW_EFFECTS.A; /* 花火モード = 案A (リアル寄り) */
 var sizeF = 0.65 + ((state.hanabiSize || 5) - 1) / 9 * 0.95; /* 1: 0.65 … 5: ~1.07 … 10: 1.60 — 調整パネルの「花火の大きさ」は全体の倍率として従来どおり */
@@ -7848,7 +7980,7 @@ if(!fwMakeRoom(hbBursts, rays.length)) return;
    their launch frame (fwSnd "single"). A shell placed in the
    wait phase keeps its fwSnd pending until its rise actually
    starts (the phase machine in drawHanabiScene fires it) */
-var fwSnd = fwVolleyMute ? "none" : (sv.sizeTier === "L" && Math.random() < 0.34 ? "big" : "single");
+var fwSnd = isFinale ? "big" : (fwVolleyMute ? "none" : (sv.sizeTier === "L" && Math.random() < 0.34 ? "big" : "single")); /* 締めの玉は必ず大玉用の声 (fireworks-07 の冒頭) で開く */
 hbBursts.push({
 phase: delay > 0 ? "wait" : (reduceMotion ? "burst" : "rise"),
 delay: delay,
@@ -7862,11 +7994,34 @@ seed: Math.random() * 997, rays: rays, shape: "dots", fwType: fwType,
 fwStruct: sv.structure, sizeTier: sv.sizeTier, mono: !!sv.mono, strongStrobe: sv.structure === "strobe",
 shiftSeq: sv.shiftSeq || null, /* 変色玉の色の列 (それ以外は null) */
 atoPops: sv.structure === "atozaki" ? fwAtoPops(rays) : null, atoPopI: 0, /* 跡咲きの小玉が開く時刻 (音用) */
-fwSnd: fwSnd
+fwSnd: fwSnd,
+finale: !!isFinale /* 連発の締めの特大玉か (大きさは sizeTier XL が担う) */
 });
+hbEverLaunched = true; /* 空が空く間の前倒し発射は、最初の1発が上がってから効き始める */
 var newHb = hbBursts[hbBursts.length - 1];
 if(newHb.phase === "rise") fwHanabiRiseSound(newHb);
 else if(newHb.phase === "burst") fwHanabiBurstSound(newHb, true);
+}
+/* ---- 連発の締め (フィナーレ玉) の抽選と打ち上げ ----
+   特大の1発: 大きさは専用段階 XL (半径は L の1.5倍、
+   FW_SIZE_MUL / FW_COUNT_MUL)。構造は通常の抽選
+   (fwPickHanabiVar) のままだが、千輪・跡咲きの小玉系だけは
+   締めに付けない — 引いてしまったら通常 (plain) に読み替え、
+   単発の大きさだけで見せる。色・単色系かどうかの抽選は
+   通常どおり。打ち上げは通常の入口 (launchHanabiShell) を
+   通るので、最低高度・画面端・千輪回避・同心回避・同時数・
+   粒上限 (900) と適応品質は他の玉とまったく同じに効く */
+function fwPickFinaleVar(){
+var sv = fwPickHanabiVar();
+if(sv.structure === "senrin" || sv.structure === "atozaki"){
+sv.structure = "plain";
+sv.shiftSeq = null;
+}
+sv.sizeTier = "XL";
+return sv;
+}
+function launchHanabiFinale(horizonY){
+launchHanabiShell(horizonY, undefined, 0, null, null, fwPickFinaleVar(), true);
 }
 /* a hanabi shell's rise has just begun (at placement, or when its
    wait expired in drawHanabiScene): single-voice shells play the
@@ -10021,6 +10176,12 @@ bfb.holdT += dtF;
 if(bfb.holdT >= (bfb.holdDur || 0.2)){ bfb.phase = "burst"; bfb.life = 0; }
 } else {
 bfb.life += dtF;
+/* 開花の光の輪: 大玉 (L) が開いた最初のフレームで1回だけ、
+   その真下の水際 (砂の前縁) に輪を生む (中・小には出ない) */
+if(!bfb.ringDone){
+bfb.ringDone = true;
+if(bfb.sizeTier === "L") fwSpawnGlowRing(bfb.x, sandBottomY, bfb.R, bfb.col, "bonfire");
+}
 fwStepStars(bfb, dtF); /* per-star ballistics, in step with life */
 fwAtoPopTick(bfb); /* 跡咲き: 小玉が開く瞬間に小さな破裂音 */
 if(bfb.life >= bfb.ttl) bfFwBursts.splice(bfu, 1);
@@ -10815,6 +10976,10 @@ ctx.restore();
 if(bfFwBursts.length && fireAmt > 0.05){
 fwBlitReflection(sandBottomY, horizonY, FW_REFL_BRIGHT * reflScale * fireEveningSoft() * fireAmt);
 }
+/* 開花の光の輪: 転写反射の上に重ねる追加レイヤー (反射その
+   ものは変えない)。焚き火側は炎の映り込みの上にも薄く
+   重なるが、濃さは花火側と同じ控えめな上限のまま */
+if(fwGlowRings.length) fwDrawGlowRings("bonfire", dtF, fireAmt);
 
 /* ---- the fire itself: the standalone engine, rigidly placed ---- */
 if(fireAmt > 0.01 || fireAnyAlive(fireSmokesP)){
@@ -11077,9 +11242,55 @@ hb.holdT += dtH;
 if(hb.holdT >= (hb.holdDur || 0.2)){ hb.phase = "burst"; hb.life = 0; fwHanabiBurstSound(hb, false); /* big-voice shells play the 07 head on this frame */ }
 } else {
 hb.life += dtH;
+/* 開花の光の輪: 大玉 (L) と締め (XL) が開いた最初のフレームで
+   1回だけ、その真下の水際に輪を生む (中・小には出ない) */
+if(!hb.ringDone){
+hb.ringDone = true;
+if(hb.sizeTier === "L" || hb.sizeTier === "XL") fwSpawnGlowRing(hb.x, horizonY, hb.R, hb.col, "hanabi");
+}
 fwStepStars(hb, dtH); /* per-star ballistics, in step with life */
 fwAtoPopTick(hb); /* 跡咲き: 小玉が開く瞬間に小さな破裂音 */
 if(hb.life >= hb.ttl) hbBursts.splice(hu, 1);
+}
+}
+/* 連発の締め: オフにした瞬間に積まれた締め玉をここで上げる。
+   このブロック自体が hanabiActive の間しか回らないので、
+   モードを抜けた後に締めが出ることはない。上げた後は
+   通常の間隔 (hbNextDelay) に戻る */
+if(hbFinaleQueued){
+hbFinaleQueued = false;
+launchHanabiFinale(horizonY);
+hbTimer = Math.max(hbTimer, hbNextDelay());
+}
+/* 連発中の定期フィナーレ: 約20–40秒に1回、特大の玉が混ざる */
+if(state.hanabiRapid){
+hbFinaleTimer -= dtH;
+if(hbFinaleTimer <= 0){
+hbFinaleTimer = 20 + Math.random() * 20;
+launchHanabiFinale(horizonY);
+}
+}
+/* 空が空く間の解消 (通常発射のときだけ): 表示中の玉が
+   すべて落下相に入ったら — 上昇・拡散・ための玉が1つも
+   無く、玉が全部消え切っている場合も含む — 間隔タイマー
+   を待たずに次の単発を上げる。落下相の境目は玉の明るい
+   期間の定義と同じ BFFW_FALL_START (拡散0.5＋ため0.45)。
+   これは空を満たすためだけの前倒しで、頻度スライダーの
+   基本ペース (hbNextDelay) は変えず、発射後は通常の間隔
+   に数え直す。一斉打ち上げの抽選には触れず (ここで上げ
+   るのは単発だけ)、同時数の上限 (通常2発) に達している
+   間は発射しない。待機中 (wait) の玉はもうすぐ上がるの
+   で「空」とはみなさず、連発中は元々間隔が短いので対象
+   外。焚き火の夏花火は別の仕組みなのでここには来ない */
+if(!state.hanabiRapid && hbEverLaunched && hbTimer > 0 && hbBursts.length < 2){
+var hbSkyClear = true;
+for(var hq = 0; hq < hbBursts.length; hq++){
+var hqb = hbBursts[hq];
+if(hqb.phase !== "burst" || hqb.life <= BFFW_FALL_START){ hbSkyClear = false; break; }
+}
+if(hbSkyClear){
+launchHanabiShell(horizonY);
+hbTimer = hbNextDelay();
 }
 }
 hbTimer -= dtH;
@@ -11104,6 +11315,8 @@ hbTimer = hbNextDelay();
 } else if(hbBursts.length || hbTimer !== 1.1){
 hbBursts = [];
 hbTimer = 1.1;
+hbFinaleQueued = false; /* モードを抜けたら締めの予約も消える (モード終了が優先) */
+hbEverLaunched = false; /* 空が空く間の前倒し発射も、次の入場まで仕切り直す */
 }
 /* ---- the night sky ---- */
 if(hanabiAmt > 0.01){
@@ -11218,6 +11431,10 @@ fwCaptureEnd(fwMainH, 1);
 if(hbBursts.length && hanabiAmt > 0.05){
 fwBlitReflection(horizonY, horizonY, FW_REFL_BRIGHT * hanabiAmt);
 }
+/* 開花の光の輪: 転写反射の上に重ねる追加レイヤー (反射その
+   ものは変えない)。玉が消えた後も輪だけは自分の寿命まで
+   広がり続けるので、反射の if の外で描く */
+if(fwGlowRings.length) fwDrawGlowRings("hanabi", dtH, hanabiAmt);
 }
 
 /* ---------------- bonfire sound (パチパチ) ----------------
@@ -14121,11 +14338,20 @@ save(); syncRainControls();
 var hanabiRapidOnBtn = document.getElementById("hanabiRapidOn");
 var hanabiRapidOffBtn = document.getElementById("hanabiRapidOff");
 function setHanabiRapid(on){
+var wasRapid = state.hanabiRapid;
 state.hanabiRapid = !!on;
 save(); syncRainControls();
 /* オンにしたら間もなく上がり始めるよう、ショーの時計を
    近づける (オフに戻すときは通常の頻度計算がそのまま効く) */
 if(on && typeof hbTimer === "number") hbTimer = Math.min(hbTimer, 0.25);
+/* 連発の締め: オンにした時は定期フィナーレの時計を
+   数え直し (約20–40秒後に最初の締め)、オン→オフの瞬間は
+   締め玉を1発だけ予約する。実際の打ち上げは
+   drawHanabiScene が消費するので、花火モードを抜けて
+   いれば締めは出ない (モード終了が優先)。すでにオフの
+   ところへもう一度オフを押しても締めは出ない */
+if(on && typeof hbFinaleTimer === "number") hbFinaleTimer = 20 + Math.random() * 20;
+if(!on && wasRapid && typeof hanabiActive !== "undefined" && hanabiActive) hbFinaleQueued = true;
 }
 if(hanabiRapidOnBtn) hanabiRapidOnBtn.addEventListener("click", function(){ setHanabiRapid(true); });
 if(hanabiRapidOffBtn) hanabiRapidOffBtn.addEventListener("click", function(){ setHanabiRapid(false); });
@@ -14687,7 +14913,11 @@ raining = next === "rain";
 var wasFire = bonfireActive;
 bonfireActive = next === "fire";
 hanabiActive = next === "hanabi";
-if(next === "hanabi" && !restoring){ hbBursts = []; hbTimer = 1.1; }
+if(next === "hanabi" && !restoring){ hbBursts = []; hbTimer = 1.1; hbFinaleTimer = 20 + Math.random() * 20; hbEverLaunched = false; }
+/* 花火モードを抜けたら、締めの予約と水面の光の輪は持ち越さない
+   (モード終了が締めより優先される)。入る時も残り物は消す */
+if(typeof hbFinaleQueued !== "undefined") hbFinaleQueued = false;
+if(typeof fwGlowRings !== "undefined") fwGlowRings = [];
 if(next !== "none"){
 /* entering a viewing mode: the OTHER firework systems' live
    bursts are cleared on the spot, so a show can only ever be
