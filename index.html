@@ -6237,6 +6237,17 @@ fwRecordHist(st, dt); /* semi-implicit Euler (velocity first, then position, as 
    the fall's start). Past strobeStart of its life the star
    strobes on its own phase at the effect's strobe rate. A
    star whose lifetime has run out returns exactly 0. */
+/* Each peak-to-trough interval takes 0.4–0.9 seconds. */
+function fwSlowTwinkle(time, seed){
+if(reduceMotion) return 1;
+var shifted = time + 1.3 * bfFwHash(seed);
+var cycle = Math.floor(shifted / 1.3);
+var pos = shifted - cycle * 1.3;
+var down = 0.4 + 0.5 * bfFwHash(seed + cycle * 219.31 + 1);
+var phase = pos < down ? pos / down : 1 + (pos - down) / (1.3 - down);
+return 0.5 + 0.5 * Math.cos(Math.PI * phase);
+}
+
 function bfFwTwinkle(fb, ri, di){
 var ray = fb.rays[ri];
 if(!ray || !ray.lifeS) return 1;
@@ -6244,43 +6255,17 @@ if(fb.life >= ray.lifeS) return 0;
 var S = fwStarCfg(fb);
 var p = fb.life / ray.lifeS;
 var b = fwBrightnessCurve(fwFx(fb), p);
-/* 線の型: the strobe belongs to the burn-out, so it starts
-   when the bend stops (fwSparkClock's burnP turns positive)
-   rather than at a fixed share of the star's own life —
-   the established burn-out, begun at the 10°-short point.
-   点・柳 keep the lifetime-share strobe below, untouched. */
+var depth = 0;
 if(!ray.spark && fwModeOf(fb) === "point"){
-/* 点の玉: 明滅は星ごとの時間軸で決める。ための間 (拡散の
-   終わりから自分の落下開始まで) は漂いながら穏やかに明滅し、
-   落下開始から1.5秒以降は周期0.18秒で明滅する。内殻の星は
-   bornDelay と fallDelay 分だけ自分の時計が遅れるので、
-   その分ずらして数える。柳は従来の寿命割合ストロボのまま (下)。 */
 var localTw = fb.life - (ray.bornDelay || 0);
 var fallTw = localTw - fwFallStartOf(ray, S);
-if(localTw >= S.expDur && fallTw < 0){
-var tmw = 0.5 + 0.5 * Math.sin(localTw * Math.PI * 2 / 0.36 + (ray.ph || 0));
-b *= 0.78 + 0.22 * tmw;
+if(localTw >= S.expDur && fallTw < 0) depth = 0.22;
+if(fallTw >= 1.5) depth = 0.42;
+} else if(ray.spark ? fwSparkClock(fb).burnP > 0 : p >= S.strobeStart){
+depth = 0.4;
 }
-if(fallTw >= 1.5){
-var stw = 0.5 + 0.5 * Math.sin(fallTw * Math.PI * 2 / 0.18 + (ray.ph || 0));
-b *= 0.25 + 0.75 * stw;
-}
-} else {
-var strobeOn = ray.spark ? (fwSparkClock(fb).burnP > 0) : (p >= S.strobeStart);
-if(strobeOn){
-var st = 0.5 + 0.5 * Math.sin(fb.life * Math.PI * 2 * S.strobeRate + (ray.ph || 0));
-b *= 0.3 + 0.7 * st;
-}
-}
-/* 点滅型 (strobe バリエーション): 落ちながら強く点滅する。
-   寿命の3割を過ぎたら、周期0.18秒で深く (ほぼ消灯まで
-   落とす) 明滅させる。strongStrobe の無い玉はこの分岐を
-   通らない。 */
-if(fb.strongStrobe && !ray.spark && p >= 0.30){
-var stb = Math.sin(fb.life * Math.PI * 2 / 0.18 + (ray.ph || 0));
-b *= stb > 0 ? 1 : 0.06;
-}
-return b;
+if(fb.strongStrobe && !ray.spark && p >= 0.30) depth = 0.55;
+return depth ? b * (1 - depth * (1 - fwSlowTwinkle(fb.life, (fb.seed || 0) + ri * 13.19 + di * 3.07))) : b;
 }
 function bfFwExpandDur(fb){ return fwStarCfg(fb).expDur; }
 function bfFwRadius(fb){
@@ -7038,7 +7023,7 @@ if(isSparkT){
 var burnT = fwSparkClock(fb).burnP;
 if(burnT > 0){
 sparkThin = 1 - 0.55 * burnT;
-sparkFlick = 1 - burnT * 0.38 * (0.5 + 0.5 * Math.sin(fb.life * Math.PI * 2 * (fwStarCfg(fb).strobeRate || 7)));
+sparkFlick = 1 - burnT * 0.38 * (1 - fwSlowTwinkle(fb.life, fb.seed || 0));
 }
 }
 var paths = {};
@@ -7719,7 +7704,7 @@ return d;
    before the burst. The tail is a chain of DOTS along the last
    tailResid (0.2s) of the trajectory at 1.3x the old brightness,
    never a stroked line.
-   Flicker 8-12Hz, colour white -> orange growing brighter (A) /
+   Slow brightness variation, colour white -> orange growing brighter (A) /
    white tinted ice-blue or pink with a stronger glow (B), wind
    drift and sway per profile. The vertical reflection on the
    water is drawn in the same call, so it can never lag or
@@ -7753,9 +7738,7 @@ function drawShellRise(fb, waterY, scaleF){
 var P = fwProf(fb);
 var pp = Math.max(0, Math.min(1, fb.riseT / fb.riseDur));
 var head = fwRisePos(fb, pp);
-var flick = fb.variant === "B"
-? 0.82 + 0.18 * Math.sin(fb.riseT * 37 + fb.seed)
-: 0.72 + 0.28 * Math.sin(fb.riseT * Math.PI * 2 * 10 + fb.seed * 3); /* 8-12Hz class flicker */
+var flick = 0.72 + 0.28 * fwSlowTwinkle(fb.riseT, fb.seed);
 var colR = fwRiseColor(fb, pp);
 var bright = 0.55 + 0.45 * pp; /* brightens as it climbs (A); B keeps its glow instead */
 /* 上昇の尾: 残像は tailResid (0.2秒) 分だけ、細い線では
@@ -7800,9 +7783,9 @@ ctx.fillRect(head.x - 2.2, waterY + 2, 4.4, rl);
 }
 function drawShellHold(fb, waterY, scaleF){
 /* the apex pause (頂点のため): speed eases out to 0, a small
-   flickering point holding its breath before the burst
+   glowing point holding its breath before the burst
    (0.10s, unified) */
-var fl = 0.68 + 0.32 * Math.sin((fb.holdT || 0) * 43 + fb.seed);
+var fl = 0.72 + 0.28 * fwSlowTwinkle(fb.riseDur + (fb.holdT || 0), fb.seed);
 var colR = fwRiseColor(fb, 1);
 ctx.beginPath(); ctx.arc(fb.x, fb.y, fb.variant === "B" ? 9.5 : 6, 0, Math.PI * 2);
 ctx.fillStyle = "rgba(" + colR + "," + (0.18 * fl * scaleF).toFixed(3) + ")"; ctx.fill();
@@ -11641,15 +11624,7 @@ for (let i = 0; i < shell.rays.length; i += 1) {
       continue;
     }
 
-    let fadeOutCap;
-    {
-      const blinkPhase = (i % 5) * 0.1;
-      const blinkOn =
-        reduceMotion || Math.floor((stage2Time + blinkPhase) / 0.5) % 2 === 0;
-      const blink = blinkOn ? 1 : 0.12;
-      fadeOutCap =
-        (0.15 + 0.85 * blink);
-    }
+    const fadeOutCap = 0.45 + 0.55 * fwSlowTwinkle(stage2Time, shell.hue + i * 13.19);
 
     const spacingFactorCap = 1 + 2.2 * stage2Progress;
     const targetSpacingCap = baseSpacingCommon * spacingFactorCap;
@@ -11732,14 +11707,7 @@ for (let i = 0; i < shell.rays.length; i += 1) {
     continue;
   }
 
-  let fadeOut;
-  {
-    const blinkPhase = (i % 5) * 0.1;
-    const blinkOn =
-      Math.floor((stage2Time + blinkPhase) / 0.5) % 2 === 0;
-    const blink = blinkOn ? 1 : 0.12;
-    fadeOut = (0.15 + 0.85 * blink);
-  }
+  const fadeOut = 0.45 + 0.55 * fwSlowTwinkle(stage2Time, shell.hue + i * 13.19);
 
   const spacingFactor = 1 + 2.2 * stage2Progress;
   const targetSpacing = baseSpacingCommon * spacingFactor;
