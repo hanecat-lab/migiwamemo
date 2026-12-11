@@ -2724,22 +2724,27 @@ function fwReverbSend(destination){
 if(fwReverbBuses.has(destination)) return fwReverbBuses.get(destination);
 try{
 if(!fwReverbImpulse){
-var count = Math.round(audioCtx.sampleRate * 0.68);
+var count = Math.round(audioCtx.sampleRate * 1.15);
 fwReverbImpulse = audioCtx.createBuffer(1, count, audioCtx.sampleRate);
 var data = fwReverbImpulse.getChannelData(0);
-var seed = 173, low = 0;
+var seed = 173, low = 0, energy = 0;
 var mix = 1 - Math.exp(-2 * Math.PI * 1050 / audioCtx.sampleRate);
 for(var i = 0; i < count; i++){
 seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
 low += mix * (seed / 2147483648 - 1 - low);
 var t = i / audioCtx.sampleRate;
-data[i] = low * Math.min(1, t / 0.032) * Math.pow(1 - i / count, 2.7);
+data[i] = low * Math.min(1, t / 0.055) * Math.pow(1 - i / count, 1.7);
+energy += data[i] * data[i];
 }
+/* Keep the decay level consistent across sample rates. */
+var scale = 1 / Math.sqrt(energy);
+for(var i = 0; i < count; i++) data[i] *= scale;
 }
 var reverb = audioCtx.createConvolver();
+reverb.normalize = false;
 reverb.buffer = fwReverbImpulse;
 var wet = audioCtx.createGain();
-wet.gain.value = 0.24;
+wet.gain.value = 0.34;
 reverb.connect(wet); wet.connect(destination);
 fwReverbBuses.set(destination, reverb);
 return reverb;
