@@ -11232,7 +11232,6 @@ var GOLD_HANABI_PAUSE = 0.5;
 var GOLD_HANABI_OPEN = 2;
 var GOLD_HANABI_SCATTER = 13;
 var GOLD_HANABI_OPEN_AT = GOLD_HANABI_LAUNCH + GOLD_HANABI_PAUSE;
-var GOLD_HANABI_AFTERGLOW_AT = GOLD_HANABI_OPEN_AT + GOLD_HANABI_OPEN + 3.7;
 var goldHanabiTrail = null;
 
 function makeGoldHanabi(){
@@ -11288,11 +11287,6 @@ goldHanabi.age += dt;
 if(previousAge < 0 && goldHanabi.age >= 0) playGoldHanabiStart(goldHanabi);
 if(!goldHanabi.still && previousAge < GOLD_HANABI_OPEN_AT && goldHanabi.age >= GOLD_HANABI_OPEN_AT){
 playGoldHanabiBurst();
-}
-if(!goldHanabi.still && previousAge < GOLD_HANABI_AFTERGLOW_AT && goldHanabi.age >= GOLD_HANABI_AFTERGLOW_AT &&
-fwSingleBuf && fwSingleBuf.duration > 2.8){
-/* 録音の残響区間は元から音量が小さい。 */
-playFwSound(fwSingleBuf, 1.1, 1, 2.8, Math.min(1.1, fwSingleBuf.duration - 2.8));
 }
 var duration = goldHanabi.still ? 2 :
 GOLD_HANABI_LAUNCH + GOLD_HANABI_PAUSE + GOLD_HANABI_OPEN + GOLD_HANABI_SCATTER;
