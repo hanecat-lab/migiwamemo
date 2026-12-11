@@ -2,7 +2,7 @@
 <html lang="ja" data-theme="day">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" id="themeColorMeta" content="#8ec9e4" />
     <link rel="icon" href="data:," />
@@ -66,7 +66,7 @@
       html[data-theme="night"] .rain-panel, html[data-theme="night"] .drawer{
         border-top-color:rgba(235,248,255,.9);
       }
-      *{box-sizing:border-box;}
+      *{box-sizing:border-box; touch-action:pan-x pan-y;}
       html,body{height:100%;}
       html{background:var(--scene-top);}
       body{
@@ -1780,6 +1780,11 @@
       .import-actions{display:flex;flex-wrap:wrap;gap:8px}
       .import-actions button{border:1px solid #9cb2c0;border-radius:8px;padding:8px 12px;background:#fff;color:#223846;font:inherit}
       .import-actions button[value="add"]{background:#224d65;color:white}
+      /* iOS may zoom a focused input if its displayed text is below 16px. */
+      @media (pointer:coarse){
+        #searchInput, #writeSource, #writeTag, #writeDate, #writeFloatDate,
+        #sheetFloatDate, #solarDate, #solarLat, #solarLon{font-size:16px;}
+      }
     </style>
   </head>
   <body>
@@ -13005,6 +13010,13 @@ setTimeout(function(){ if(!showcaseActive) emergeMemo(m.id);}, reduceMotion? 0: 
 /* ---------------- water pointer interaction ---------------- */
 var dragging = false, dragDist = 0, lastPX = 0, lastPY = 0, downT = 0;
 var lastTapT = 0;
+/* iOS WebKit can still dispatch pinch gestures despite the viewport limit. */
+function preventPageZoom(event){
+if(event.cancelable) event.preventDefault();
+}
+document.addEventListener("gesturestart", preventPageZoom, { passive: false });
+document.addEventListener("gesturechange", preventPageZoom, { passive: false });
+
 canvas.addEventListener("pointerdown", function(e){
 /* bonfire viewing: a tap that lands on the fire itself feeds
    it a log (薪をくべる) instead of rippling the water — and it
