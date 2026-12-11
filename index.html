@@ -2728,10 +2728,18 @@ var fwVoices = []; /* every live voice: {src, gain, t0, mini, released} */
 var fwVolleyMute = false; /* true while launchHanabiVolley is placing its shells: their individual sounds stay off, the volley recording speaks for all of them */
 /* start one voice and register it, keeping its gain node so
    the voice can later be retired early (fwRetireVoice) */
-function fwStartVoice(buf, vol, rate, offset, duration, mini){
+function fwStartVoice(buf, vol, rate, offset, duration, mini, taper){
 var src = audioCtx.createBufferSource(); src.buffer = buf;
 if(rate) src.playbackRate.value = rate;
 var g = audioCtx.createGain(); g.gain.value = vol;
+if(taper){
+var start = audioCtx.currentTime;
+var end = start + duration / (rate || 1);
+g.gain.setValueAtTime(0, start);
+g.gain.linearRampToValueAtTime(vol, start + 0.008);
+g.gain.setValueAtTime(vol, end - 0.09);
+g.gain.linearRampToValueAtTime(0, end);
+}
 src.connect(g); g.connect(hanabiActive ? hanabiGain : masterGain);
 if(duration) src.start(0, offset || 0, duration);
 else if(offset) src.start(0, offset);
@@ -2767,11 +2775,11 @@ v.src.stop(t + 0.2);
 }catch(e){}
 fwReleaseVoice(v);
 }
-function playFwSound(buf, vol, rate, offset, duration){
+function playFwSound(buf, vol, rate, offset, duration, taper){
 if(!state.soundOn || !audioCtx || !buf) return false;
 if(fwSoundActive >= FW_SOUND_MAX) return false;
 try{
-if(!fwStartVoice(buf, vol, rate, offset, duration, false)) return false;
+if(!fwStartVoice(buf, vol, rate, offset, duration, false, taper)) return false;
 fwSoundActive++;
 return true;
 }catch(e){ return false; }
@@ -11342,9 +11350,8 @@ else playFwSound(fwSingleBuf, 0.32, 1, 0.35, GOLD_HANABI_LAUNCH);
 }
 
 function playGoldHanabiBurst(){
-if(!state.soundOn) return;
-if(playHanabiLaunchSound("L", true)) fwDuckBed();
-else playFwMiniBurst("L");
+/* 単発録音の最初の破裂だけを使い、後続の強い音の手前でフェードする。 */
+if(playFwSound(fwSingleBuf, 0.36, 1, 1.54, 0.34, true)) fwDuckBed();
 }
 
 function goldHanabiLayout(w, h, shell){
