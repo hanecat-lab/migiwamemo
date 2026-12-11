@@ -2815,8 +2815,10 @@ return true;
    crackle remains); a voice still flying or bursting is never
    touched. Only if no slot can be freed that way does the
    mini burst take an overflow slot, quieter still. */
-function playFwMiniBurst(sizeTier){
-if(!state.soundOn || !audioCtx || !fwSingleBuf) return false;
+function playFwMiniBurst(sizeTier, useVolleyRecording){
+if(!state.soundOn || !audioCtx) return false;
+var clip = fwBurstClip(useVolleyRecording);
+if(!clip.buffer) return false;
 if(fwSoundActive >= FW_SOUND_MAX){
 var nowS = audioCtx.currentTime, victim = null;
 for(var fi = 0; fi < fwVoices.length; fi++){
@@ -2829,11 +2831,11 @@ if(victim) fwRetireVoice(victim);
 }
 var v = fwSizeVoice(sizeTier);
 if(fwSoundActive < FW_SOUND_MAX){
-if(playFwSound(fwSingleBuf, 0.20 * v.gainMul, v.rate, FW_BURST_OFFSET, FW_BURST_DURATION, true)){ fwDuckBed(); return true; }
+if(playFwSound(clip.buffer, 0.20 * v.gainMul, v.rate, clip.offset, clip.duration, true)){ fwDuckBed(); return true; }
 }
 if(fwMiniActive < FW_MINI_MAX){
 try{
-if(fwStartVoice(fwSingleBuf, 0.14 * v.gainMul, v.rate, FW_BURST_OFFSET, FW_BURST_DURATION, true, true)){ fwMiniActive++; fwDuckBed(); return true; }
+if(fwStartVoice(clip.buffer, 0.14 * v.gainMul, v.rate, clip.offset, clip.duration, true, true)){ fwMiniActive++; fwDuckBed(); return true; }
 }catch(e){}
 }
 return false;
@@ -2908,8 +2910,16 @@ function playFwRise(gain, rate, riseDuration){
 var duration = Math.min(1.0, riseDuration * rate);
 return playFwSound(fwSingleBuf, gain, rate, 0.35, duration);
 }
-function playFwBurst(gain, rate){
-return playFwSound(fwSingleBuf, gain, rate, FW_BURST_OFFSET, FW_BURST_DURATION, true);
+function fwBurstClip(useVolleyRecording){
+/* 08 の0.24秒付近の破裂を使い、次の破裂が鳴る手前までに切る。 */
+if(useVolleyRecording && fwVolleyBufs[1]){
+return { buffer: fwVolleyBufs[1], offset: 0.22, duration: 0.43 };
+}
+return { buffer: fwSingleBuf, offset: FW_BURST_OFFSET, duration: FW_BURST_DURATION };
+}
+function playFwBurst(gain, rate, useVolleyRecording){
+var clip = fwBurstClip(useVolleyRecording);
+return playFwSound(clip.buffer, gain, rate, clip.offset, clip.duration, true);
 }
 function playBonfireFwSound(sizeTier, burstOnly, riseDuration){
 var v = fwSizeVoice(sizeTier);
@@ -7996,7 +8006,7 @@ if(bdx * bdx + bdy * bdy < bMin * bMin) return bb;
 }
 return null;
 }
-function launchHanabiShell(horizonY, forcedX, delaySec, forcedKind, forcedType, forcedVar, isFinale){
+function launchHanabiShell(horizonY, forcedX, delaySec, forcedKind, forcedType, forcedVar, isFinale, inVolley){
 if(hbBursts.length >= 9) return; /* absolute safety cap on the array (the simultaneous cap below is the operative one) */
 var fxA = FW_EFFECTS.A; /* 花火モード = 案A (リアル寄り) */
 var sizeF = 0.65 + ((state.hanabiSize || 5) - 1) / 9 * 0.95; /* 1: 0.65 … 5: ~1.07 … 10: 1.60 — 調整パネルの「花火の大きさ」は全体の倍率として従来どおり */
@@ -8086,6 +8096,7 @@ seed: Math.random() * 997, rays: rays, shape: "dots", fwType: fwType,
 fwStruct: sv.structure, sizeTier: sv.sizeTier, mono: !!sv.mono, strongStrobe: sv.structure === "strobe",
 shiftSeq: sv.shiftSeq || null, /* 変色玉の色の列 (それ以外は null) */
 atoPops: sv.structure === "atozaki" ? fwAtoPops(rays) : null, atoPopI: 0, /* 跡咲きの小玉が開く時刻 (音用) */
+inVolley: !!inVolley,
 finale: !!isFinale /* 連発の締めの特大玉か (大きさは sizeTier XL が担う) */
 });
 hbEverLaunched = true; /* 空が空く間の前倒し発射は、最初の1発が上がってから効き始める */
@@ -8121,8 +8132,9 @@ playFwRise(0.32 * v.gainMul, v.rate, hb.riseDur);
 
 function fwHanabiBurstSound(hb){
 var v = fwSizeVoice(hb.sizeTier);
-if(playFwBurst(0.36 * v.gainMul, v.rate)) fwDuckBed();
-else playFwMiniBurst(hb.sizeTier);
+var useVolleyRecording = !hb.inVolley;
+if(playFwBurst(0.36 * v.gainMul, v.rate, useVolleyRecording)) fwDuckBed();
+else playFwMiniBurst(hb.sizeTier, useVolleyRecording);
 }
 function launchHanabiVolley(horizonY){
 var v = state.hanabiVolley || 5;
@@ -8137,7 +8149,7 @@ var fx2 = W * ((i + 0.5) / n) + (Math.random() - 0.5) * W * 0.05;
    of repeating one shell. No slot can draw the retired
    line type or the retired willow. */
 var vVar = fwPickHanabiVar(); /* 一斉打ち上げの各枠も花火の鑑賞の抽選: 大きさの出現率はスライダー連動 */
-launchHanabiShell(horizonY, fx2, (i < 2 ? i * 0.15 : 0.6 * (i - 1)) + Math.random() * 0.06, null, null, vVar); /* staggered launches: the first two go up together, the 3rd is held back 0.6s and each further shell another 0.6s (同時数ルール), so a volley never stacks more than 2 shells at once; height and size already vary per shell */
+launchHanabiShell(horizonY, fx2, (i < 2 ? i * 0.15 : 0.6 * (i - 1)) + Math.random() * 0.06, null, null, vVar, false, true); /* staggered launches: the first two go up together, the 3rd is held back 0.6s and each further shell another 0.6s (同時数ルール), so a volley never stacks more than 2 shells at once; height and size already vary per shell */
 }
 }
 function hbNextDelay(){
@@ -11424,9 +11436,8 @@ else playFwSound(fwSingleBuf, 0.32, 1, 0.35, GOLD_HANABI_LAUNCH);
 }
 
 function playGoldHanabiBurst(){
-/* 単発録音の最初の破裂だけを使い、後続の強い音の手前でフェードする。 */
-if(playFwBurst(0.36, 1)) fwDuckBed();
-else playFwMiniBurst("L");
+if(playFwBurst(0.36, 1, true)) fwDuckBed();
+else playFwMiniBurst("L", true);
 }
 
 function goldHanabiLayout(w, h, shell){
