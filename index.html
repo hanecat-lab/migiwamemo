@@ -2705,6 +2705,7 @@ return src;
    The short opening slice is timed to the drawing; if regular
    slots are full a quieter mini voice can take an overflow slot. */
 var FW_SOUND_MAX = 3;
+var fwSoundActive = 0;
 var fwMiniActive = 0; /* overflow mini-burst voices (cap FW_MINI_MAX) */
 var FW_MINI_MAX = 2;
 var FW_BURST_OFFSET = 1.54;
