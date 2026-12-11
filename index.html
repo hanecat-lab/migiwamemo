@@ -5003,7 +5003,7 @@ return cum;
    the FULL path's fraction, so a half-grown band has the width
    the finished band has at that same spot — it extends, it
    does not rescale. */
-function iceStrokePartial(c, pts, cum, dist, wBase, wMul, style){
+function iceStrokePartial(c, pts, cum, dist, wBase, wMul, style, from){
 if(dist <= 0.4) return;
 c.strokeStyle = style;
 c.lineCap = "round"; c.lineJoin = "round";
@@ -5012,8 +5012,11 @@ if(total <= 0) return;
 var reach = Math.min(dist, total);
 for(var i = 0; i < pts.length - 1; i++){
 if(cum[i] >= reach) break;
+if(from != null && cum[i + 1] <= from) continue;
 var segEnd = Math.min(cum[i + 1], reach);
-var f = (segEnd - cum[i]) / Math.max(0.0001, cum[i + 1] - cum[i]);
+var segmentLength = Math.max(0.0001, cum[i + 1] - cum[i]);
+var f = (segEnd - cum[i]) / segmentLength;
+var begin = from == null ? 0 : Math.max(0, (from - cum[i]) / segmentLength);
 var ex = pts[i].x + (pts[i + 1].x - pts[i].x) * f;
 var ey = pts[i].y + (pts[i + 1].y - pts[i].y) * f;
 var t = total > 0 ? cum[i] / total : 0;
@@ -5021,7 +5024,7 @@ var w = wBase * wMul * (1 - 0.68 * t);
 if(w < 0.5) w = 0.5;
 c.lineWidth = w;
 c.beginPath();
-c.moveTo(pts[i].x, pts[i].y);
+c.moveTo(lerp(pts[i].x, pts[i + 1].x, begin), lerp(pts[i].y, pts[i + 1].y, begin));
 c.lineTo(ex, ey);
 c.stroke();
 if(segEnd >= reach) break;
@@ -5034,6 +5037,57 @@ if(t <= 0) return 0;
 if(t >= 1) return 1;
 return 1 - Math.pow(1 - t, 3);
 }
+function iceForkTime(total, dist, duration){
+return total <= 0 ? 0 : duration * (1 - Math.pow(1 - Math.min(1, dist / total), 1 / 3));
+}
+
+/* Only the parts that have already grown can stop a new crack.
+   The staggered shatter can also meet the earlier paths it is about to draw. */
+function iceCollisionEdges(x, y, now, wholeSheet){
+var edges = [];
+iceCracks.forEach(function(crack){
+var elapsed = now - crack.born;
+if(!wholeSheet && (elapsed < 0 || elapsed >= crack.life)) return;
+var ox = crack.bx - crack.minX - x, oy = crack.by - crack.minY - y;
+function append(path, reach){
+for(var i = 1; i < path.pts.length && path.cum[i - 1] < reach; i++){
+var a = path.pts[i - 1], b = path.pts[i];
+var t = Math.min(1, (reach - path.cum[i - 1]) / (path.cum[i] - path.cum[i - 1]));
+if(t > 0) edges.push([a.x + ox, a.y + oy, lerp(a.x, b.x, t) + ox, lerp(a.y, b.y, t) + oy]);
+}
+}
+crack.mains.forEach(function(main){
+append(main, wholeSheet || !crack.growDur ? main.total : main.total * iceEaseOut(elapsed / crack.growDur));
+main.branches.forEach(function(branch){
+var branchAge = elapsed - iceForkTime(main.total, branch.startDist, crack.growDur);
+append(branch, wholeSheet || !crack.growDur ? branch.total : branch.total * iceEaseOut(branchAge / branch.dur));
+});
+});
+});
+return edges;
+}
+
+function iceStopAtCrack(points, edges){
+for(var i = 1; i < points.length; i++){
+var a = points[i - 1], b = points[i], dx = b.x - a.x, dy = b.y - a.y;
+var nearest = Infinity;
+for(var j = 0; j < edges.length; j++){
+var e = edges[j];
+if(Math.max(a.x, b.x) < Math.min(e[0], e[2]) || Math.min(a.x, b.x) > Math.max(e[0], e[2]) ||
+Math.max(a.y, b.y) < Math.min(e[1], e[3]) || Math.min(a.y, b.y) > Math.max(e[1], e[3])) continue;
+var ex = e[2] - e[0], ey = e[3] - e[1], ox = e[0] - a.x, oy = e[1] - a.y;
+var cross = dx * ey - dy * ex;
+if(Math.abs(cross) < 0.0001) continue;
+var t = (ox * ey - oy * ex) / cross, u = (ox * dy - oy * dx) / cross;
+if(t > 0.0001 && t <= 1 && u >= 0 && u <= 1) nearest = Math.min(nearest, t);
+}
+if(nearest !== Infinity){
+return points.slice(0, i).concat({ x: a.x + dx * nearest, y: a.y + dy * nearest });
+}
+}
+return points;
+}
+
 function spawnIceCrack(x, y, big, huge, delayMs){
 /* build the crack's structure in coordinates relative to the
    tap point: main bands, their branches, twigs and grains.
@@ -5044,6 +5098,7 @@ function spawnIceCrack(x, y, big, huge, delayMs){
    whole by spawnIceSheetShatter. delayMs staggers its birth
    so the break sweeps from origin to origin. */
 var mains = [];
+var edges = iceCollisionEdges(x, y, performance.now(), huge);
 var nMain = huge ? 11 + Math.floor(Math.random() * 3) : big ? 9 + Math.floor(Math.random() * 3) : 6 + Math.floor(Math.random() * 3);
 var baseAng = Math.random() * Math.PI * 2;
 /* how far a shatter main can run grows with the sheet, so the
@@ -5066,7 +5121,7 @@ if(cat < 0.25){ len = 270 + Math.random() * 250; runner = true; }
 else if(cat < 0.70) len = 125 + Math.random() * 155;
 else len = 55 + Math.random() * 75;
 }
-var pts = iceWalk(ang, len, 16, 30);
+var pts = iceStopAtCrack(iceWalk(ang, len, 16, 30), edges);
 var wBase = (huge ? 7.0 + Math.random() * 3.2 : big ? 6.4 + Math.random() * 3.0 : 5.0 + Math.random() * 2.8) * (runner ? 1.18 : 1);
 var branches = [];
 if(pts.length > 4){
@@ -5078,7 +5133,7 @@ var bp = pts[bi2];
 var segA = Math.atan2(pts[bi2].y - pts[bi2 - 1].y, pts[bi2].x - pts[bi2 - 1].x);
 var bAng = segA + (Math.random() < 0.5 ? 1 : -1) * (0.45 + Math.random() * 0.5);
 var bLen = len * (0.16 + Math.random() * 0.24);
-var bPts = iceShift(iceWalk(bAng, bLen, 12, 22), bp.x, bp.y);
+var bPts = iceStopAtCrack(iceShift(iceWalk(bAng, bLen, 12, 22), bp.x, bp.y), edges);
 branches.push({ pts: bPts, wBase: wBase * (0.40 + Math.random() * 0.14), startIdx: bi2 });
 }
 }
@@ -5101,14 +5156,15 @@ br.dur = Math.max(200, Math.min(700, br.total * 3.2));
 /* short twig cracks flicking off the mains, near crosswise */
 var twigs = [];
 mains.forEach(function(m, mi){
-var nTw = Math.max(1, Math.round(m.len / 60));
+var nTw = Math.max(1, Math.round(m.total / 60));
 for(var ti = 0; ti < nTw; ti++){
 var idx = 1 + Math.floor(Math.random() * (m.pts.length - 1));
 var tp = m.pts[idx];
 var pa = Math.atan2(m.pts[idx].y - m.pts[idx - 1].y, m.pts[idx].x - m.pts[idx - 1].x);
 var ta = pa + (Math.random() < 0.5 ? 1 : -1) * (0.75 + Math.random() * 0.75);
 var tl = 8 + Math.random() * 22;
-twigs.push({ x0: tp.x, y0: tp.y, x1: tp.x + Math.cos(ta) * tl, y1: tp.y + Math.sin(ta) * tl, w: 0.8 + Math.random() * 1.1, mi: mi, startDist: m.cum[idx] });
+var twig = iceStopAtCrack([tp, { x: tp.x + Math.cos(ta) * tl, y: tp.y + Math.sin(ta) * tl }], edges)[1];
+twigs.push({ x0: tp.x, y0: tp.y, x1: twig.x, y1: twig.y, w: 0.8 + Math.random() * 1.1, mi: mi, startDist: m.cum[idx] });
 }
 });
 /* fine white grains in and around the bands: dense along the
@@ -5175,8 +5231,8 @@ c.setTransform(scale, 0, 0, scale, -minX * scale, -minY * scale);
 /* the air bloom at the root: trapped white gathering where the
    tap landed, feathering out into the sheet */
 var halo = c.createRadialGradient(0, 0, 0, 0, 0, haloR);
-halo.addColorStop(0, "rgba(243,250,253,0.20)");
-halo.addColorStop(0.45, "rgba(238,247,251,0.11)");
+halo.addColorStop(0, "rgba(208,228,240,0.07)");
+halo.addColorStop(0.45, "rgba(187,209,225,0.035)");
 halo.addColorStop(1, "rgba(238,247,251,0)");
 c.fillStyle = halo;
 c.fillRect(-haloR, -haloR, haloR * 2, haloR * 2);
@@ -5185,7 +5241,7 @@ for(var hb = 0; hb < 2; hb++){
 var hx = (Math.random() - 0.5) * haloR * 0.7, hy = (Math.random() - 0.5) * haloR * 0.7, hr = haloR * (0.4 + Math.random() * 0.25);
 haloBlobs.push({ x: hx, y: hy, r: hr });
 var hg = c.createRadialGradient(hx, hy, 0, hx, hy, hr);
-hg.addColorStop(0, "rgba(243,250,253,0.10)");
+hg.addColorStop(0, "rgba(210,229,240,0.035)");
 hg.addColorStop(1, "rgba(243,250,253,0)");
 c.fillStyle = hg;
 c.fillRect(hx - hr, hy - hr, hr * 2, hr * 2);
@@ -5194,11 +5250,11 @@ c.fillRect(hx - hr, hy - hr, hr * 2, hr * 2);
    so the band sits IN the ice), then wide-to-narrow whites */
 function paintBand(pts, wBase){
 iceStrokeTaper(c, iceShift(pts, 1.6, 2.2), wBase, 2.6, "rgba(96,146,188,0.10)");
-iceStrokeTaper(c, pts, wBase, 3.6, "rgba(233,244,251,0.10)");
-iceStrokeTaper(c, pts, wBase, 2.15, "rgba(240,249,253,0.13)");
-iceStrokeTaper(c, pts, wBase, 1.15, "rgba(246,251,254,0.21)");
-iceStrokeTaper(c, pts, wBase, 0.55, "rgba(252,254,255,0.30)");
-iceStrokeTaper(c, pts, wBase, 0.22, "rgba(255,255,255,0.60)");
+iceStrokeTaper(c, pts, wBase, 3.6, "rgba(169,194,214,0.035)");
+iceStrokeTaper(c, pts, wBase, 2.15, "rgba(174,201,220,0.055)");
+iceStrokeTaper(c, pts, wBase, 1.15, "rgba(183,209,227,0.10)");
+iceStrokeTaper(c, pts, wBase, 0.55, "rgba(193,218,233,0.16)");
+iceStrokeTaper(c, pts, wBase, 0.22, "rgba(207,229,244,0.35)");
 }
 mains.forEach(function(m){ paintBand(m.pts, m.wBase); });
 mains.forEach(function(m){ m.branches.forEach(function(br){ paintBand(br.pts, br.wBase); }); });
@@ -5206,15 +5262,15 @@ mains.forEach(function(m){ m.branches.forEach(function(br){ paintBand(br.pts, br
 twigs.forEach(function(tw){
 c.lineCap = "round";
 c.beginPath(); c.moveTo(tw.x0, tw.y0); c.lineTo(tw.x1, tw.y1);
-c.strokeStyle = "rgba(240,249,253,0.12)"; c.lineWidth = tw.w * 2.6; c.stroke();
+c.strokeStyle = "rgba(174,201,220,0.05)"; c.lineWidth = tw.w * 2.6; c.stroke();
 c.beginPath(); c.moveTo(tw.x0, tw.y0); c.lineTo(tw.x1, tw.y1);
-c.strokeStyle = "rgba(255,255,255,0.38)"; c.lineWidth = tw.w; c.stroke();
+c.strokeStyle = "rgba(199,224,240,0.17)"; c.lineWidth = tw.w; c.stroke();
 });
 /* the grains, last, so the mottling sits on top of the bands */
 grains.forEach(function(g2){
 c.beginPath();
 c.arc(g2.x, g2.y, g2.r, 0, Math.PI * 2);
-c.fillStyle = "rgba(255,255,255," + g2.a.toFixed(3) + ")";
+c.fillStyle = "rgba(255,255,255," + (g2.a * 0.38).toFixed(3) + ")";
 c.fill();
 });
 /* growth duration: the spread takes ICE_GROW_MIN–ICE_GROW_MAX
@@ -5277,23 +5333,21 @@ tips.push(td);
 if(td > maxTip) maxTip = td;
 });
 function startTime(m, dist){
-if(dist <= 0) return 0;
-if(dist >= m.total) return ck.growDur;
-return ck.growDur * (1 - Math.pow(1 - dist / m.total, 1 / 3));
+return iceForkTime(m.total, dist, ck.growDur);
 }
 /* the root bloom wells up first, over the first half-second */
 var bloom = Math.max(0, Math.min(1, elapsed / 480));
 g.save();
 g.globalAlpha = bloom;
 var halo = g.createRadialGradient(0, 0, 0, 0, 0, ck.haloR);
-halo.addColorStop(0, "rgba(243,250,253,0.20)");
-halo.addColorStop(0.45, "rgba(238,247,251,0.11)");
+halo.addColorStop(0, "rgba(208,228,240,0.07)");
+halo.addColorStop(0.45, "rgba(187,209,225,0.035)");
 halo.addColorStop(1, "rgba(238,247,251,0)");
 g.fillStyle = halo;
 g.fillRect(-ck.haloR, -ck.haloR, ck.haloR * 2, ck.haloR * 2);
 (ck.haloBlobs || []).forEach(function(hb2){
 var hg2 = g.createRadialGradient(hb2.x, hb2.y, 0, hb2.x, hb2.y, hb2.r);
-hg2.addColorStop(0, "rgba(243,250,253,0.10)");
+hg2.addColorStop(0, "rgba(210,229,240,0.035)");
 hg2.addColorStop(1, "rgba(243,250,253,0)");
 g.fillStyle = hg2;
 g.fillRect(hb2.x - hb2.r, hb2.y - hb2.r, hb2.r * 2, hb2.r * 2);
@@ -5303,11 +5357,17 @@ g.restore();
    bake, shadow side first */
 function paintPartial(pts, cum, dist, wBase){
 iceStrokePartial(g, iceShift(pts, 1.6, 2.2), cum, dist, wBase, 2.6, "rgba(96,146,188,0.10)");
-iceStrokePartial(g, pts, cum, dist, wBase, 3.6, "rgba(233,244,251,0.10)");
-iceStrokePartial(g, pts, cum, dist, wBase, 2.15, "rgba(240,249,253,0.13)");
-iceStrokePartial(g, pts, cum, dist, wBase, 1.15, "rgba(246,251,254,0.21)");
-iceStrokePartial(g, pts, cum, dist, wBase, 0.55, "rgba(252,254,255,0.30)");
-iceStrokePartial(g, pts, cum, dist, wBase, 0.22, "rgba(255,255,255,0.60)");
+iceStrokePartial(g, pts, cum, dist, wBase, 3.6, "rgba(169,194,214,0.035)");
+iceStrokePartial(g, pts, cum, dist, wBase, 2.15, "rgba(174,201,220,0.055)");
+iceStrokePartial(g, pts, cum, dist, wBase, 1.15, "rgba(183,209,227,0.10)");
+iceStrokePartial(g, pts, cum, dist, wBase, 0.55, "rgba(193,218,233,0.16)");
+iceStrokePartial(g, pts, cum, dist, wBase, 0.22, "rgba(207,229,244,0.35)");
+var total = cum[cum.length - 1];
+var tipAlpha = 0.72 * Math.min(1, dist / 14, (total - dist) / 15);
+if(tipAlpha > 0){
+iceStrokePartial(g, pts, cum, dist, wBase, 0.45,
+"rgba(240,251,255," + tipAlpha.toFixed(3) + ")", Math.max(0, dist - 15));
+}
 }
 var brTips = [];
 ck.mains.forEach(function(m, mi){
@@ -5331,9 +5391,9 @@ if(tf <= 0) return;
 var ex = tw.x0 + (tw.x1 - tw.x0) * tf, ey = tw.y0 + (tw.y1 - tw.y0) * tf;
 g.lineCap = "round";
 g.beginPath(); g.moveTo(tw.x0, tw.y0); g.lineTo(ex, ey);
-g.strokeStyle = "rgba(240,249,253,0.12)"; g.lineWidth = tw.w * 2.6; g.stroke();
+g.strokeStyle = "rgba(174,201,220,0.05)"; g.lineWidth = tw.w * 2.6; g.stroke();
 g.beginPath(); g.moveTo(tw.x0, tw.y0); g.lineTo(ex, ey);
-g.strokeStyle = "rgba(255,255,255,0.38)"; g.lineWidth = tw.w; g.stroke();
+g.strokeStyle = "rgba(199,224,240,0.17)"; g.lineWidth = tw.w; g.stroke();
 });
 /* grains appear over ground the front has covered: on a main
    once its tip passes, on a branch once the branch's tip
@@ -5347,7 +5407,7 @@ if(rf <= 0) return;
 if(rf > 1) rf = 1;
 g.beginPath();
 g.arc(g2.x, g2.y, g2.r, 0, Math.PI * 2);
-g.fillStyle = "rgba(255,255,255," + (g2.a * rf).toFixed(3) + ")";
+g.fillStyle = "rgba(255,255,255," + (g2.a * rf * 0.38).toFixed(3) + ")";
 g.fill();
 });
 }
@@ -5380,6 +5440,7 @@ iceCracks = iceCracks.filter(function(c){ return nowMs - c.born < (c.life || ICE
 ctx.save();
 iceCracks.forEach(function(c){
 var elapsed = nowMs - c.born;
+if(elapsed < 0) return;
 if(c.growDur > 0 && elapsed < c.growDur){
 renderIceCrackGrowth(c, elapsed);
 ctx.globalAlpha = 1;
@@ -5388,7 +5449,7 @@ return;
 }
 if(c.growCv){ c.growCv = null; }
 var age = elapsed / (c.life || ICE_CRACK_LIFE);
-var al = age < 0.07 ? age / 0.07 : 1 - (age - 0.07) / 0.93;
+var al = Math.min(1, (1 - age) / 0.86);
 if(al <= 0) return;
 ctx.globalAlpha = Math.max(0, Math.min(1, al));
 ctx.drawImage(c.img, 0, 0, c.img.width, c.img.height, c.bx, c.by, c.dw, c.dh);
@@ -8332,6 +8393,10 @@ if(p.due <= nowMs) dropAt(p.x, p.y, p.r, p.s); else keep.push(p);
 pendingDrops = keep;
 }
 function addRipple(x, y, big, light){
+if(iceActive()){
+if(!light && !big) dropAt(x, y, 13, 24);
+return;
+}
 /* wave 1 — immediate: small, dense, sharp. This is the "pochan". */
 dropAt(x, y, big? 44: 25, big? 330: 225);
 if(light){
@@ -8363,17 +8428,15 @@ x + Math.cos(ang) * dist, y + Math.sin(ang) * dist * 0.8,
 }
 }
 function bigWave(){
+if(iceActive()){
+spawnIceSheetShatter();
+playIceCrackSound(true);
+} else {
 for(var i = 0; i < 7; i++){
 (function(i){ setTimeout(function(){ addRipple(W * (0.08 + i * 0.14), H * (0.3 + Math.random() * 0.35), true);}, i * 120);})(i);
 }
 stirEnergy = Math.min(1.6, stirEnergy + 1.0);
 playWaveSound();
-if(iceActive()){
-/* the big wave resets the sheet: every crack formed so far
-   vanishes and a fresh fracture spreads across the whole
-   surface at once (see spawnIceSheetShatter) */
-spawnIceSheetShatter();
-playIceCrackSound(true);
 }
 shuffleMemos();
 }
