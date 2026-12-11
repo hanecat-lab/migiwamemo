@@ -2711,6 +2711,39 @@ var FW_MINI_MAX = 2;
 var FW_BURST_OFFSET = 1.54;
 var FW_BURST_DURATION = 0.34;
 var fwVoices = []; /* every live voice: {src, gain, t0, mini, released} */
+var fwReverbImpulse = null;
+var fwReverbBuses = new Map();
+
+/* A short diffuse decay fed directly by the opening report. */
+function fwReverbSend(destination){
+if(fwReverbBuses.has(destination)) return fwReverbBuses.get(destination);
+try{
+if(!fwReverbImpulse){
+var count = Math.round(audioCtx.sampleRate * 0.68);
+fwReverbImpulse = audioCtx.createBuffer(1, count, audioCtx.sampleRate);
+var data = fwReverbImpulse.getChannelData(0);
+var seed = 173, low = 0;
+var mix = 1 - Math.exp(-2 * Math.PI * 1050 / audioCtx.sampleRate);
+for(var i = 0; i < count; i++){
+seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+low += mix * (seed / 2147483648 - 1 - low);
+var t = i / audioCtx.sampleRate;
+data[i] = low * Math.min(1, t / 0.032) * Math.pow(1 - i / count, 2.7);
+}
+}
+var reverb = audioCtx.createConvolver();
+reverb.buffer = fwReverbImpulse;
+var wet = audioCtx.createGain();
+wet.gain.value = 0.24;
+reverb.connect(wet); wet.connect(destination);
+fwReverbBuses.set(destination, reverb);
+return reverb;
+}catch(e){
+fwReverbBuses.set(destination, null);
+return null;
+}
+}
+
 /* start one voice and register it, keeping its gain node so
    the voice can later be retired early (fwRetireVoice) */
 function fwStartVoice(buf, vol, rate, offset, duration, mini, taper){
@@ -2725,7 +2758,12 @@ g.gain.linearRampToValueAtTime(vol, start + 0.008);
 g.gain.setValueAtTime(vol, end - 0.09);
 g.gain.linearRampToValueAtTime(0, end);
 }
-src.connect(g); g.connect(hanabiActive ? hanabiGain : masterGain);
+var destination = hanabiActive ? hanabiGain : masterGain;
+src.connect(g); g.connect(destination);
+if(taper){
+var reverb = fwReverbSend(destination);
+if(reverb) g.connect(reverb);
+}
 if(duration) src.start(0, offset || 0, duration);
 else if(offset) src.start(0, offset);
 else src.start(0);
