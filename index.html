@@ -4282,15 +4282,21 @@ injects a round bump that spreads as a real circular ripple.
 Slopes catch the light, so the surface reads as real water. */
 var W = 0, H = 0, DPR = 1;
 function resize(){
-DPR = Math.min(window.devicePixelRatio || 1, 2) * ((typeof fwDprScale === "function") ? fwDprScale() : 1); /* capped at 2, scaled toward 1.5 by the fireworks' adaptive quality */
-W = window.innerWidth; H = window.innerHeight;
+var nextDpr = Math.min(window.devicePixelRatio || 1, 2) * fwDprScale();
+var nextW = window.innerWidth, nextH = window.innerHeight;
+var sizeChanged = W !== nextW || H !== nextH;
+if(!sizeChanged && DPR === nextDpr) return;
+W = nextW; H = nextH; DPR = nextDpr;
 canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
 ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 if(typeof fwSyncOffscreens === "function") fwSyncOffscreens();
 measureTopbar();
-if(typeof hCur !== "undefined" && hCur) initField();
+if(sizeChanged && typeof hCur !== "undefined" && hCur) initField();
 }
-window.addEventListener("resize", resize); resize();
+/* Resize clears the canvas. Apply viewport changes inside the next paint. */
+var waterResizePending = false;
+window.addEventListener("resize", function(){ waterResizePending = true; });
+resize();
 
 var PALETTES = {
 morning: { top:"#bfe0e8", mid:"#7fb6c9", bot:"#4d87a3", crest:"#f4feff", trough:"#62b6d6", deep:"#2a739e", line:"255,255,255", glow:"255,244,200"},
@@ -8492,6 +8498,10 @@ if(window.console && console.warn) console.warn("migiwamemo: scene element skipp
 function drawWater(now){
 waterBeat = now;
 queueWaterFrame();
+if(waterResizePending){
+waterResizePending = false;
+resize();
+}
 /* Canvas の解像度変更で内容が消えるので、描画前に更新する。 */
 waterGuard("perf", function(){ fwPerfTick(now); });
 var t = (now - startTime) / 1000;
@@ -8528,10 +8538,9 @@ if(hanabiAmt > 0.01 && NIGHT_PAL_COLORS) pal = mixPal(pal, NIGHT_PAL_COLORS, han
    its whole surface already rides the solar palette
    (curPal), so with the moon continuous too, scrubbing the
    時刻 slider moves the rain scene's light in one motion.
-   花火 keeps its fixed night moon, as before. */
-var moonTarget = hanabiActive ? 1
-: (state.themeMode === "solar" && typeof solarMoonTarget === "function") ? solarMoonTarget()
-: (state.theme === "night" ? 1 : 0);
+   花火の鑑賞中には月明かりを消す。 */
+var moonTarget = ((state.themeMode === "solar" && typeof solarMoonTarget === "function") ? solarMoonTarget()
+: (state.theme === "night" ? 1 : 0)) * (1 - hanabiAmt);
 moonAmt += (moonTarget - moonAmt) * (reduceMotion? 1: 0.045);
 if(moonTarget === 0 && moonAmt < 0.01) moonAmt = 0;
 var moonGeoNow = moonGeom();
@@ -11827,8 +11836,35 @@ ctx.restore();
 function drawHanabiScene(now, t){
 var dtH = lastHanabiMs? Math.min(0.05, Math.max(0.001, (now - lastHanabiMs) / 1000)): 0.016;
 lastHanabiMs = now;
-fwBedSync(); /* 連発の下地: mode / 連発 / サウンド の状態に毎フレーム合わせる (場面が消えた後も止め切るため、早期 return より前に置く) */
 var horizonY = H * (1 - 0.45 * hanabiAmt); /* the waterline: ~55% down at full scene */
+/* Paint the sky before updating the bursts so a skipped burst frame
+   cannot expose the lighter pond background underneath. */
+/* ---- the night sky ---- */
+if(hanabiAmt > 0.01){
+ctx.save();
+ctx.globalAlpha = hanabiAmt;
+var skyH = ctx.createLinearGradient(0, 0, 0, Math.max(horizonY, 1));
+skyH.addColorStop(0, "#060f1e"); skyH.addColorStop(0.62, "#12283d"); skyH.addColorStop(1, "#1d3648");
+ctx.fillStyle = skyH; ctx.fillRect(0, 0, W, horizonY + 1);
+for(var hsi = 0; hsi < starField.length; hsi++){
+var hst = starField[hsi];
+var hsy = (hst.y / 0.60) * horizonY * 0.94;
+var htw = reduceMotion? 0.75: 0.55 + 0.45 * Math.sin(t * hst.sp * 1.6 + hst.ph);
+var hsa = 0.5 * htw * (1 - (hst.y / 0.60) * 0.45);
+if(hsa <= 0.02) continue;
+ctx.beginPath(); ctx.arc(hst.x * W, hsy, hst.r, 0, Math.PI * 2);
+ctx.fillStyle = "rgba(219,238,252," + hsa.toFixed(3) + ")"; ctx.fill();
+}
+/* a faint light lying on the waterline itself, so sky and
+   water meet in a glow instead of a seam */
+var hwg = ctx.createLinearGradient(0, horizonY - 14, 0, horizonY + 16);
+hwg.addColorStop(0, "rgba(170,205,230,0)");
+hwg.addColorStop(0.5, "rgba(170,205,230,0.10)");
+hwg.addColorStop(1, "rgba(170,205,230,0)");
+ctx.fillStyle = hwg; ctx.fillRect(0, horizonY - 14, W, 30);
+ctx.restore();
+}
+fwBedSync(); /* 連発の下地: mode / 連発 / サウンド の状態に毎フレーム合わせる (場面が消えた後も止め切るため、早期 return より前に置く) */
 stepGoldHanabi(dtH, horizonY);
 if(hanabiAmt <= 0.01 && !hbBursts.length) return;
 /* ---- the show's clock & burst lives ---- */
@@ -11923,40 +11959,12 @@ hbTimer = 1.1;
 hbFinaleQueued = false; /* モードを抜けたら締めの予約も消える (モード終了が優先) */
 hbEverLaunched = false; /* 空が空く間の前倒し発射も、次の入場まで仕切り直す */
 }
-/* ---- the night sky ---- */
-if(hanabiAmt > 0.01){
-ctx.save();
-ctx.globalAlpha = hanabiAmt;
-var skyH = ctx.createLinearGradient(0, 0, 0, Math.max(horizonY, 1));
-skyH.addColorStop(0, "#060f1e"); skyH.addColorStop(0.62, "#12283d"); skyH.addColorStop(1, "#1d3648");
-ctx.fillStyle = skyH; ctx.fillRect(0, 0, W, horizonY + 1);
-for(var hsi = 0; hsi < starField.length; hsi++){
-var hst = starField[hsi];
-var hsy = (hst.y / 0.60) * horizonY * 0.94;
-var htw = reduceMotion? 0.75: 0.55 + 0.45 * Math.sin(t * hst.sp * 1.6 + hst.ph);
-var hsa = 0.5 * htw * (1 - (hst.y / 0.60) * 0.45);
-if(hsa <= 0.02) continue;
-ctx.beginPath(); ctx.arc(hst.x * W, hsy, hst.r, 0, Math.PI * 2);
-ctx.fillStyle = "rgba(219,238,252," + hsa.toFixed(3) + ")"; ctx.fill();
-}
-/* the moon as a haze at the right edge, as on the night pond */
-var hmx = W + 26, hmy = Math.max(30, H * 0.11);
-var hhalo = ctx.createRadialGradient(hmx, hmy, 0, hmx, hmy, 150);
-hhalo.addColorStop(0, "rgba(216,238,251,0.30)"); hhalo.addColorStop(0.5, "rgba(190,224,246,0.12)"); hhalo.addColorStop(1, "rgba(190,224,246,0)");
-ctx.fillStyle = hhalo; ctx.fillRect(hmx - 150, hmy - 150, 300, 300);
-/* a faint light lying on the waterline itself, so sky and
-   water meet in a glow instead of a seam */
-var hwg = ctx.createLinearGradient(0, horizonY - 14, 0, horizonY + 16);
-hwg.addColorStop(0, "rgba(170,205,230,0)");
-hwg.addColorStop(0.5, "rgba(170,205,230,0.10)");
-hwg.addColorStop(1, "rgba(170,205,230,0)");
-ctx.fillStyle = hwg; ctx.fillRect(0, horizonY - 14, W, 30);
-ctx.restore();
-}
 /* ---- the shells, in the sky ---- */
 var fwMainH = fwCaptureBegin();
+try {
 if(hbBursts.length && hanabiAmt > 0.05){
 ctx.save();
+try {
 ctx.globalAlpha = hanabiAmt;
 ctx.globalCompositeOperation = "lighter";
 for(var hi2 = 0; hi2 < hbBursts.length; hi2++){
@@ -12022,9 +12030,9 @@ ctx.globalAlpha = hGA;
 }
 }
 }
-ctx.restore();
+} finally { ctx.restore(); }
 }
-fwCaptureEnd(fwMainH, 1);
+} finally { fwCaptureEnd(fwMainH, 1); }
 /* ---- every burst, reflected on the water ----
    By TRANSFER, exactly as on the bonfire water: ONE flipped,
    squashed (0.58), depth-faded copy of the captured sky (see
