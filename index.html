@@ -11238,7 +11238,11 @@ rays.push({
 x: Math.cos(angle) * ring, y: y, z: Math.sin(angle) * ring
 });
 }
-return { age: 0, rays: rays, still: reduceMotion, hue: 39 + Math.random() * 9 };
+return {
+age: 0, rays: rays, still: reduceMotion,
+hue: 39 + Math.random() * 9, launchX: 0.18 + Math.random() * 0.64,
+size: state.hanabiSize
+};
 }
 
 function stepGoldHanabi(dt){
@@ -11261,15 +11265,24 @@ goldHanabiWait = 12 + Math.random() * 8;
 }
 }
 
+function goldHanabiLayout(w, h, shell){
+// 先に収まる最大半径を決めてから倍率を掛け、狭い画面でも設定差を残す。
+const padding = 8;
+const perspectiveRoom = 1.1;
+const fit = Math.max(0, Math.min(w * 0.5 - padding, h * 0.45 - padding) / perspectiveRoom);
+const size = 0.5 + 0.5 * Math.pow((shell.size - 1) / 9, 0.6);
+const rMax = fit * size;
+const rim = rMax * perspectiveRoom + padding;
+return {
+cx: Math.max(rim, Math.min(w - rim, w * shell.launchX)),
+cy: Math.max(h * (0.95 - (0.95 - 0.35) * 1.3), rim),
+rMax: rMax
+};
+}
+
 function drawGoldHanabi(shell, horizonY){
-const w = W, h = horizonY;
-const cx = w * 0.5;
-// 添付のキャンバスを、海面より上の鑑賞領域に合わせる。
-const size = 1 + (state.hanabiSize - 5) * 0.08;
-const desiredRadius = Math.min(Math.min(w, h) * 0.38 * 1.5 * size, cx - 8);
-const cyBase = h * (0.95 - (0.95 - 0.35) * 1.3);
-const cy = Math.max(cyBase, Math.min(desiredRadius + 8, h * 0.45));
-const rMax = Math.min(desiredRadius, cy - 8, h - cy - 8);
+const h = horizonY;
+const { cx, cy, rMax } = goldHanabiLayout(W, h, shell);
 if(rMax <= 0) return;
 const openAge = shell.age - GOLD_HANABI_LAUNCH - GOLD_HANABI_PAUSE;
 if(!shell.still && shell.age >= GOLD_HANABI_LAUNCH && openAge < 0) return;
@@ -11318,7 +11331,7 @@ const shortenDuration = 1.5;
 const thinScale = 1;
 
 const radius = isScatter ? rMax : rMax * (0.92 * easedOpen + 0.08 * pOpen);
-const gap = Math.max(rMax * 0.07, 14);
+const gap = Math.min(rMax * 0.28, Math.max(rMax * 0.07, 14));
 const rotTime = isScatter ? 2000 + t : t;
 const rot = (rotTime / 1000) * 0.15;
 const cosR = Math.cos(rot);
