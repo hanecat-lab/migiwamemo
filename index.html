@@ -1773,6 +1773,13 @@
       html.reduce-motion .pill-btn .btn-embers i,
       html.reduce-motion .pill-turq .vortex-icon,
       html.reduce-motion button.fuwo{animation:none !important;}
+      .import-dialog{width:min(26rem, calc(100% - 2rem));box-sizing:border-box;border:1px solid #a6bac7;border-radius:16px;padding:20px;background:#f5fafc;color:#223846}
+      .import-dialog::backdrop{background:#0a1c2a88}
+      .import-dialog h2{margin:0;font-size:1.05rem}
+      .import-dialog p{margin:10px 0 16px;font-size:.9rem}
+      .import-actions{display:flex;flex-wrap:wrap;gap:8px}
+      .import-actions button{border:1px solid #9cb2c0;border-radius:8px;padding:8px 12px;background:#fff;color:#223846;font:inherit}
+      .import-actions button[value="add"]{background:#224d65;color:white}
     </style>
   </head>
   <body>
@@ -1961,6 +1968,11 @@
         <label for="hanabiSizeRange">花火の大きさ <output id="hanabiSizeVal" for="hanabiSizeRange">ふつう</output></label>
         <div class="lever"><input type="range" id="hanabiSizeRange" min="1" max="10" step="1" value="5" aria-label="花火の大きさ" /><span class="lever-drop" aria-hidden="true"></span></div>
         <div class="rain-scale"><span style="--p:0">小さめ</span><span style="--p:.5">ふつう</span><span style="--p:1">特大</span></div>
+      </div>
+      <div class="rain-control view-control" id="hanabiVolumeControl" hidden>
+        <label for="hanabiVolumeRange">花火の音量 <output id="hanabiVolumeVal" for="hanabiVolumeRange">100%</output></label>
+        <div class="lever"><input type="range" id="hanabiVolumeRange" min="0" max="100" step="5" value="100" /><span class="lever-drop" aria-hidden="true"></span></div>
+        <div class="rain-scale"><span style="--p:0">無音</span><span style="--p:1">最大</span></div>
       </div>
       <div class="rain-control view-control" id="hanabiVolleyControl" hidden>
         <label for="hanabiVolleyRange">一斉打ち上げの量 <output id="hanabiVolleyVal" for="hanabiVolleyRange">ふつう</output></label>
@@ -2198,6 +2210,17 @@
       </div>
     </aside>
 
+    <dialog class="import-dialog" id="importDialog" aria-labelledby="importTitle" aria-describedby="importSummary">
+      <form method="dialog">
+        <h2 id="importTitle">JSONの読み込み</h2>
+        <p id="importSummary"></p>
+        <div class="import-actions">
+          <button value="add" id="importAdd" autofocus>追加</button>
+          <button value="replace">置き換え</button>
+          <button value="cancel">キャンセル</button>
+        </div>
+      </form>
+    </dialog>
     <div class="sheet-backdrop" id="sheetBackdrop">
       <div class="sheet" role="dialog" aria-modal="true" aria-label="メモの詳細">
         <button type="button" class="sheet-close-x" id="sheetCloseTop" aria-label="閉じる">✕</button>
@@ -2253,7 +2276,7 @@ return [
 }
 var state = { memos: [], theme: "day", initialized: false, rainFreq: 5, showcaseSec: 5, bobAmp: 5};
 function save(){
-try{ localStorage.setItem(STORE_KEY, JSON.stringify(state));}catch(e){}
+try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); return true; }catch(e){ return false; }
 }
 function load(){
 try{
@@ -2341,6 +2364,8 @@ if(typeof state.hanabiFreq !== "number" || isNaN(state.hanabiFreq)) state.hanabi
 state.hanabiFreq = Math.min(10, Math.max(1, Math.round(state.hanabiFreq)));
 if(typeof state.hanabiSize !== "number" || isNaN(state.hanabiSize)) state.hanabiSize = 5;
 state.hanabiSize = Math.min(10, Math.max(1, Math.round(state.hanabiSize)));
+if(!Number.isFinite(state.hanabiVolume)) state.hanabiVolume = 100;
+state.hanabiVolume = Math.min(100, Math.max(0, Math.round(state.hanabiVolume / 5) * 5));
 if(typeof state.hanabiVolley !== "number" || isNaN(state.hanabiVolley)) state.hanabiVolley = 5;
 state.hanabiVolley = Math.min(10, Math.max(1, Math.round(state.hanabiVolley)));
 /* 連発 (花火の鑑賞のみ): オン中は約0.35–0.9秒間隔で間断なく
@@ -2507,7 +2532,7 @@ ice: "assets/freesound_community-breaking-ice-98676.mp3",
    synthesized substitute, exactly like the ice and fireworks */
 stir: "assets/capaholiczsfx-water-splashing-403197.mp3"
 };
-var audioCtx = null, masterGain = null, rainGainNode = null, rainSourceNode = null, ambientGainNode = null, sampleGainNode = null;
+var audioCtx = null, masterGain = null, hanabiGain = null, rainGainNode = null, rainSourceNode = null, ambientGainNode = null, sampleGainNode = null;
 var rainPatterSourceNode = null, rainPatterGainNode = null, lastRainPlinkMs = 0, nextRainPlinkMs = 0;
 var dropBuf = null, splashBuf = null, ambBuf = null, rainBuf = null, thunderBufs = [null, null, null], soundLoadStarted = false;
 var fwSingleBuf = null, fwBigBuf = null, fwVolleyBufs = [null, null], fwFarBuf = null, iceBuf = null, stirBuf = null;
@@ -2707,7 +2732,7 @@ function fwStartVoice(buf, vol, rate, offset, duration, mini){
 var src = audioCtx.createBufferSource(); src.buffer = buf;
 if(rate) src.playbackRate.value = rate;
 var g = audioCtx.createGain(); g.gain.value = vol;
-src.connect(g); g.connect(masterGain);
+src.connect(g); g.connect(hanabiActive ? hanabiGain : masterGain);
 if(duration) src.start(0, offset || 0, duration);
 else if(offset) src.start(0, offset);
 else src.start(0);
@@ -2807,7 +2832,7 @@ for(var bi = 0; bi < fwVolleyBufs.length; bi++){ if(fwVolleyBufs[bi]) pool.push(
 var bbuf = pool[Math.floor(Math.random() * pool.length)];
 var bsrc = audioCtx.createBufferSource(); bsrc.buffer = bbuf; bsrc.loop = true;
 var bg = audioCtx.createGain(); bg.gain.value = 0;
-bsrc.connect(bg); bg.connect(masterGain);
+bsrc.connect(bg); bg.connect(hanabiGain);
 bsrc.start(0, Math.random() * Math.max(1, bbuf.duration - 2));
 fwBed = { src: bsrc, gain: bg, ducked: false };
 bg.gain.setTargetAtTime(FW_BED_GAIN, audioCtx.currentTime, 0.9);
@@ -2901,6 +2926,9 @@ audioCtx = new AC();
 masterGain = audioCtx.createGain();
 masterGain.gain.value = state.soundOn? 0.9: 0;
 masterGain.connect(audioCtx.destination);
+hanabiGain = audioCtx.createGain();
+hanabiGain.gain.value = state.hanabiVolume / 100;
+hanabiGain.connect(masterGain);
 /* audition bus for the water-sound samples. It has its own gain
    so an audition never ducks the ambient beds, but it is NOT an
    exception to the unified サウンド switch: playWaterSample
@@ -14057,30 +14085,66 @@ out.push(base);
 });
 return out;
 }
+var importDialog = document.getElementById("importDialog");
+var pendingImport = null;
+var importGeneration = 0;
+
+function distinctImportedMemos(incoming, existing){
+var ids = new Set(existing.map(function(m){ return m.id; }));
+return incoming.filter(function(m){
+if(ids.has(m.id)) return false;
+ids.add(m.id);
+return true;
+});
+}
+
+importDialog.addEventListener("close", function(){
+var incoming = pendingImport;
+pendingImport = null;
+var mode = importDialog.returnValue;
+if(!incoming || (mode !== "add" && mode !== "replace")) return;
+var oldMemos = state.memos;
+var added = mode === "add" ? distinctImportedMemos(incoming, oldMemos) : incoming;
+if(!added.length) return;
+if(mode === "replace" && oldMemos.length && !window.confirm(
+"現在の記録 " + oldMemos.length + "件を、ファイルの " + added.length + "件に置き換えますか？"
+)) return;
+state.memos = mode === "add" ? oldMemos.concat(added) : added;
+if(!save()){
+state.memos = oldMemos;
+toast("保存できなかったため、読み込みを取り消しました");
+return;
+}
+surfaceOffset = 0;
+if(mode === "replace"){
+extraSurfaceIds = [];
+flickSunkIds = [];
+}
+renderMemos(true);
+if(drawer && drawer.classList.contains("open")) renderList();
+toast(added.length + (mode === "add" ? "件を追加しました" : "件に置き換えました"));
+});
+
 document.getElementById("importFile").addEventListener("change", function(e){
 var file = e.target.files && e.target.files[0];
 if(!file) return;
+e.target.value = "";
+var generation = ++importGeneration;
 var reader = new FileReader();
 reader.onload = function(){
+if(generation !== importGeneration) return;
 try{
 var data = JSON.parse(String(reader.result));
-var cleaned, breakdown = "";
+var cleaned;
 if(data && !Array.isArray(data) && Array.isArray(data.records)){
 /* person-memo形式 */
 cleaned = convertPersonMemo(data);
-var counts = { quote: 0, memory: 0, diary: 0 };
-cleaned.forEach(function(m){ if(counts[m.type] !== undefined) counts[m.type]++; });
-var parts = [];
-if(counts.quote) parts.push("名言" + counts.quote + "件");
-if(counts.memory) parts.push("記憶" + counts.memory + "件");
-if(counts.diary) parts.push("日記" + counts.diary + "件");
-breakdown = parts.length? "（" + parts.join("・") + "）": "";
 } else {
-var arr = Array.isArray(data)? data: data.memos;
+var arr = Array.isArray(data)? data: data && data.memos;
 if(!Array.isArray(arr)) throw new Error("bad format");
 cleaned = arr.filter(function(m){ return m && typeof m.text === "string" && m.text.trim();}).map(function(m){
 return {
-id: typeof m.id === "string"? m.id: uid(),
+id: typeof m.id === "string" && m.id ? m.id : uid(),
 type: ["quote","memory","memo","diary"].indexOf(m.type) !== -1? m.type: "quote",
 text: String(m.text), source: String(m.source||""), date: String(m.date||""), tag: String(m.tag||""),
 floatDate: isReservable(m)? floatDateOf(m): "",
@@ -14092,11 +14156,17 @@ createdAt: m.createdAt || Date.now(), surfacedAt: Date.now()
 });
 }
 if(!cleaned.length) throw new Error("no valid records");
-state.memos = cleaned; surfaceOffset = 0; extraSurfaceIds = []; save(); renderMemos(true);
-if(drawer && drawer.classList.contains("open")) renderList();
-toast(cleaned.length + "件を読み込みました" + breakdown);
+pendingImport = distinctImportedMemos(cleaned, []);
+var addedCount = distinctImportedMemos(pendingImport, state.memos).length;
+document.getElementById("importSummary").textContent = "読み込み " + pendingImport.length +
+"件、現在の記録 " + state.memos.length + "件。追加できる新しい記録は " + addedCount + "件です。";
+document.getElementById("importAdd").disabled = addedCount === 0;
+importDialog.returnValue = "";
+if(!importDialog.open) importDialog.showModal();
 }catch(err){ toast("読み込めませんでした。JSONファイルを確認してください");}
-e.target.value = "";
+};
+reader.onerror = function(){
+if(generation === importGeneration) toast("ファイルを読み込めませんでした");
 };
 reader.readAsText(file);
 });
@@ -14712,6 +14782,14 @@ var plinkRange = document.getElementById("plinkRange");
 var plinkVal = document.getElementById("plinkVal");
 var plinkFreqRange = document.getElementById("plinkFreqRange");
 var plinkFreqVal = document.getElementById("plinkFreqVal");
+var hanabiVolumeRange = document.getElementById("hanabiVolumeRange");
+hanabiVolumeRange.addEventListener("input", function(){
+state.hanabiVolume = Number(hanabiVolumeRange.value);
+if(hanabiGain){
+hanabiGain.gain.setTargetAtTime(state.hanabiVolume / 100, audioCtx.currentTime, 0.025);
+}
+save(); syncRainControls();
+});
 function syncRainControls(){
 if(rainFreqRange) rainFreqRange.value = String(state.rainFreq);
 if(showcaseSecRange) showcaseSecRange.value = String(state.showcaseSec);
@@ -14745,6 +14823,8 @@ var hbSRange = document.getElementById("hanabiSizeRange");
 var hbSVal = document.getElementById("hanabiSizeVal");
 if(hbSRange) hbSRange.value = String(state.hanabiSize);
 if(hbSVal) hbSVal.textContent = hanabiSizeLabel(state.hanabiSize) + "（" + state.hanabiSize + "/10）";
+hanabiVolumeRange.value = String(state.hanabiVolume);
+document.getElementById("hanabiVolumeVal").textContent = state.hanabiVolume + "%";
 var hbVRange = document.getElementById("hanabiVolleyRange");
 var hbVVal = document.getElementById("hanabiVolleyVal");
 if(hbVRange) hbVRange.value = String(state.hanabiVolley);
@@ -15143,6 +15223,7 @@ waterizeRange(firePowerRange);
 waterizeRange(surgeRange);
 waterizeRange(hanabiFreqRange);
 waterizeRange(hanabiSizeRange);
+waterizeRange(hanabiVolumeRange);
 waterizeRange(hanabiVolleyRange);
 function setRainPanelVisible(v){
 if(!rainPanel) return;
@@ -15227,6 +15308,7 @@ var hfc = document.getElementById("hanabiFreqControl");
 if(hfc) hfc.hidden = mode !== "hanabi";
 var hsc = document.getElementById("hanabiSizeControl");
 if(hsc) hsc.hidden = mode !== "hanabi";
+document.getElementById("hanabiVolumeControl").hidden = mode !== "hanabi";
 var hvc = document.getElementById("hanabiVolleyControl");
 if(hvc) hvc.hidden = mode !== "hanabi";
 var hrc = document.getElementById("hanabiRapidControl");
