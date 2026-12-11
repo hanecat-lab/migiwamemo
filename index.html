@@ -4258,13 +4258,13 @@ var ann = [];
 /* in the 名言のみ view the pick is a 名言 too, and anniversary
    記憶 (a kind of 記憶) neither surfaces nor takes the centre */
 var quotesOnly = state.surfaceMode === "quotes";
-if(!quotesOnly) state.memos.forEach(function(m){ if(isAnniversaryMemo(m)){ anniversaryIds[m.id] = true; ann.push(m); } });
+if(!quotesOnly) state.memos.forEach(function(m){ if(isAnniversaryMemo(m) && !isReservedFuture(m)){ anniversaryIds[m.id] = true; ann.push(m); } });
 /* words whose 浮かべる日 is today: they surface today whatever the
    rotation says, and join the 今日の一枚 candidacy — a reservation
    made for today outranks the daily hash pick (記念日 still wins) */
 var resToday = [];
 if(!quotesOnly) state.memos.forEach(function(m){ if(isReservable(m) && isReservedToday(m)){ reservedIds[m.id] = true; resToday.push(m); } });
-var words = state.memos.filter(function(m){ return quotesOnly? m.type === "quote": (m.type === "quote" || m.type === "memory"); });
+var words = state.memos.filter(function(m){ return m.type === "quote" || (!quotesOnly && m.type === "memory" && !isReservedFuture(m)); });
 todayIsReservation = false;
 if(ann.length){
 ann.sort(function(a, b){ return (b.createdAt || 0) - (a.createdAt || 0); });
@@ -12491,16 +12491,19 @@ if(!writeStatusEl) return "";
 var d = new Date();
 return "下書きを保存しました（" + d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0") + "）";
 }
+var activeDiaryDraft = null;
 function persistWriteDraft(){
-if(writeType !== "diary" || writeEditingId) return; /* drafts belong to new diary entries only */
+if(!writeIsOpen() || writeType !== "diary" || writeEditingId) return; /* drafts belong to new diary entries only */
 var text = writeTextEl.value;
 var tag = writeTagEl.value.trim();
 if(!text.trim() && !tag){
-if(state.diaryDraft){ state.diaryDraft = null; save(); }
+if(activeDiaryDraft && state.diaryDraft === activeDiaryDraft){ state.diaryDraft = null; save(); }
+activeDiaryDraft = null;
 if(writeStatusEl) writeStatusEl.textContent = "";
 return;
 }
-state.diaryDraft = { text: text, date: writeDateEl.value || todayKeyOf(), tag: tag, updatedAt: Date.now() };
+activeDiaryDraft = { text: text, date: writeDateEl.value || todayKeyOf(), tag: tag, updatedAt: Date.now() };
+state.diaryDraft = activeDiaryDraft;
 save();
 if(writeStatusEl) writeStatusEl.textContent = diaryDraftNote();
 }
@@ -12514,6 +12517,7 @@ if(!writeScreen) return;
 if(typeof closeSheet === "function") closeSheet();
 if(typeof closeDrawer === "function") closeDrawer();
 var presetDate = pendingWriteDate; pendingWriteDate = "";
+activeDiaryDraft = null;
 clearTimeout(writeDraftTimer);
 writeEditingId = editMemo? editMemo.id: null;
 if(editMemo){
@@ -12524,6 +12528,7 @@ writeTagEl.value = editMemo.tag || "";
 if(writeFloatEl) writeFloatEl.value = floatDateOf(editMemo);
 setWriteType(editMemo.type);
 } else if(type === "diary" && !presetDate && state.diaryDraft && (state.diaryDraft.text || state.diaryDraft.tag)){
+activeDiaryDraft = state.diaryDraft;
 writeTextEl.value = state.diaryDraft.text || "";
 writeSourceEl.value = "";
 writeDateEl.value = state.diaryDraft.date || todayKeyOf();
@@ -12549,6 +12554,7 @@ setTimeout(function(){ if(writeTextEl) writeTextEl.focus(); }, 60);
 }
 function finishWriteScreen(){
 clearTimeout(writeDraftTimer);
+activeDiaryDraft = null;
 writeScreen.hidden = true;
 syncWriteBg(); /* the diary fire goes out with the sheet (unless the main viewing fire is lit) */
 document.body.classList.remove("writing");
@@ -12561,7 +12567,7 @@ if(!writeIsOpen()) return;
 var wasEditing = !!writeEditingId;
 persistWriteDraft();
 finishWriteScreen();
-if(!wasEditing && writeType === "diary" && state.diaryDraft) toast("下書きを保存しました");
+if(!wasEditing && writeType === "diary" && (writeTextEl.value.trim() || writeTagEl.value.trim())) toast("下書きを保存しました");
 }
 function saveWriteScreen(){
 var text = writeTextEl.value.trim();
@@ -12604,7 +12610,8 @@ id: uid(), type: "diary", text: text, source: "", date: writeDateEl.value || tod
 pinned: false, fx: 0.3, fy: 0.3, createdAt: Date.now(), surfacedAt: Date.now()
 };
 state.memos.push(nm);
-state.diaryDraft = null; save();
+if(activeDiaryDraft && state.diaryDraft === activeDiaryDraft) state.diaryDraft = null;
+save();
 finishWriteScreen();
 renderMemos(false);
 toast("日記をしまいました（水面には浮かばず、汀リストの日記にあります）");
@@ -13471,7 +13478,6 @@ var cleaned, breakdown = "";
 if(data && !Array.isArray(data) && Array.isArray(data.records)){
 /* person-memo形式 */
 cleaned = convertPersonMemo(data);
-if(!cleaned.length) throw new Error("bad format");
 var counts = { quote: 0, memory: 0, diary: 0 };
 cleaned.forEach(function(m){ if(counts[m.type] !== undefined) counts[m.type]++; });
 var parts = [];
@@ -13487,6 +13493,7 @@ return {
 id: typeof m.id === "string"? m.id: uid(),
 type: ["quote","memory","memo","diary"].indexOf(m.type) !== -1? m.type: "quote",
 text: String(m.text), source: String(m.source||""), date: String(m.date||""), tag: String(m.tag||""),
+floatDate: isReservable(m)? floatDateOf(m): "",
 pinned: m.type === "diary"? false: !!m.pinned,
 fx: typeof m.fx === "number"? Math.min(0.9, Math.max(0.04, m.fx)): 0.15 + Math.random()*0.5,
 fy: typeof m.fy === "number"? Math.min(0.6, Math.max(0.1, m.fy)): 0.15 + Math.random()*0.4,
@@ -13494,6 +13501,7 @@ createdAt: m.createdAt || Date.now(), surfacedAt: Date.now()
 };
 });
 }
+if(!cleaned.length) throw new Error("no valid records");
 state.memos = cleaned; surfaceOffset = 0; extraSurfaceIds = []; save(); renderMemos(true);
 if(drawer && drawer.classList.contains("open")) renderList();
 toast(cleaned.length + "件を読み込みました" + breakdown);
