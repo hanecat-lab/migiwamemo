@@ -11222,8 +11222,8 @@ var GOLD_HANABI_LAUNCH = 1;
 var GOLD_HANABI_PAUSE = 0.5;
 var GOLD_HANABI_OPEN = 2;
 var GOLD_HANABI_SHORTEN = 1.5;
-var GOLD_HANABI_BEND_START = 1.2;
-var GOLD_HANABI_BEND = 4;
+var GOLD_HANABI_HOLD = 0.35;
+var GOLD_HANABI_FALL = 4.6;
 
 function makeGoldHanabi(){
 var rays = [];
@@ -11235,8 +11235,8 @@ var ring = Math.sqrt(Math.max(0, 1 - y * y));
 var angle = goldenAngle * i;
 rays.push({
 x: Math.cos(angle) * ring, y: y, z: Math.sin(angle) * ring,
-bendDelay: Math.random() * 1.2, gravity: 0.8 + Math.random() * 0.6,
-blinkPhase: Math.random()
+fallDelay: Math.random() * 0.55, gravity: 0.82 + Math.random() * 0.36,
+sparkPhase: Math.random()
 });
 }
 return { age: 0, rays: rays, still: reduceMotion };
@@ -11251,7 +11251,7 @@ return;
 if(goldHanabi){
 goldHanabi.age += dt;
 var duration = goldHanabi.still ? 2 :
-GOLD_HANABI_LAUNCH + GOLD_HANABI_PAUSE + GOLD_HANABI_OPEN + GOLD_HANABI_BEND_START + GOLD_HANABI_BEND;
+GOLD_HANABI_LAUNCH + GOLD_HANABI_PAUSE + GOLD_HANABI_OPEN + GOLD_HANABI_HOLD + GOLD_HANABI_SHORTEN + GOLD_HANABI_FALL;
 if(goldHanabi.age >= duration) goldHanabi = null;
 return;
 }
@@ -11285,43 +11285,57 @@ return;
 var open = shell.still ? 1 : Math.min(1, burstAge / GOLD_HANABI_OPEN);
 var radius = maxRadius * (1 - 0.92 * Math.pow(1 - open, 3) - 0.08 * (1 - open));
 if(radius < 0.01) return;
-var afterOpen = shell.still ? 0 : Math.max(0, burstAge - GOLD_HANABI_OPEN);
-var inner = 0.75 * Math.min(1, afterOpen / GOLD_HANABI_SHORTEN);
-var bending = Math.max(0, afterOpen - GOLD_HANABI_BEND_START);
-var fall = Math.max(0, (bending / GOLD_HANABI_BEND - 0.6) / 0.4);
+var afterHold = shell.still ? 0 : Math.max(0, burstAge - GOLD_HANABI_OPEN - GOLD_HANABI_HOLD);
+var inner = 0.75 * Math.min(1, afterHold / GOLD_HANABI_SHORTEN);
+var fallAge = Math.max(0, afterHold - GOLD_HANABI_SHORTEN);
 var fade = shell.still ? Math.min(1, age / 0.35, (2 - age) / 0.6) :
-Math.min(1, Math.max(0, (GOLD_HANABI_BEND - bending) / 1.1));
+1 - Math.min(1, fallAge / GOLD_HANABI_FALL);
 var focal = Math.max(1, maxRadius * 4);
+ctx.lineCap = "round";
 
 for(var i = 0; i < shell.rays.length; i++){
 var ray = shell.rays[i];
-var bend = Math.max(0, (bending - ray.bendDelay) / GOLD_HANABI_BEND);
-bend = bend * bend * (3 - 2 * bend);
-var upper = ray.y < -0.6;
-var x = ray.x * (1 - bend * (upper ? 0.25 : 0.15));
-var y = ray.y + bend * (upper ? 0.9 : 1);
-var z = ray.z + (upper ? bend * 0.9 : 0);
-var reach = radius / (Math.hypot(x, y, z) || 1);
-var nearScale = focal / (focal + z * reach * inner);
-var tipScale = focal / (focal + z * reach);
-var x1 = cx + x * reach * inner * nearScale;
-var y1 = cy + y * reach * inner * nearScale;
-var drop = fall * ray.gravity;
-var x2 = cx + x * reach * tipScale;
-var y2 = cy + (y * reach + drop * drop * maxRadius * 0.58) * tipScale;
-var blink = bending > 0.8 && !reduceMotion ?
-0.35 + 0.65 * (0.5 + 0.5 * Math.cos(Math.PI * 2 * (bending + ray.blinkPhase))) : 1;
-var alpha = fade * blink;
-var glow = ctx.createLinearGradient(x1, y1, x2, y2);
-glow.addColorStop(0, "rgba(255,190,80," + (alpha * 0.05) + ")");
-glow.addColorStop(1, "rgba(255,225,150," + (alpha * 0.9) + ")");
+var fallTime = Math.max(0, fallAge - ray.fallDelay);
+var progress = Math.min(1, fallTime / (GOLD_HANABI_FALL - ray.fallDelay));
+var trailTime = lerp(0.95, 0.37, progress);
+var alpha = Math.pow(fade, 1.2);
+var tail = goldHanabiPoint(ray, radius, focal, cx, cy, inner, fallTime, trailTime, 0);
+var tip = goldHanabiPoint(ray, radius, focal, cx, cy, inner, fallTime, trailTime, 1);
+var glow = ctx.createLinearGradient(tail.x, tail.y, tip.x, tip.y);
+glow.addColorStop(0, "rgba(255,194,94," + (alpha * 0.05) + ")");
+glow.addColorStop(0.72, "rgba(255,223,147," + (alpha * 0.65) + ")");
+glow.addColorStop(1, "rgba(255,244,201," + (alpha * 0.96) + ")");
 ctx.strokeStyle = glow;
-ctx.lineWidth = 1.8 * tipScale;
+ctx.lineWidth = lerp(2.15, 1.05, progress) * tip.scale;
 ctx.beginPath();
-ctx.moveTo(x1, y1);
-ctx.lineTo(x2, y2);
+ctx.moveTo(tail.x, tail.y);
+if(fallTime > 0){
+for(var j = 1; j < 6; j++){
+var p = goldHanabiPoint(ray, radius, focal, cx, cy, inner, fallTime, trailTime, j / 6);
+ctx.lineTo(p.x, p.y);
+}
+}
+ctx.lineTo(tip.x, tip.y);
+/* 落下の後半は光の筋が火の粉にほどける。 */
+ctx.setLineDash(progress > 0.35 ? [0.6, 2 + 2 * progress] : []);
+ctx.lineDashOffset = ray.sparkPhase * 5;
 ctx.stroke();
 }
+}
+
+/* 落下前は球の半径上に置き、落下後は火花が通った位置を尾にする。 */
+function goldHanabiPoint(ray, radius, focal, cx, cy, inner, fallTime, trailTime, fraction){
+var time = fallTime - trailTime * (1 - fraction);
+var reach = lerp(inner, 1, Math.max(0, 1 + time / trailTime));
+var t = Math.max(0, time);
+var drift = 0.24 * (1 - Math.exp(-t * 1.4));
+var scale = focal / (focal + ray.z * radius * reach);
+var drop = ray.gravity * t * t * radius * 0.083;
+return {
+x: cx + ray.x * radius * (reach + drift) * scale,
+y: cy + (ray.y * radius * reach + drop) * scale,
+scale: scale
+};
 }
 
 function drawHanabiScene(now, t){
