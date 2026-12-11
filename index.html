@@ -11516,6 +11516,7 @@ for (let i = 0; i < shell.rays.length; i += 1) {
   const isStage2 = scatterSec >= fallStart;
   const stage2Time = Math.max(0, scatterSec - fallStart);
   const stage2Duration = 4;
+  const reachesWater = shell.size >= 9 && i % 9 === 0;
   const stage2Progress = Math.min(1, stage2Time / stage2Duration);
 
   // 曲がり始めと同時に中心に近い1/3を2秒かけてフェード消去する。
@@ -11535,9 +11536,8 @@ for (let i = 0; i < shell.rays.length; i += 1) {
   const gravityMult = 0.8 + 0.6 * pseudoB;
   const g = rMax * 0.07 * gravityMult;
   const vy0 = rMax * 0.01 * (0.7 + 0.6 * pseudoD);
-  const dropY = isStage2
-    ? vy0 * stage2Time + 0.5 * g * stage2Time * stage2Time
-    : 0;
+  const dropY = vy0 * stage2Time + 0.5 * g * stage2Time * stage2Time +
+    (reachesWater ? goldHanabiExtraDrop(h, g, stage2Time, stage2Duration) : 0);
   const driftX = isStage2
     ? isTopCap
       ? (cx - tailX) * 0.012 * stage2Time +
@@ -11675,7 +11675,7 @@ for (let i = 0; i < shell.rays.length; i += 1) {
         (0.08 + 0.92 * Math.pow(u, 1.6)) *
         dAlpha *
         fadeOutCap *
-        innerAlphaFor(u) * goldHanabiSparkFade(i, k, stage2Time, stage2Duration);
+        innerAlphaFor(u) * goldHanabiSparkFade(i, k, stage2Time, stage2Duration, reachesWater && u >= 0.55, h - sy);
       ctx.fillStyle = `hsla(${hue}, 70%, ${lightness}%, ${alpha.toFixed(3)})`;
       ctx.beginPath();
       ctx.arc(sx, sy, dotR, 0, Math.PI * 2);
@@ -11758,7 +11758,7 @@ for (let i = 0; i < shell.rays.length; i += 1) {
       (0.08 + 0.92 * Math.pow(u, 1.6)) *
       depthAlpha *
       fadeOut *
-      innerAlphaFor(u) * goldHanabiSparkFade(i, k, stage2Time, stage2Duration);
+      innerAlphaFor(u) * goldHanabiSparkFade(i, k, stage2Time, stage2Duration, reachesWater && u >= 0.55, h - py);
     ctx.fillStyle = `hsla(${hue}, 70%, ${lightness}%, ${alpha.toFixed(3)})`;
     ctx.beginPath();
     ctx.arc(px, py, dotR, 0, Math.PI * 2);
@@ -11767,11 +11767,21 @@ for (let i = 0; i < shell.rays.length; i += 1) {
 }
 }
 
-function goldHanabiSparkFade(ray, dot, time, duration){
+/* On a narrow screen the burst radius is small relative to the sky.
+   Give the last few sparks enough travel to reach the water there too. */
+function goldHanabiExtraDrop(horizonY, gravity, time, duration){
+var late = Math.max(0, time - duration);
+return Math.max(0, horizonY * 0.05 - 0.5 * gravity) * late * late;
+}
+
+function goldHanabiSparkFade(ray, dot, time, duration, reachesWater, heightAboveWater){
 var variation = ((ray * 73 + dot * 29) % 101) / 100;
 var lifetime = duration * (0.79 + 0.27 * variation);
 if((ray * 17 + dot * 13) % 31 === 0) lifetime += 0.65;
-return Math.pow(Math.max(0, 1 - time / lifetime), 0.65);
+var fade = Math.pow(Math.max(0, 1 - time / lifetime), 0.65);
+if(!reachesWater) return fade;
+var contact = Math.max(0, Math.min(1, heightAboveWater / 5));
+return Math.max(fade, 0.28 + 0.32 * variation) * contact;
 }
 
 /* しだれだけの残像を透明な面に蓄積し、空と海に同じフレームを使う。 */
