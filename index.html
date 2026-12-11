@@ -8429,6 +8429,8 @@ if(window.console && console.warn) console.warn("migiwamemo: scene element skipp
 function drawWater(now){
 waterBeat = now;
 queueWaterFrame();
+/* Canvas の解像度変更で内容が消えるので、描画前に更新する。 */
+waterGuard("perf", function(){ fwPerfTick(now); });
 var t = (now - startTime) / 1000;
 if(palT < 1){ palT = Math.min(1, palT + 0.02);}
 var pal = palT < 1? mixPal(fromPal, curPal, palT): curPal;
@@ -8797,7 +8799,6 @@ if(frameCount % 120 === 0 && typeof resolveOverlaps === "function") waterGuard("
    runs on its own random timers, as in the standalone) */
 waterGuard("bonfire", function(){ drawBonfireScene(now, t); });
 waterGuard("hanabi", function(){ drawHanabiScene(now, t); });
-waterGuard("perf", function(){ fwPerfTick(now); });
 waterGuard("memos", function(){ updateMemos(t, now); });
 if(typeof updateWriteSway === "function") updateWriteSway(t);
 }
