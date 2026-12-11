@@ -11252,7 +11252,12 @@ goldHanabiWait = 4;
 return;
 }
 if(goldHanabi){
+var previousAge = goldHanabi.age;
 goldHanabi.age += dt;
+var openAge = GOLD_HANABI_LAUNCH + GOLD_HANABI_PAUSE;
+if(!goldHanabi.still && previousAge < openAge && goldHanabi.age >= openAge){
+playGoldHanabiBurst();
+}
 var duration = goldHanabi.still ? 2 :
 GOLD_HANABI_LAUNCH + GOLD_HANABI_PAUSE + GOLD_HANABI_OPEN + GOLD_HANABI_SCATTER;
 if(goldHanabi.age >= duration) goldHanabi = null;
@@ -11261,8 +11266,20 @@ return;
 goldHanabiWait -= dt;
 if(goldHanabiWait <= 0){
 goldHanabi = makeGoldHanabi();
+if(goldHanabi.still){
+playGoldHanabiBurst();
+} else {
+/* 録音を破裂の手前で切り、開花音は画面と同じ時点で鳴らす。 */
+playFwSound(fwSingleBuf, 0.32, 1, 0.35, GOLD_HANABI_LAUNCH);
+}
 goldHanabiWait = 12 + Math.random() * 8;
 }
+}
+
+function playGoldHanabiBurst(){
+if(!state.soundOn) return;
+if(playHanabiLaunchSound("L", true)) fwDuckBed();
+else playFwMiniBurst("L");
 }
 
 function goldHanabiLayout(w, h, shell){
