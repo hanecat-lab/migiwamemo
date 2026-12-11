@@ -1980,6 +1980,14 @@
         <div class="rain-scale"><span style="--p:0">少なめ</span><span style="--p:.5">ふつう</span><span style="--p:1">最大</span></div>
         <p class="rain-hint" style="margin-top:4px;"><span>時々、数発が横に並んでほぼ同時に開きます。量を上げるほど回数も発数も増えます</span></p>
       </div>
+      <div class="rain-control view-control" id="hanabiDiagnosticsControl" hidden>
+        <label>描画診断 <output id="hanabiDiagnosticsStatus" aria-live="polite">停止中</output></label>
+        <div class="wake-chips">
+          <button type="button" class="wake-chip" id="hanabiDiagnosticsToggle">記録開始</button>
+          <button type="button" class="wake-chip" id="hanabiDiagnosticsExport" disabled>診断JSONを保存</button>
+        </div>
+        <p class="rain-hint"><span>記録を開始して花火を鑑賞し、ちらつきが出たら診断JSONを保存してください。</span></p>
+      </div>
       <div class="rain-control view-control" id="hanabiRapidControl" hidden>
         <label>連発 <output id="hanabiRapidVal">オフ</output></label>
         <div class="wake-chips" role="group" aria-label="連発の切り替え">
@@ -6364,6 +6372,7 @@ var fwReflCtx = fwReflCv.getContext("2d");
 function fwSyncOffscreens(){
 if(!fwSkyCv || typeof canvas === "undefined" || !canvas.width) return;
 if(fwSkyCv.width !== canvas.width || fwSkyCv.height !== canvas.height){
+hanabiDiagnosticStage("capture-buffer-resize");
 fwSkyCv.width = canvas.width; fwSkyCv.height = canvas.height;
 fwReflCv.width = canvas.width; fwReflCv.height = canvas.height;
 }
@@ -6460,6 +6469,7 @@ ctx.globalAlpha = alpha;
 ctx.setTransform(1, 0, 0, 1, 0, 0);
 ctx.drawImage(fwReflCv, 0, 0);
 ctx.restore();
+return true;
 }
 /* ---- 開花の光が水面に広がる (glow rings on the water) ----
    大きな玉 (L と締めの XL) が開花した瞬間、その真下の水際を
@@ -6707,6 +6717,7 @@ return fwGrainTotal() + need <= cap;
 /* retune the canvas DPR for the current tier WITHOUT touching
    the ripple field (a full resize() would reset it) */
 function fwApplyDpr(){
+hanabiDiagnosticStage("adaptive-resize");
 DPR = Math.min(window.devicePixelRatio || 1, 2) * fwDprScale();
 canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
 ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -8464,6 +8475,47 @@ var frameCount = 0;
    hidden and shown again — without ever doubling the loop. */
 var waterGen = 0;
 var waterBeat = performance.now();
+var hanabiDiagnostics = null;
+var hanabiDiagnosticFrame = null;
+var HANABI_DIAGNOSTIC_CAP = 3600;
+
+function hanabiDiagnosticEvent(name, detail){
+if(!hanabiDiagnostics || !hanabiDiagnostics.recording) return;
+var events = hanabiDiagnostics.events;
+if(events.length >= 200) events.shift();
+events.push({ ms: Math.round(performance.now() - hanabiDiagnostics.start), event: name, detail: detail });
+}
+
+function beginHanabiDiagnosticFrame(now){
+if(!hanabiDiagnostics || !hanabiDiagnostics.recording || (!hanabiActive && hanabiAmt <= 0.01)) return;
+var d = hanabiDiagnostics;
+var frame = {
+ms: Math.round(now - d.start),
+gapMs: d.lastFrame == null ? null : Math.round(now - d.lastFrame),
+stages: []
+};
+d.lastFrame = now;
+d.frames[d.frameCount++ % HANABI_DIAGNOSTIC_CAP] = frame;
+hanabiDiagnosticFrame = frame;
+}
+
+function hanabiDiagnosticStage(name){
+if(hanabiDiagnosticFrame) hanabiDiagnosticFrame.stages.push(name);
+}
+
+function finishHanabiDiagnosticFrame(){
+var f = hanabiDiagnosticFrame;
+if(!f) return;
+f.canvas = [canvas.width, canvas.height];
+f.dpr = DPR;
+f.quality = fwQualityTier;
+f.visible = document.visibilityState;
+f.rapid = !!state.hanabiRapid;
+f.shells = hbBursts.map(function(hb){ return hb.phase; });
+f.willowAge = goldHanabi ? Math.round(goldHanabi.age * 1000) : null;
+hanabiDiagnosticFrame = null;
+}
+
 var waterGuardSeen = {};
 function queueWaterFrame(){
 var g = ++waterGen;
@@ -8472,6 +8524,12 @@ requestAnimationFrame(function(ts){ if(g === waterGen) drawWater(ts); });
 function waterGuard(name, fn){
 try{ fn(); }
 catch(e){
+if(hanabiDiagnosticFrame){
+hanabiDiagnosticEvent("render-error", {
+stage: name, name: String(e && e.name || "Error").slice(0, 80),
+message: String(e && e.message || e).slice(0, 240)
+});
+}
 if(!waterGuardSeen[name]){
 waterGuardSeen[name] = 1;
 if(window.console && console.warn) console.warn("migiwamemo: scene element skipped after a failure (" + name + ")", e);
@@ -8481,9 +8539,12 @@ if(window.console && console.warn) console.warn("migiwamemo: scene element skipp
 function drawWater(now){
 waterBeat = now;
 queueWaterFrame();
+finishHanabiDiagnosticFrame();
+beginHanabiDiagnosticFrame(now);
 if(waterResizePending){
 waterResizePending = false;
 resize();
+hanabiDiagnosticStage("viewport-resize");
 }
 /* Canvas の解像度変更で内容が消えるので、描画前に更新する。 */
 waterGuard("perf", function(){ fwPerfTick(now); });
@@ -8854,6 +8915,7 @@ if(frameCount % 120 === 0 && typeof resolveOverlaps === "function") waterGuard("
    runs on its own random timers, as in the standalone) */
 waterGuard("bonfire", function(){ drawBonfireScene(now, t); });
 waterGuard("hanabi", function(){ drawHanabiScene(now, t); });
+finishHanabiDiagnosticFrame();
 waterGuard("memos", function(){ updateMemos(t, now); });
 if(typeof updateWriteSway === "function") updateWriteSway(t);
 }
@@ -11763,9 +11825,13 @@ return Math.max(fade, 0.28 + 0.32 * variation) * contact;
 
 /* しだれだけの残像を透明な面に蓄積し、空と海に同じフレームを使う。 */
 function captureGoldHanabi(shell, horizonY){
-if(!goldHanabiTrail) goldHanabiTrail = document.createElement("canvas");
+if(!goldHanabiTrail){
+goldHanabiTrail = document.createElement("canvas");
+watchHanabiCanvas(goldHanabiTrail, "willow");
+}
 var trail = goldHanabiTrail;
 if(trail.width !== fwSkyCv.width || trail.height !== fwSkyCv.height){
+hanabiDiagnosticStage("willow-buffer-resize");
 trail.width = fwSkyCv.width;
 trail.height = fwSkyCv.height;
 }
@@ -11785,12 +11851,13 @@ ctx.fillStyle = scatter ? "rgba(0,0,0,0.38)" : "rgba(0,0,0,0.18)";
 ctx.fillRect(0, 0, trail.width, trail.height);
 }
 trail.shell = shell;
-if(blank) return;
+if(blank){ hanabiDiagnosticStage("willow-intentional-pause"); return; }
 ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 ctx.beginPath();
 ctx.rect(0, 0, W, horizonY);
 ctx.clip();
 drawGoldHanabi(shell, horizonY);
+hanabiDiagnosticStage("willow-drawn");
 } finally {
 ctx.restore();
 ctx = sky;
@@ -11809,6 +11876,7 @@ var horizonY = H * (1 - 0.45 * hanabiAmt); /* the waterline: ~55% down at full s
    cannot expose the lighter pond background underneath. */
 /* ---- the night sky ---- */
 if(hanabiAmt > 0.01){
+hanabiDiagnosticStage("sky-start");
 ctx.save();
 ctx.globalAlpha = hanabiAmt;
 var skyH = ctx.createLinearGradient(0, 0, 0, Math.max(horizonY, 1));
@@ -11831,6 +11899,7 @@ hwg.addColorStop(0.5, "rgba(170,205,230,0.10)");
 hwg.addColorStop(1, "rgba(170,205,230,0)");
 ctx.fillStyle = hwg; ctx.fillRect(0, horizonY - 14, W, 30);
 ctx.restore();
+hanabiDiagnosticStage("sky-drawn");
 }
 fwBedSync(); /* 連発の下地: mode / 連発 / サウンド の状態に毎フレーム合わせる (場面が消えた後も止め切るため、早期 return より前に置く) */
 stepGoldHanabi(dtH, horizonY);
@@ -11928,6 +11997,7 @@ hbFinaleQueued = false; /* モードを抜けたら締めの予約も消える (
 hbEverLaunched = false; /* 空が空く間の前倒し発射も、次の入場まで仕切り直す */
 }
 /* ---- the shells, in the sky ---- */
+hanabiDiagnosticStage("shell-capture-start");
 var fwMainH = fwCaptureBegin();
 try {
 if(hbBursts.length && hanabiAmt > 0.05){
@@ -12001,6 +12071,7 @@ ctx.globalAlpha = hGA;
 } finally { ctx.restore(); }
 }
 } finally { fwCaptureEnd(fwMainH, 1); }
+hanabiDiagnosticStage("shell-composited");
 /* ---- every burst, reflected on the water ----
    By TRANSFER, exactly as on the bonfire water: ONE flipped,
    squashed (0.58), depth-faded copy of the captured sky (see
@@ -12010,19 +12081,22 @@ ctx.globalAlpha = hGA;
    can never drift out of shape or out of sync. The old
    per-grain mirrored pass and its ctx.filter blur are gone. */
 if(hbBursts.length && hanabiAmt > 0.05){
-fwBlitReflection(horizonY, horizonY, FW_REFL_BRIGHT * hanabiAmt);
+if(fwBlitReflection(horizonY, horizonY, FW_REFL_BRIGHT * hanabiAmt)) hanabiDiagnosticStage("shell-reflected");
 }
 /* 同じ描画を空と海に使い、しだれの反射だけ一定の倍率で減光する。 */
 if(goldHanabi && goldHanabi.age >= 0 && hanabiAmt > 0.05){
+hanabiDiagnosticStage("willow-capture-start");
 var goldMain = fwCaptureBegin();
 try { captureGoldHanabi(goldHanabi, horizonY); }
 finally { fwCaptureEnd(goldMain, 1); }
-fwBlitReflection(horizonY, horizonY, 0.45, true);
+hanabiDiagnosticStage("willow-composited");
+if(fwBlitReflection(horizonY, horizonY, 0.45, true)) hanabiDiagnosticStage("willow-reflected");
 }
 /* 開花の光の輪: 転写反射の上に重ねる追加レイヤー (反射その
    ものは変えない)。玉が消えた後も輪だけは自分の寿命まで
    広がり続けるので、反射の if の外で描く */
 if(fwGlowRings.length) fwDrawGlowRings("hanabi", dtH, hanabiAmt);
+hanabiDiagnosticStage("scene-complete");
 }
 
 /* ---------------- bonfire sound (パチパチ) ----------------
@@ -13925,6 +13999,50 @@ var a = document.createElement("a"); a.href = url; a.download = name;
 document.body.appendChild(a); a.click(); a.remove();
 setTimeout(function(){ URL.revokeObjectURL(url);}, 2000);
 }
+var hanabiDiagnosticToggle = document.getElementById("hanabiDiagnosticsToggle");
+var hanabiDiagnosticExport = document.getElementById("hanabiDiagnosticsExport");
+var hanabiDiagnosticStatus = document.getElementById("hanabiDiagnosticsStatus");
+
+function stopHanabiDiagnostics(){
+if(!hanabiDiagnostics || !hanabiDiagnostics.recording) return;
+hanabiDiagnosticEvent("stop");
+hanabiDiagnostics.recording = false;
+hanabiDiagnosticFrame = null;
+hanabiDiagnosticToggle.textContent = "記録開始";
+hanabiDiagnosticStatus.textContent = "記録済み（" + Math.min(hanabiDiagnostics.frameCount, HANABI_DIAGNOSTIC_CAP) + "フレーム）";
+}
+hanabiDiagnosticToggle.addEventListener("click", function(){
+if(hanabiDiagnostics && hanabiDiagnostics.recording){ stopHanabiDiagnostics(); return; }
+hanabiDiagnostics = {
+recording: true, start: performance.now(), startedAt: new Date().toISOString(),
+frames: [], frameCount: 0, events: [], lastFrame: null
+};
+hanabiDiagnosticEvent("start", { visibility: document.visibilityState, reducedMotion: !!reduceMotion });
+hanabiDiagnosticToggle.textContent = "記録停止";
+hanabiDiagnosticStatus.textContent = "記録中";
+hanabiDiagnosticExport.disabled = false;
+});
+hanabiDiagnosticExport.addEventListener("click", function(){
+if(!hanabiDiagnostics) return;
+stopHanabiDiagnostics();
+var d = hanabiDiagnostics;
+var offset = d.frameCount > HANABI_DIAGNOSTIC_CAP ? d.frameCount % HANABI_DIAGNOSTIC_CAP : 0;
+download("migiwamemo-fireworks-diagnostics.json", JSON.stringify({
+version: 1, startedAt: d.startedAt, browser: navigator.userAgent,
+droppedFramesFromLog: Math.max(0, d.frameCount - HANABI_DIAGNOSTIC_CAP),
+events: d.events, frames: d.frames.slice(offset).concat(d.frames.slice(0, offset))
+}, null, 2), "application/json");
+});
+document.addEventListener("visibilitychange", function(){
+hanabiDiagnosticEvent("visibility", document.visibilityState);
+});
+function watchHanabiCanvas(surface, name){
+surface.addEventListener("contextlost", function(){ hanabiDiagnosticEvent("context-lost", name); });
+surface.addEventListener("contextrestored", function(){ hanabiDiagnosticEvent("context-restored", name); });
+}
+watchHanabiCanvas(canvas, "main");
+watchHanabiCanvas(fwSkyCv, "capture");
+watchHanabiCanvas(fwReflCv, "reflection");
 document.getElementById("exportJsonBtn").addEventListener("click", function(){
 download("migiwamemo.json", JSON.stringify({ app:"migiwamemo", version:1, memos: state.memos}, null, 2), "application/json");
 toast("JSONで書き出しました");
@@ -15279,6 +15397,7 @@ if(hfc) hfc.hidden = mode !== "hanabi";
 var hsc = document.getElementById("hanabiSizeControl");
 if(hsc) hsc.hidden = mode !== "hanabi";
 document.getElementById("hanabiVolumeControl").hidden = mode !== "hanabi";
+document.getElementById("hanabiDiagnosticsControl").hidden = mode !== "hanabi";
 var hvc = document.getElementById("hanabiVolleyControl");
 if(hvc) hvc.hidden = mode !== "hanabi";
 var hrc = document.getElementById("hanabiRapidControl");
