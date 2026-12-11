@@ -11215,10 +11215,120 @@ fading by its own lifetime
 rather than sinking as a ring — and its reflection is the
 transferred capture of that same sky, exactly as a mirror
 should be. */
+/* 金色のしだれ花火。鑑賞の通常弾とは別に、一発ずつ進める。 */
+var goldHanabi = null;
+var goldHanabiWait = 4;
+var GOLD_HANABI_LAUNCH = 1;
+var GOLD_HANABI_PAUSE = 0.5;
+var GOLD_HANABI_OPEN = 2;
+var GOLD_HANABI_SHORTEN = 1.5;
+var GOLD_HANABI_BEND_START = 1.2;
+var GOLD_HANABI_BEND = 4;
+
+function makeGoldHanabi(){
+var rays = [];
+var count = 120;
+var goldenAngle = Math.PI * (3 - Math.sqrt(5));
+for(var i = 0; i < count; i++){
+var y = 1 - 2 * i / (count - 1);
+var ring = Math.sqrt(Math.max(0, 1 - y * y));
+var angle = goldenAngle * i;
+rays.push({
+x: Math.cos(angle) * ring, y: y, z: Math.sin(angle) * ring,
+bendDelay: Math.random() * 1.2, gravity: 0.8 + Math.random() * 0.6,
+blinkPhase: Math.random()
+});
+}
+return { age: 0, rays: rays, still: reduceMotion };
+}
+
+function stepGoldHanabi(dt){
+if(!hanabiActive || hanabiAmt <= 0.6){
+goldHanabi = null;
+goldHanabiWait = 4;
+return;
+}
+if(goldHanabi){
+goldHanabi.age += dt;
+var duration = goldHanabi.still ? 2 :
+GOLD_HANABI_LAUNCH + GOLD_HANABI_PAUSE + GOLD_HANABI_OPEN + GOLD_HANABI_BEND_START + GOLD_HANABI_BEND;
+if(goldHanabi.age >= duration) goldHanabi = null;
+return;
+}
+goldHanabiWait -= dt;
+if(goldHanabiWait <= 0){
+goldHanabi = makeGoldHanabi();
+goldHanabiWait = 12 + Math.random() * 8;
+}
+}
+
+function drawGoldHanabi(shell, horizonY){
+var age = shell.age;
+var cx = W * 0.5, cy = horizonY * 0.43;
+var size = 0.65 + (state.hanabiSize - 1) / 9 * 0.95;
+var maxRadius = Math.min(W * 0.36, horizonY * 0.32) * size;
+var burstAge = age - GOLD_HANABI_LAUNCH - GOLD_HANABI_PAUSE;
+if(!shell.still && burstAge < 0){
+if(age < GOLD_HANABI_LAUNCH){
+var rise = age / GOLD_HANABI_LAUNCH;
+var y = lerp(horizonY, cy, rise * rise);
+ctx.strokeStyle = "rgba(255,210,130,0.9)";
+ctx.lineWidth = 2;
+ctx.beginPath();
+ctx.moveTo(cx, Math.min(horizonY, y + 25));
+ctx.lineTo(cx, y);
+ctx.stroke();
+}
+return;
+}
+
+var open = shell.still ? 1 : Math.min(1, burstAge / GOLD_HANABI_OPEN);
+var radius = maxRadius * (1 - 0.92 * Math.pow(1 - open, 3) - 0.08 * (1 - open));
+if(radius < 0.01) return;
+var afterOpen = shell.still ? 0 : Math.max(0, burstAge - GOLD_HANABI_OPEN);
+var inner = 0.75 * Math.min(1, afterOpen / GOLD_HANABI_SHORTEN);
+var bending = Math.max(0, afterOpen - GOLD_HANABI_BEND_START);
+var fall = Math.max(0, (bending / GOLD_HANABI_BEND - 0.6) / 0.4);
+var fade = shell.still ? Math.min(1, age / 0.35, (2 - age) / 0.6) :
+Math.min(1, Math.max(0, (GOLD_HANABI_BEND - bending) / 1.1));
+var focal = Math.max(1, maxRadius * 4);
+
+for(var i = 0; i < shell.rays.length; i++){
+var ray = shell.rays[i];
+var bend = Math.max(0, (bending - ray.bendDelay) / GOLD_HANABI_BEND);
+bend = bend * bend * (3 - 2 * bend);
+var upper = ray.y < -0.6;
+var x = ray.x * (1 - bend * (upper ? 0.25 : 0.15));
+var y = ray.y + bend * (upper ? 0.9 : 1);
+var z = ray.z + (upper ? bend * 0.9 : 0);
+var reach = radius / (Math.hypot(x, y, z) || 1);
+var nearScale = focal / (focal + z * reach * inner);
+var tipScale = focal / (focal + z * reach);
+var x1 = cx + x * reach * inner * nearScale;
+var y1 = cy + y * reach * inner * nearScale;
+var drop = fall * ray.gravity;
+var x2 = cx + x * reach * tipScale;
+var y2 = cy + (y * reach + drop * drop * maxRadius * 0.58) * tipScale;
+var blink = bending > 0.8 && !reduceMotion ?
+0.35 + 0.65 * (0.5 + 0.5 * Math.cos(Math.PI * 2 * (bending + ray.blinkPhase))) : 1;
+var alpha = fade * blink;
+var glow = ctx.createLinearGradient(x1, y1, x2, y2);
+glow.addColorStop(0, "rgba(255,190,80," + (alpha * 0.05) + ")");
+glow.addColorStop(1, "rgba(255,225,150," + (alpha * 0.9) + ")");
+ctx.strokeStyle = glow;
+ctx.lineWidth = 1.8 * tipScale;
+ctx.beginPath();
+ctx.moveTo(x1, y1);
+ctx.lineTo(x2, y2);
+ctx.stroke();
+}
+}
+
 function drawHanabiScene(now, t){
 var dtH = lastHanabiMs? Math.min(0.05, Math.max(0.001, (now - lastHanabiMs) / 1000)): 0.016;
 lastHanabiMs = now;
 fwBedSync(); /* 連発の下地: mode / 連発 / サウンド の状態に毎フレーム合わせる (場面が消えた後も止め切るため、早期 return より前に置く) */
+stepGoldHanabi(dtH);
 if(hanabiAmt <= 0.01 && !hbBursts.length) return;
 var horizonY = H * (1 - 0.45 * hanabiAmt); /* the waterline: ~55% down at full scene */
 /* ---- the show's clock & burst lives ---- */
@@ -11419,6 +11529,16 @@ ctx.globalAlpha = hGA;
 }
 ctx.restore();
 }
+if(goldHanabi && hanabiAmt > 0.05){
+ctx.save();
+ctx.beginPath();
+ctx.rect(0, 0, W, horizonY);
+ctx.clip();
+ctx.globalAlpha = hanabiAmt;
+ctx.globalCompositeOperation = "lighter";
+try { drawGoldHanabi(goldHanabi, horizonY); }
+finally { ctx.restore(); }
+}
 fwCaptureEnd(fwMainH, 1);
 /* ---- every burst, reflected on the water ----
    By TRANSFER, exactly as on the bonfire water: ONE flipped,
@@ -11428,7 +11548,7 @@ fwCaptureEnd(fwMainH, 1);
    sky bursts themselves, so it is born and gone with them and
    can never drift out of shape or out of sync. The old
    per-grain mirrored pass and its ctx.filter blur are gone. */
-if(hbBursts.length && hanabiAmt > 0.05){
+if((hbBursts.length || goldHanabi) && hanabiAmt > 0.05){
 fwBlitReflection(horizonY, horizonY, FW_REFL_BRIGHT * hanabiAmt);
 }
 /* 開花の光の輪: 転写反射の上に重ねる追加レイヤー (反射その
