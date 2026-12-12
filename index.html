@@ -830,9 +830,12 @@
       .memo-text, .memo-meta{position:relative; z-index:1;}
       /* pressing a sheet dips it gently into the surface */
       .memo:active .memo-card{transform:translateY(1px) scale(.985);}
-      .memo-text{
+      .memo-text, .sheet .s-text{
         font-family:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
-        font-size:15px; line-height:1.65; font-weight:500;
+        font-weight:500;
+      }
+      .memo-text{
+        font-size:15px; line-height:1.65;
         display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden;
         word-break:break-word; white-space:pre-wrap;
       }
@@ -1505,7 +1508,7 @@
       }
       .sheet-close-x:hover{background:rgba(120,160,180,.16);}
       .sheet .s-text{
-        font-family:"Shippori Mincho",serif; font-size:20px; line-height:1.85; font-weight:500;
+        font-size:20px; line-height:1.85;
         margin:10px 0 6px; white-space:pre-wrap; word-break:break-word; color:var(--ink);
         /* a pale halo under the ink: whatever glows through the
            thinner glass, the words keep their own ground */
