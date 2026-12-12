@@ -4797,6 +4797,8 @@ var PETAL_RING_SWIRL_MS = 2100;
 var PETAL_RING_MS = 4300;
 var MAPLE_FLIP_MS = 920;
 var autumnGesture = null, autumnVortex = null;
+var AUTUMN_GATHER_SECONDS = 2.1;
+var AUTUMN_SCATTER_SECONDS = 1.7;
 
 function beginAutumnGesture(e){
 if(!e.isPrimary || reduceMotion || effectiveSeason() !== "autumn" ||
@@ -4817,6 +4819,7 @@ points.push(point);
 while(points.length > 90 || (points.length > 1 && points[0].t < point.t - 2200)) points.shift();
 if(points.length < 7) return;
 var fit = fitAutumnArc(points);
+if(!fit && points.length > 16) fit = fitAutumnArc(points.slice(-16));
 if(!fit) return;
 gesture.detected = true;
 if(!autumnVortex || !autumnVortex.held){
@@ -4839,7 +4842,7 @@ if(Math.abs(cross) < 100) return null;
 var bb = bx * bx + by * by, cc = cx * cx + cy * cy;
 var ux = (bb * cy - cc * by) / cross, uy = (bx * cc - cx * bb) / cross;
 var radius = Math.hypot(ux, uy);
-if(radius < 22 || radius > Math.min(190, Math.min(W, H) * 0.51)) return null;
+if(radius < 22 || radius > Math.min(310, Math.min(W, H) * 0.55)) return null;
 var turn = 0, distanceTurned = 0;
 var x = a.x + ux, y = a.y + uy, prior = Math.atan2(-uy, -ux);
 for(var i = 1; i < points.length; i++){
@@ -4873,27 +4876,37 @@ return detected;
 function driftAutumnLeaf(p, dt, now){
 var flow = autumnVortex;
 if(!flow) return 0;
-var delay = flow.held ? Math.max(0, (now - flow.last - 130) / 1000) : (now - flow.releaseTime) / 1000;
-if(delay >= 2){
+var age = flow.held ? 0 : Math.max(0, (now - flow.releaseTime) / 1000);
+if(age >= AUTUMN_GATHER_SECONDS + AUTUMN_SCATTER_SECONDS){
 autumnVortex = null;
 return 0;
 }
 var dx = p.x - flow.x, dy = p.y - flow.y, radius = Math.hypot(dx, dy);
-var reach = Math.min(290, flow.radius * 1.68 + 44);
-if(radius < 2 || radius >= reach) return 0;
-var release = Math.max(0, delay) / (1.35 + (1 - radius / reach) * 0.65);
-var strength = Math.pow(Math.max(0, 1 - release), 1.3);
-var pull = Math.min(1, Math.max(0, (reach - radius) / (reach * 0.45)));
-var speed = flow.speed * strength;
-var angle = Math.atan2(dy, dx) + speed * dt * pull * (0.72 + 0.26 * (p.ph % 1));
-var target = flow.radius * (0.50 + 0.72 * (p.ph % 1));
-var radialSpeed = flow.held ? Math.max(-35, Math.min(35, (target - radius) * 0.8)) :
-(24 + Math.abs(flow.speed) * 8) * (0.54 + 0.46 * (p.ph % 1));
-var nextRadius = Math.max(2, radius + radialSpeed * strength * pull * dt);
+var reach = Math.min(490, flow.radius * 2.15 + Math.min(W, H) * 0.19);
+if(p.autumnFlow !== flow){
+if(age >= AUTUMN_GATHER_SECONDS || radius >= reach) return 0;
+p.autumnFlow = flow;
+p.autumnPull = Math.min(1, 0.44 + (1 - radius / reach) * 0.85);
+}
+var variation = p.ph % 1;
+var idle = flow.held ? Math.max(0, (now - flow.last - 180) / 1000) : 0;
+var scatter = Math.max(0, (age - AUTUMN_GATHER_SECONDS) / AUTUMN_SCATTER_SECONDS);
+var envelope = (1 - scatter) * Math.exp(-idle * 1.4);
+var strength = p.autumnPull * envelope;
+var gathered = flow.held ? 0 : Math.min(1, age / 1.5);
+var orbit = flow.radius * lerp(0.45 + 0.36 * variation, 0.14 + 0.22 * variation, gathered);
+var target = Math.max(p.s * 1.25, orbit);
+var attraction = lerp(1.85, 3.1, gathered);
+var outward = Math.min(1, scatter * 4);
+var separation = (52 + Math.abs(flow.speed) * 15) * (0.65 + 0.70 * variation);
+var radialSpeed = lerp((target - radius) * attraction, separation, outward);
+var spin = flow.speed * (0.95 + 0.26 * variation) * (1 + 0.30 * gathered) * strength;
+var angle = (radius > 0.001 ? Math.atan2(dy, dx) : p.ph) + spin * dt;
+var nextRadius = Math.max(0, radius + radialSpeed * strength * dt);
 p.x = flow.x + Math.cos(angle) * nextRadius;
 p.y = flow.y + Math.sin(angle) * nextRadius;
-p.rot += speed * dt * 0.34 * pull;
-return speed * pull;
+p.rot += spin * dt * 0.34;
+return spin;
 }
 
 function rippleSeasonalSurface(x, y){
@@ -4909,6 +4922,11 @@ return p.mode === "float" && !p.ringOnly && p.floatT < 22 && Math.hypot(p.x - x,
 nearby.sort(function(a, b){ return a.distance - b.distance; });
 var selected = nearby.slice(0, 8).map(function(entry){ return entry.p; });
 var count = Math.max(7, selected.length);
+var ringReach = Math.min(92, W * 0.24, H * 0.35);
+var marginX = Math.min(W / 2, ringReach + 12);
+var marginY = Math.min(H / 2, ringReach * 0.74 + 12);
+var ringX = Math.max(marginX, Math.min(W - marginX, x));
+var ringY = Math.max(marginY, Math.min(H - marginY, y));
 var spin = Math.random() * Math.PI * 2;
 var direction = Math.random() < 0.5 ? -1 : 1;
 for(var i = 0; i < count; i++){
@@ -4918,13 +4936,13 @@ if(!p){
 p = spawnPetal(false);
 p.mode = "float";
 p.ringOnly = true;
-p.x = x + Math.cos(angle) * 20;
-p.y = y + Math.sin(angle) * 15;
+p.x = ringX + Math.cos(angle) * 20;
+p.y = ringY + Math.sin(angle) * 15;
 petals.push(p);
 }
 p.ring = {
-x: x, y: y, angle: angle, direction: direction, start: now,
-reach: Math.min(92, W * 0.24), spread: 0.25 + Math.random() * 0.75,
+x: ringX, y: ringY, angle: angle, direction: direction, start: now,
+reach: ringReach, spread: 0.25 + Math.random() * 0.75,
 release: p.ringOnly ? PETAL_RING_MS : PETAL_RING_MS - 650 + Math.random() * 550
 };
 }
@@ -13300,8 +13318,14 @@ var d = Math.sqrt(dx*dx + dy*dy);
 dragDist += d;
 feedStirDrag(d);
 if(d > 14){
+if(autumnGesture && autumnGesture.detected){
+/* Keep the leaf motion readable: one small impulse, with no echo ring. */
+dropAt(e.clientX, e.clientY, 13, 38);
+stirEnergy = Math.min(1.6, stirEnergy + 0.012);
+} else {
 addRipple(e.clientX, e.clientY, false, true);
 stirEnergy = Math.min(1.6, stirEnergy + 0.05);
+}
 lastPX = e.clientX; lastPY = e.clientY;
 }
 });
