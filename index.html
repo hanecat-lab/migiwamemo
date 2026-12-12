@@ -4753,7 +4753,9 @@ ctx.globalAlpha = alpha;
 ctx.drawImage(backside ? MAPLE_BACK_SPRITE : MAPLE_SPRITES[p.vi], -d / 2, -d / 2, d, d);
 ctx.globalAlpha = 1;
 }
-var PETAL_RING_MS = 2100;
+var PETAL_RING_FORM_MS = 650;
+var PETAL_RING_SWIRL_MS = 2100;
+var PETAL_RING_MS = 4300;
 var MAPLE_FLIP_MS = 920;
 
 function rippleSeasonalSurface(x, y){
@@ -4769,6 +4771,7 @@ nearby.sort(function(a, b){ return a.distance - b.distance; });
 var selected = nearby.slice(0, 8).map(function(entry){ return entry.p; });
 var count = Math.max(7, selected.length);
 var spin = Math.random() * Math.PI * 2;
+var direction = Math.random() < 0.5 ? -1 : 1;
 for(var i = 0; i < count; i++){
 var angle = spin + i * Math.PI * 2 / count + (Math.random() - 0.5) * 0.18;
 var p = selected[i];
@@ -4780,7 +4783,11 @@ p.x = x + Math.cos(angle) * 20;
 p.y = y + Math.sin(angle) * 15;
 petals.push(p);
 }
-p.ring = { x: x, y: y, angle: angle, start: now, reach: Math.min(92, W * 0.24) };
+p.ring = {
+x: x, y: y, angle: angle, direction: direction, start: now,
+reach: Math.min(92, W * 0.24), spread: 0.25 + Math.random() * 0.75,
+release: p.ringOnly ? PETAL_RING_MS : PETAL_RING_MS - 650 + Math.random() * 550
+};
 }
 } else if(season === "autumn"){
 maples.forEach(function(p){
@@ -4793,23 +4800,36 @@ p.flipAt = now + 35 + distance / 0.25;
 }
 
 function petalRingPose(p, now){
-var u = Math.max(0, Math.min(1, (now - p.ring.start) / PETAL_RING_MS));
-var radius = lerp(26, p.ring.reach, 1 - Math.pow(1 - u, 2));
-var angle = p.ring.angle + u * 0.72;
-var influence = Math.min(1, u / 0.23, (1 - u) / 0.40);
-influence = influence * influence * (3 - 2 * influence);
+var ring = p.ring;
+var age = Math.max(0, Math.min(ring.release, now - ring.start));
+var form = Math.min(1, age / PETAL_RING_FORM_MS);
+var swirl = Math.max(0, Math.min(1, (age - PETAL_RING_FORM_MS) / PETAL_RING_SWIRL_MS));
+var scatter = Math.max(0, (age - PETAL_RING_FORM_MS - PETAL_RING_SWIRL_MS) /
+(PETAL_RING_MS - PETAL_RING_FORM_MS - PETAL_RING_SWIRL_MS));
+var join = form * form * (3 - 2 * form);
+var radius = lerp(26, ring.reach, join);
+radius *= 1 - swirl * swirl * (0.18 + 0.28 * ring.spread);
+radius += scatter * scatter * ring.reach * (0.40 + 0.75 * ring.spread);
+var turn = 2.3 * swirl * swirl * (2 - swirl) + 1.7 * scatter * (1 - 0.36 * scatter);
+var angle = ring.angle + ring.direction * turn;
+var fade = 1 - scatter * scatter;
 return {
-x: lerp(p.x, p.ring.x + Math.cos(angle) * radius, influence),
-y: lerp(p.y, p.ring.y + Math.sin(angle) * radius * 0.74, influence),
-alpha: p.ringOnly ? influence : 1
+x: lerp(p.x, ring.x + Math.cos(angle) * radius, join),
+y: lerp(p.y, ring.y + Math.sin(angle) * radius * 0.74, join),
+alpha: p.ringOnly ? join * fade : 1
 };
 }
 
 function updateDrifters(list, t, dt, isPetal, now){
 for(var i = 0; i < list.length; i++){
 var p = list[i];
-if(p.ring && (reduceMotion || now - p.ring.start >= PETAL_RING_MS)){
+if(p.ring && (reduceMotion || now - p.ring.start >= p.ring.release)){
 if(p.ringOnly){ list.splice(i--, 1); continue; }
+if(!reduceMotion){
+var released = petalRingPose(p, p.ring.start + p.ring.release);
+p.x = released.x;
+p.y = released.y;
+}
 p.ring = null;
 }
 if(p.mode === "air"){
