@@ -4922,6 +4922,11 @@ return p.mode === "float" && !p.ringOnly && p.floatT < 22 && Math.hypot(p.x - x,
 nearby.sort(function(a, b){ return a.distance - b.distance; });
 var selected = nearby.slice(0, 8).map(function(entry){ return entry.p; });
 var count = Math.max(7, selected.length);
+var ringReach = Math.min(92, W * 0.24, H * 0.35);
+var marginX = Math.min(W / 2, ringReach + 12);
+var marginY = Math.min(H / 2, ringReach * 0.74 + 12);
+var ringX = Math.max(marginX, Math.min(W - marginX, x));
+var ringY = Math.max(marginY, Math.min(H - marginY, y));
 var spin = Math.random() * Math.PI * 2;
 var direction = Math.random() < 0.5 ? -1 : 1;
 for(var i = 0; i < count; i++){
@@ -4931,13 +4936,13 @@ if(!p){
 p = spawnPetal(false);
 p.mode = "float";
 p.ringOnly = true;
-p.x = x + Math.cos(angle) * 20;
-p.y = y + Math.sin(angle) * 15;
+p.x = ringX + Math.cos(angle) * 20;
+p.y = ringY + Math.sin(angle) * 15;
 petals.push(p);
 }
 p.ring = {
-x: x, y: y, angle: angle, direction: direction, start: now,
-reach: Math.min(92, W * 0.24), spread: 0.25 + Math.random() * 0.75,
+x: ringX, y: ringY, angle: angle, direction: direction, start: now,
+reach: ringReach, spread: 0.25 + Math.random() * 0.75,
 release: p.ringOnly ? PETAL_RING_MS : PETAL_RING_MS - 650 + Math.random() * 550
 };
 }
@@ -13313,8 +13318,14 @@ var d = Math.sqrt(dx*dx + dy*dy);
 dragDist += d;
 feedStirDrag(d);
 if(d > 14){
+if(autumnGesture && autumnGesture.detected){
+/* Keep the leaf motion readable: one small impulse, with no echo ring. */
+dropAt(e.clientX, e.clientY, 13, 38);
+stirEnergy = Math.min(1.6, stirEnergy + 0.012);
+} else {
 addRipple(e.clientX, e.clientY, false, true);
 stirEnergy = Math.min(1.6, stirEnergy + 0.05);
+}
 lastPX = e.clientX; lastPY = e.clientY;
 }
 });
