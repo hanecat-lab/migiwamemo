@@ -2978,7 +2978,7 @@ return buf;
 }
 function ensureAudio(){
 if(!audioPageIsActive()) return null;
-if(audioCtx){ resumeAudioAfterVisible(); return audioCtx; }
+if(audioCtx){ resumeAudioAfterVisible(true); return audioCtx; }
 try{
 var AC = window.AudioContext || window.webkitAudioContext;
 if(!AC) return null;
@@ -3065,13 +3065,13 @@ resumeAudioAfterVisible();
 });
 }, 30);
 }
-function resumeAudioAfterVisible(){
+function resumeAudioAfterVisible(retryResume){
 if(!audioPageIsActive()) return;
 if(audioHideTimer){ clearTimeout(audioHideTimer); audioHideTimer = 0; }
 if(!audioCtx || !state.soundOn || audioSuspendPending) return;
 if(audioCtx.state === "running"){
 syncAudioOutput();
-}else if(!audioResumePending){
+}else if(!audioResumePending || retryResume === true){
 audioResumePending = true;
 audioCtx.resume().catch(function(){}).then(function(){
 audioResumePending = false;
