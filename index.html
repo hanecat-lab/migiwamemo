@@ -4563,6 +4563,7 @@ mode: "air", floatT: 0, drift: 4 + Math.random() * 6, alpha: 0.8 + Math.random()
 }
 function resetSeasonParticles(){
 petals = []; maples = []; fwBursts = []; fwTimer = 0.9; iceCracks = [];
+autumnGesture = null; autumnVortex = null;
 var season = effectiveSeason();
 if(season === "spring"){ var np = reduceMotion ? 12 : 26; for(var i = 0; i < np; i++) petals.push(spawnPetal(false)); }
 if(season === "autumn"){ var nm = reduceMotion ? 9 : 18; for(var j = 0; j < nm; j++){ var lf = spawnMaple(false, j % AUTUMN_LEAF_SPRITES.length); if(j % 3 !== 0){ lf.mode = "float"; lf.floatT = Math.random() * 14; } maples.push(lf); } }
@@ -4795,6 +4796,105 @@ var PETAL_RING_FORM_MS = 650;
 var PETAL_RING_SWIRL_MS = 2100;
 var PETAL_RING_MS = 4300;
 var MAPLE_FLIP_MS = 920;
+var autumnGesture = null, autumnVortex = null;
+
+function beginAutumnGesture(e){
+if(!e.isPrimary || reduceMotion || effectiveSeason() !== "autumn" ||
+showcaseActive || bonfireActive || hanabiActive) return;
+autumnGesture = { id: e.pointerId, points: [], detected: false };
+traceAutumnGesture(e);
+if(canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId);
+}
+
+function traceAutumnGesture(e){
+var gesture = autumnGesture;
+if(!gesture || gesture.id !== e.pointerId) return;
+var points = gesture.points;
+var prev = points[points.length - 1];
+if(prev && Math.hypot(e.clientX - prev.x, e.clientY - prev.y) < 4) return;
+var point = { x: e.clientX, y: e.clientY, t: performance.now() };
+points.push(point);
+while(points.length > 90 || (points.length > 1 && points[0].t < point.t - 2200)) points.shift();
+if(points.length < 7) return;
+var fit = fitAutumnArc(points);
+if(!fit) return;
+gesture.detected = true;
+if(!autumnVortex || !autumnVortex.held){
+autumnVortex = { x: fit.x, y: fit.y, radius: fit.radius, speed: fit.speed, held: true, last: point.t };
+} else {
+autumnVortex.x = lerp(autumnVortex.x, fit.x, 0.18);
+autumnVortex.y = lerp(autumnVortex.y, fit.y, 0.18);
+autumnVortex.radius = lerp(autumnVortex.radius, fit.radius, 0.18);
+autumnVortex.speed = lerp(autumnVortex.speed, fit.speed, 0.23);
+autumnVortex.last = point.t;
+}
+}
+
+/* Fit an arc before a full turn, and reject strokes that wander off it. */
+function fitAutumnArc(points){
+var a = points[0], b = points[Math.floor(points.length / 2)], c = points[points.length - 1];
+var bx = b.x - a.x, by = b.y - a.y, cx = c.x - a.x, cy = c.y - a.y;
+var cross = 2 * (bx * cy - by * cx);
+if(Math.abs(cross) < 100) return null;
+var bb = bx * bx + by * by, cc = cx * cx + cy * cy;
+var ux = (bb * cy - cc * by) / cross, uy = (bx * cc - cx * bb) / cross;
+var radius = Math.hypot(ux, uy);
+if(radius < 22 || radius > Math.min(190, Math.min(W, H) * 0.51)) return null;
+var turn = 0, distanceTurned = 0;
+var x = a.x + ux, y = a.y + uy, prior = Math.atan2(-uy, -ux);
+for(var i = 1; i < points.length; i++){
+var dx = points[i].x - x, dy = points[i].y - y;
+if(Math.abs(Math.hypot(dx, dy) - radius) > radius * 0.29 + 5) return null;
+var angle = Math.atan2(dy, dx);
+var step = Math.atan2(Math.sin(angle - prior), Math.cos(angle - prior));
+turn += step;
+distanceTurned += Math.abs(step);
+prior = angle;
+}
+if(Math.abs(turn) < 0.95 || Math.abs(turn) < distanceTurned * 0.83 || c.t - a.t < 80) return null;
+var recent = points[Math.max(0, points.length - 5)];
+var recentAngle = Math.atan2(recent.y - y, recent.x - x);
+var delta = Math.atan2(Math.sin(prior - recentAngle), Math.cos(prior - recentAngle));
+var speed = delta / Math.max(0.025, (c.t - recent.t) / 1000);
+return { x: x, y: y, radius: radius, speed: Math.max(-8, Math.min(8, speed)) };
+}
+
+function finishAutumnGesture(e){
+if(!autumnGesture || (e && e.pointerId !== autumnGesture.id)) return false;
+var detected = autumnGesture.detected;
+autumnGesture = null;
+if(detected && autumnVortex){
+autumnVortex.held = false;
+autumnVortex.releaseTime = performance.now();
+}
+return detected;
+}
+
+function driftAutumnLeaf(p, dt, now){
+var flow = autumnVortex;
+if(!flow) return 0;
+var delay = flow.held ? Math.max(0, (now - flow.last - 130) / 1000) : (now - flow.releaseTime) / 1000;
+if(delay >= 2){
+autumnVortex = null;
+return 0;
+}
+var dx = p.x - flow.x, dy = p.y - flow.y, radius = Math.hypot(dx, dy);
+var reach = Math.min(290, flow.radius * 1.68 + 44);
+if(radius < 2 || radius >= reach) return 0;
+var release = Math.max(0, delay) / (1.35 + (1 - radius / reach) * 0.65);
+var strength = Math.pow(Math.max(0, 1 - release), 1.3);
+var pull = Math.min(1, Math.max(0, (reach - radius) / (reach * 0.45)));
+var speed = flow.speed * strength;
+var angle = Math.atan2(dy, dx) + speed * dt * pull * (0.72 + 0.26 * (p.ph % 1));
+var target = flow.radius * (0.50 + 0.72 * (p.ph % 1));
+var radialSpeed = flow.held ? Math.max(-35, Math.min(35, (target - radius) * 0.8)) :
+(24 + Math.abs(flow.speed) * 8) * (0.54 + 0.46 * (p.ph % 1));
+var nextRadius = Math.max(2, radius + radialSpeed * strength * pull * dt);
+p.x = flow.x + Math.cos(angle) * nextRadius;
+p.y = flow.y + Math.sin(angle) * nextRadius;
+p.rot += speed * dt * 0.34 * pull;
+return speed * pull;
+}
 
 function rippleSeasonalSurface(x, y){
 if(reduceMotion || showcaseActive || bonfireActive || hanabiActive) return;
@@ -4802,8 +4902,9 @@ var season = effectiveSeason();
 var now = performance.now();
 if(season === "spring"){
 if(petals.some(function(p){ return p.ring && now - p.ring.start < PETAL_RING_MS; })) return;
+var gatherRadius = Math.max(220, Math.min(320, Math.min(W, H) * 0.67));
 var nearby = petals.filter(function(p){
-return p.mode === "float" && !p.ringOnly && p.floatT < 22 && Math.hypot(p.x - x, p.y - y) < 140;
+return p.mode === "float" && !p.ringOnly && p.floatT < 22 && Math.hypot(p.x - x, p.y - y) < gatherRadius;
 }).map(function(p){ return { p: p, distance: Math.hypot(p.x - x, p.y - y) }; });
 nearby.sort(function(a, b){ return a.distance - b.distance; });
 var selected = nearby.slice(0, 8).map(function(entry){ return entry.p; });
@@ -4861,6 +4962,7 @@ alpha: p.ringOnly ? join * fade : 1
 function updateDrifters(list, t, dt, isPetal, now){
 for(var i = 0; i < list.length; i++){
 var p = list[i];
+var autumnSpin = 0;
 if(p.ring && (reduceMotion || now - p.ring.start >= p.ring.release)){
 if(p.ringOnly){ list.splice(i--, 1); continue; }
 if(!reduceMotion){
@@ -4880,6 +4982,7 @@ p.floatT += dt;
 p.x += p.drift * dt;
 p.y += Math.cos(t * 0.5 + p.ph) * 2.2 * dt;
 p.rot += p.vr * 0.25 * dt;
+if(!isPetal && !reduceMotion) autumnSpin = driftAutumnLeaf(p, dt, now);
 if(p.x > W + 30 || p.floatT > 26){ var np2 = isPetal ? spawnPetal(true) : spawnMaple(true); list[i] = np2; continue; }
 }
 var pose = p.ring ? petalRingPose(p, now) : p;
@@ -4911,6 +5014,10 @@ if(!reduceMotion && p.mode === "air"){
 ctx.scale(1, isPetal ? 0.24 + 0.76 * Math.abs(Math.sin(t * 1.7 + p.ph)) :
 0.55 + 0.45 * Math.abs(Math.sin(t * 1.7 + p.ph)));
 } else if(flip){
+ctx.scale(1, (face < 0 ? -1 : 1) * Math.max(0.08, Math.abs(face)));
+} else if(autumnSpin){
+var roll = Math.pow(0.5 + 0.5 * Math.sin(t * 2.3 + p.ph), 5);
+face = 1 - Math.min(1.38, Math.abs(autumnSpin) * 0.29) * roll;
 ctx.scale(1, (face < 0 ? -1 : 1) * Math.max(0.08, Math.abs(face)));
 }
 if(isPetal) drawPetalSprite(p, p.alpha * fade * (p.ringOnly ? pose.alpha : 1));
@@ -13146,6 +13253,7 @@ document.addEventListener("gesturestart", preventPageZoom, { passive: false });
 document.addEventListener("gesturechange", preventPageZoom, { passive: false });
 
 canvas.addEventListener("pointerdown", function(e){
+if(autumnGesture && e.pointerId !== autumnGesture.id) return;
 /* bonfire viewing: a tap that lands on the fire itself feeds
    it a log (薪をくべる) instead of rippling the water — and it
    never counts as half of a double-tap big wave */
@@ -13170,6 +13278,7 @@ tapDropTimer = setTimeout(function(){ tapDropTimer = 0; playDropSound(false); },
 }
 addRipple(e.clientX, e.clientY, false);
 rippleSeasonalSurface(e.clientX, e.clientY);
+beginAutumnGesture(e);
 if(iceActive()){ spawnIceCrack(e.clientX, e.clientY, false); playIceCrackSound(); }
 stirEnergy = Math.min(1.6, stirEnergy + 0.12);
 /* big-wave double-click, judged by hand: only a second tap within
@@ -13184,7 +13293,8 @@ lastTapT = nowT;
 }
 });
 canvas.addEventListener("pointermove", function(e){
-if(!dragging) return;
+if(!dragging || (autumnGesture && e.pointerId !== autumnGesture.id)) return;
+traceAutumnGesture(e);
 var dx = e.clientX - lastPX, dy = e.clientY - lastPY;
 var d = Math.sqrt(dx*dx + dy*dy);
 dragDist += d;
@@ -13195,9 +13305,11 @@ stirEnergy = Math.min(1.6, stirEnergy + 0.05);
 lastPX = e.clientX; lastPY = e.clientY;
 }
 });
-function endDrag(){
+function endDrag(e){
+if(autumnGesture && e && e.pointerId !== autumnGesture.id) return;
+var wasVortex = finishAutumnGesture(e);
 var wasDrag = dragging, dist = dragDist;
-if(wasDrag && dist > 130){ resurfaceRandom(false);}
+if(wasDrag && dist > 130 && !wasVortex){ resurfaceRandom(false);}
 /* a stir is not a tap: it must not pair with the next tap as a double-click */
 if(wasDrag && dist > 30) lastTapT = 0;
 dragging = false;
@@ -13213,6 +13325,9 @@ stopStirSound();
 }
 canvas.addEventListener("pointerup", endDrag);
 canvas.addEventListener("pointercancel", endDrag);
+canvas.addEventListener("lostpointercapture", function(e){
+if(autumnGesture && e.pointerId === autumnGesture.id) endDrag(e);
+});
 
 /* ---------------- writing screen (all four kinds) ----------------
 Every kind of writing — 名言・記憶・メモ・日記 — now shares the
