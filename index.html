@@ -1788,8 +1788,19 @@
       .write-format{display:flex; flex-wrap:wrap; gap:6px;}
       .write-format button{min-height:36px; border:1px solid rgba(34,52,60,.18); border-radius:9px; padding:4px 11px; background:rgba(255,255,255,.56); color:#22343c; font-size:13px;}
       .write-format button[data-format="red"], .memo-format-red{color:#a01f35;}
-      .memo-format-heading{font-weight:700;}
-      .sheet .memo-format-heading{font-size:1.12em;}
+      .write-format button[data-format="heading"]{border-inline-start:3px solid #427987; font-size:15px; font-weight:700;}
+      .write-format button[data-format="bold"]{font-weight:700;}
+      .memo-format-heading{
+        border-inline-start:2px solid #54818b; padding-inline-start:.38em;
+        font-size:1.14em; font-weight:700;
+      }
+      .sheet .memo-format-heading{
+        display:block; margin:.65em 0 .45em; padding:.12em 0 .12em .55em;
+        border-inline-start-width:3px; font-size:1.3em; line-height:1.45;
+      }
+      .sheet .memo-format-heading:first-child{margin-block-start:0;}
+      html[data-theme="evening"] .memo-format-heading,
+      html[data-theme="night"] .memo-format-heading{border-inline-start-color:#8bb7c3;}
       .memo-format-text strong{font-weight:700;}
       html[data-theme="evening"] .s-text .memo-format-red,
       html[data-theme="night"] .s-text .memo-format-red{color:#ffa1ad;}
@@ -2966,14 +2977,20 @@ for(var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
 return buf;
 }
 function ensureAudio(){
-if(audioCtx){ if(audioCtx.state === "suspended") audioCtx.resume(); return audioCtx; }
+if(!audioPageIsActive()) return null;
+if(audioCtx){ resumeAudioAfterVisible(true); return audioCtx; }
 try{
 var AC = window.AudioContext || window.webkitAudioContext;
 if(!AC) return null;
 audioCtx = new AC();
+audioOutputGain = audioCtx.createGain();
+audioOutputOpen = audioCtx.state === "running";
+audioOutputGain.gain.value = audioOutputOpen ? 1 : 0;
+audioOutputGain.connect(audioCtx.destination);
+audioCtx.addEventListener("statechange", syncAudioOutput);
 masterGain = audioCtx.createGain();
 masterGain.gain.value = state.soundOn? 0.9: 0;
-masterGain.connect(audioCtx.destination);
+masterGain.connect(audioOutputGain);
 hanabiGain = audioCtx.createGain();
 hanabiGain.gain.value = state.hanabiVolume / 100;
 hanabiGain.connect(masterGain);
@@ -2983,7 +3000,7 @@ hanabiGain.connect(masterGain);
    refuses to feed it while sound is off */
 sampleGainNode = audioCtx.createGain();
 sampleGainNode.gain.value = 0.9;
-sampleGainNode.connect(audioCtx.destination);
+sampleGainNode.connect(audioOutputGain);
 /* quiet ambient water bed: starts as looped noise through a low
    filter, then swaps to the real ambience recording once decoded */
 var ambSrc = audioCtx.createBufferSource();
@@ -2999,110 +3016,85 @@ if(typeof isFireSceneActive === "function" && isFireSceneActive()) startFireAudi
 return audioCtx;
 }catch(e){ return null; }
 }
-/* ---------------- silencing the app switch (画面を切り替えた時の「プーン」対策) ----------------
-   While a loop bed is sounding (環境音・雨音・焚き火のうなりと
-   ヒス・なでる音), switching to another app or screen used to
-   let out a short "プーン": the browser tears the running
-   AudioContext down mid-waveform (interruption / auto-suspend),
-   and a loop cut off at a non-zero level rings for a moment on
-   the way out (a screen recording of the symptom shows the
-   audio stopping dead — not fading — and then a short decaying
-   ~1.2kHz ring, i.e. the cut itself exciting the output path).
-   The first version of this countermeasure faded the buses
-   over ~80ms on visibilitychange and suspended at 110ms, and
-   suspended IMMEDIATELY on pagehide — and the ring survived
-   it, because the OS teardown can land before an 80ms fade has
-   finished (and the pagehide path never let its fade render at
-   all: a same-tick suspend IS a hard cut). So now:
-   - the duck starts on the EARLIEST signal that fires —
-     window blur (which precedes visibilitychange in several
-     switch flows), visibilitychange, pagehide and freeze all
-     run the same treatment, first one wins;
-   - both output buses (the master, and the sample bus, which
-     bypasses the master on its way to the destination) are
-     ramped to zero in 30ms — fast enough to be silent before
-     the teardown lands, long enough not to click itself;
-   - the context is suspended at 55ms, once nothing is
-     sounding. pagehide gets exactly the same treatment: if
-     the page is only being frozen, the timer may never run,
-     but by then the gain is already zero, so any later
-     OS-side suspend is silent too.
-   On return (visibilitychange to visible, window focus or
-   pageshow — again, whichever fires), the context is resumed
-   and the master level restored ONLY while サウンド is on;
-   if iOS refuses a resume outside a gesture, the context
-   simply stays suspended and the next tap's ensureAudio() —
-   which already resumes a suspended context — brings the
-   sound back, as before.
-   Nothing about normal in-app play/stop changes. */
-var audioHideTimer = 0, audioSuspendedForHide = false;
-function fadeAudioBusesToZero(fadeSec){
-if(!audioCtx) return;
+/* Both mixes share a lifecycle gain so mode and volume changes cannot
+   reopen the output while the page is inactive. */
+var audioOutputGain = null, audioOutputOpen = false;
+var audioPageHidden = false, audioHideTimer = 0;
+var audioSuspendPending = false, audioResumePending = false;
+function audioPageIsActive(){
+return !audioPageHidden && document.visibilityState === "visible" && document.hasFocus();
+}
+function setAudioOutput(open, fadeSec){
+if(!audioOutputGain) return;
+var gain = audioOutputGain.gain;
 var t = audioCtx.currentTime;
-try{
-if(masterGain){
-masterGain.gain.cancelScheduledValues(t);
-masterGain.gain.setValueAtTime(masterGain.gain.value, t);
-masterGain.gain.linearRampToValueAtTime(0, t + fadeSec);
+audioOutputOpen = open;
+if(fadeSec && typeof gain.cancelAndHoldAtTime === "function"){
+gain.cancelAndHoldAtTime(t);
+}else{
+var level = gain.value;
+gain.cancelScheduledValues(t);
+gain.setValueAtTime(level, t);
 }
-if(sampleGainNode){
-sampleGainNode.gain.cancelScheduledValues(t);
-sampleGainNode.gain.setValueAtTime(sampleGainNode.gain.value, t);
-sampleGainNode.gain.linearRampToValueAtTime(0, t + fadeSec);
+if(fadeSec) gain.linearRampToValueAtTime(open ? 1 : 0, t + fadeSec);
+else gain.setValueAtTime(open ? 1 : 0, t);
 }
-}catch(e){}
+function syncAudioOutput(){
+if(audioCtx.state !== "running"){
+setAudioOutput(false, 0);
+}else if(!audioPageIsActive()){
+suspendAudioForHidden(false);
+}else if(state.soundOn && !audioSuspendPending && !audioOutputOpen){
+setAudioOutput(true, 0.15);
 }
-function suspendAudioForHidden(){
+}
+function suspendAudioForHidden(immediate){
 if(!audioCtx) return;
-if(audioHideTimer){ clearTimeout(audioHideTimer); audioHideTimer = 0; }
-try{ stopStirSound(); }catch(e){}
-audioSuspendedForHide = true;
-fadeAudioBusesToZero(0.03);
+if(immediate || audioCtx.state !== "running") setAudioOutput(false, 0);
+else if(audioOutputOpen) setAudioOutput(false, 0.008);
+if(audioHideTimer || audioSuspendPending || audioCtx.state !== "running") return;
+stopStirSound();
 audioHideTimer = setTimeout(function(){
 audioHideTimer = 0;
-if(audioCtx && audioCtx.state === "running"){
-try{ audioCtx.suspend(); }catch(e){}
+if(audioPageIsActive() || audioCtx.state !== "running") return;
+setAudioOutput(false, 0);
+audioSuspendPending = true;
+audioCtx.suspend().catch(function(){}).then(function(){
+audioSuspendPending = false;
+resumeAudioAfterVisible();
+});
+}, 30);
 }
-}, 55);
-}
-function resumeAudioAfterVisible(){
+function resumeAudioAfterVisible(retryResume){
+if(!audioPageIsActive()) return;
 if(audioHideTimer){ clearTimeout(audioHideTimer); audioHideTimer = 0; }
-if(!audioCtx) return;
-var wasHiddenSuspend = audioSuspendedForHide;
-audioSuspendedForHide = false;
-/* the sample bus always returns to its resting level: it is
-   fed only by explicit auditions, which themselves refuse to
-   play while サウンド is off, so restoring it cannot make
-   the app sound while muted */
-if(sampleGainNode){
-try{
-var t0 = audioCtx.currentTime;
-sampleGainNode.gain.cancelScheduledValues(t0);
-sampleGainNode.gain.setValueAtTime(sampleGainNode.gain.value, t0);
-sampleGainNode.gain.setTargetAtTime(0.9, t0, 0.12);
-}catch(e){}
-}
-if(!state.soundOn) return; /* the master stays at zero; a later サウンド-on tap runs ensureAudio() and restores it */
-if(!wasHiddenSuspend && audioCtx.state === "running") return;
-try{ var rp = audioCtx.resume(); if(rp && rp.catch) rp.catch(function(){}); }catch(e){}
-if(masterGain){
-try{
-var t = audioCtx.currentTime;
-masterGain.gain.cancelScheduledValues(t);
-masterGain.gain.setValueAtTime(masterGain.gain.value, t);
-masterGain.gain.setTargetAtTime(0.9, t, 0.12);
-}catch(e){}
+if(!audioCtx || !state.soundOn || audioSuspendPending) return;
+if(audioCtx.state === "running"){
+syncAudioOutput();
+}else if(!audioResumePending || retryResume === true){
+audioResumePending = true;
+audioCtx.resume().catch(function(){}).then(function(){
+audioResumePending = false;
+syncAudioOutput();
+});
 }
 }
 document.addEventListener("visibilitychange", function(){
-if(document.visibilityState === "hidden") suspendAudioForHidden();
-else if(document.visibilityState === "visible") resumeAudioAfterVisible();
+if(document.visibilityState === "hidden") suspendAudioForHidden(false);
+else resumeAudioAfterVisible();
 });
-window.addEventListener("pagehide", function(){ suspendAudioForHidden(); });
-window.addEventListener("blur", function(){ suspendAudioForHidden(); });
-window.addEventListener("focus", function(){ resumeAudioAfterVisible(); });
-window.addEventListener("pageshow", function(){ resumeAudioAfterVisible(); });
-document.addEventListener("freeze", function(){ suspendAudioForHidden(); });
+window.addEventListener("blur", function(){ suspendAudioForHidden(false); });
+window.addEventListener("focus", resumeAudioAfterVisible);
+window.addEventListener("pagehide", function(){
+audioPageHidden = true;
+suspendAudioForHidden(true);
+});
+window.addEventListener("pageshow", function(){
+audioPageHidden = false;
+resumeAudioAfterVisible();
+});
+document.addEventListener("freeze", function(){ suspendAudioForHidden(true); });
+document.addEventListener("resume", resumeAudioAfterVisible);
 function rainGainForFreq(){
 var f = state.rainFreq || 5;
 /* synth fallback: widened curve so 1→10 is clearly audible (was 0.036→0.135) */
@@ -13496,11 +13488,17 @@ target.appendChild(document.createTextNode(text.slice(offset)));
 function renderMemoText(target, text, semanticHeadings){
 target.textContent = "";
 target.classList.add("memo-format-text");
+var previousWasBlock = false;
 String(text).split(/\r\n?|\n/).forEach(function(line, i){
-if(i) target.appendChild(document.createTextNode("\n"));
 var heading = MEMO_HEADING_PREFIX.exec(line);
+var isHeading = heading && line.slice(heading[0].length).trim();
+var isBlock = Boolean(semanticHeadings && isHeading);
+if(i && (!(previousWasBlock || isBlock) || !line)){
+target.appendChild(document.createTextNode("\n"));
+}
+previousWasBlock = isBlock;
 var destination = target;
-if(heading && line.slice(heading[0].length).trim()){
+if(isHeading){
 destination = document.createElement("span");
 destination.className = "memo-format-heading";
 if(semanticHeadings){
