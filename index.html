@@ -1785,6 +1785,14 @@
         #searchInput, #writeSource, #writeTag, #writeDate, #writeFloatDate,
         #sheetFloatDate, #solarDate, #solarLat, #solarLon{font-size:16px;}
       }
+      .write-format{display:flex; flex-wrap:wrap; gap:6px;}
+      .write-format button{min-height:36px; border:1px solid rgba(34,52,60,.18); border-radius:9px; padding:4px 11px; background:rgba(255,255,255,.56); color:#22343c; font-size:13px;}
+      .write-format button[data-format="red"], .memo-format-red{color:#a01f35;}
+      .memo-format-heading{font-weight:700;}
+      .sheet .memo-format-heading{font-size:1.12em;}
+      .memo-format-text strong{font-weight:700;}
+      html[data-theme="evening"] .s-text .memo-format-red,
+      html[data-theme="night"] .s-text .memo-format-red{color:#ffa1ad;}
     </style>
   </head>
   <body>
@@ -2061,6 +2069,11 @@
             <label class="write-tag-wrap" id="writeTagWrap" hidden>タグ<input id="writeTag" type="text" placeholder="タグ（例：旅）" aria-label="タグ" /></label>
           </div>
           <textarea id="writeText" placeholder="心に残しておきたい言葉を…" aria-label="本文"></textarea>
+          <div class="write-format" id="writeFormat" role="group" aria-label="本文の書式">
+            <button type="button" data-format="heading" title="行頭に ##">見出し</button>
+            <button type="button" data-format="bold" title="**文字**">太字</button>
+            <button type="button" data-format="red" title="@文字@">赤字</button>
+          </div>
           <div class="write-foot">
             <span class="write-status" id="writeStatus" role="status"></span>
             <div class="write-actions">
@@ -12735,10 +12748,11 @@ outer.className = "memo" + (m.pinned? " pinned": "") + (isSunk(m)? " sunk": "")
 if((emergeAll || m.id === submergeId) && !cardsHidden) outer.classList.add("submerged");
 outer.dataset.type = m.type; outer.dataset.id = m.id;
 outer.setAttribute("role", "button"); outer.setAttribute("tabindex", "0");
-outer.setAttribute("aria-label", typeLabel(m.type) + "：" + m.text.slice(0, 40));
 var card = document.createElement("div"); card.className = "memo-card";
 var buoy = document.createElement("span"); buoy.className = "buoy";
-var txt = document.createElement("div"); txt.className = "memo-text"; txt.textContent = m.text;
+var txt = document.createElement("div"); txt.className = "memo-text";
+renderMemoText(txt, m.text);
+outer.setAttribute("aria-label", typeLabel(m.type) + "：" + txt.textContent.slice(0, 40));
 var meta = document.createElement("div"); meta.className = "memo-meta";
 var badge = document.createElement("span"); badge.className = "memo-type";
 badge.textContent = typeLabel(m.type);
@@ -13459,7 +13473,90 @@ var writeFrost = document.getElementById("writeFrost");
 var writeDateEl = document.getElementById("writeDate");
 var writeSourceEl = document.getElementById("writeSource");
 var writeTagEl = document.getElementById("writeTag");
+/* Keep stored text intact. Only these delimiters create elements. */
+var MEMO_HEADING_PREFIX = /^##(?!#)[ \t]*/;
+
+function appendMemoInline(target, text, allowNested){
+var tokens = /(?<!\*)\*\*([^*\n]+)\*\*(?!\*)|(?<![\w.+%@-])@([^@\n]+)@(?![\w@])/g;
+var offset = 0, match;
+while((match = tokens.exec(text))){
+var body = match[1] || match[2];
+if(!body.trim()) continue;
+target.appendChild(document.createTextNode(text.slice(offset, match.index)));
+var part = document.createElement(match[1] ? "strong" : "span");
+if(match[2]) part.className = "memo-format-red";
+if(allowNested) appendMemoInline(part, body, false);
+else part.textContent = body;
+target.appendChild(part);
+offset = tokens.lastIndex;
+}
+target.appendChild(document.createTextNode(text.slice(offset)));
+}
+
+function renderMemoText(target, text, semanticHeadings){
+target.textContent = "";
+target.classList.add("memo-format-text");
+String(text).split(/\r\n?|\n/).forEach(function(line, i){
+if(i) target.appendChild(document.createTextNode("\n"));
+var heading = MEMO_HEADING_PREFIX.exec(line);
+var destination = target;
+if(heading && line.slice(heading[0].length).trim()){
+destination = document.createElement("span");
+destination.className = "memo-format-heading";
+if(semanticHeadings){
+destination.setAttribute("role", "heading");
+destination.setAttribute("aria-level", "2");
+}
+target.appendChild(destination);
+line = line.slice(heading[0].length);
+}
+appendMemoInline(destination, line, true);
+});
+}
+
+function applyWriteFormat(input, format){
+var value = input.value;
+var start = input.selectionStart, end = input.selectionEnd;
+var selected = value.slice(start, end);
+var cursor;
+if(format === "heading"){
+start = start === 0 ? 0 : value.lastIndexOf("\n", start - 1) + 1;
+var lineEnd = value.indexOf("\n", end > start && value[end - 1] === "\n" ? end - 1 : end);
+end = lineEnd === -1 ? value.length : lineEnd;
+var lines = value.slice(start, end).split("\n");
+var remove = lines.some(function(line){ return line.trim(); }) && lines.every(function(line){
+return !line.trim() || MEMO_HEADING_PREFIX.test(line);
+});
+selected = lines.map(function(line){
+if(remove) return line.replace(MEMO_HEADING_PREFIX, "");
+return !MEMO_HEADING_PREFIX.test(line) && (line.trim() || lines.length === 1) ? "## " + line : line;
+}).join("\n");
+} else {
+var mark = format === "red" ? "@" : "**";
+if(!selected){
+selected = mark + mark;
+cursor = start + mark.length;
+} else {
+selected = selected.split("\n").map(function(line){
+return line.replace(/^(\s*)(\S(?:.*\S)?)(\s*)$/, function(_, before, body, after){
+return before + mark + body + mark + after;
+});
+}).join("\n");
+}
+}
+input.setRangeText(selected, start, end, "end");
+input.focus();
+if(cursor != null) input.setSelectionRange(cursor, cursor);
+input.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
 var writeTextEl = document.getElementById("writeText");
+document.getElementById("writeFormat").querySelectorAll("button").forEach(function(button){
+button.addEventListener("pointerdown", function(e){
+if(document.activeElement === writeTextEl) e.preventDefault();
+});
+button.addEventListener("click", function(){ applyWriteFormat(writeTextEl, button.dataset.format); });
+});
 var writeStatusEl = document.getElementById("writeStatus");
 var writeDateWrap = document.getElementById("writeDateWrap");
 var writeFloatEl = document.getElementById("writeFloatDate");
@@ -13837,7 +13934,7 @@ selectedId = id;
 m.surfacedAt = Date.now(); save();
 var rec = memoEls[id]; if(rec) rec.outer.classList.remove("sunk");
 sheetType.textContent = typeLabel(m.type);
-sheetText.textContent = m.text;
+renderMemoText(sheetText, m.text, true);
 var lines = [];
 if(m.type === "quote" && m.source) lines.push("出典：" + m.source);
 if(m.date) lines.push("日付：" + m.date);
@@ -14097,7 +14194,8 @@ renderList();
    (固定中 / 待機中 / 水底近く / 浮かべる日の予約) */
 function buildShoreItem(m, visIds){
 var btn = document.createElement("button"); btn.type = "button"; btn.className = "shore-item";
-var t = document.createElement("div"); t.className = "si-text"; t.textContent = m.text;
+var t = document.createElement("div"); t.className = "si-text";
+renderMemoText(t, m.text);
 var meta = document.createElement("div"); meta.className = "si-meta";
 var badge = document.createElement("span"); badge.className = "memo-type";
 badge.textContent = typeLabel(m.type);
@@ -16388,7 +16486,7 @@ if(todayNoticeShownToday()){ hideTodayNotice(); return; }
 if(todayIsAnniversary) markAnniversaryNoticeShown();
 markTodayNoticeShown();
 todayBannerTitle.textContent = todayIsAnniversary? "記念日の記憶": todayIsReservation? "今日浮かぶ予約": "今日の一枚";
-todayBannerText.textContent = m.text.replace(/\n/g, " ");
+renderMemoText(todayBannerText, m.text);
 todayNotice.hidden = false;
 /* the notice no longer covers the pond's centre: it is a small
    chip at the bottom edge, pointer-events:none, and it clears
