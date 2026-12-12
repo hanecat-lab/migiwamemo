@@ -4551,13 +4551,13 @@ vi: Math.floor(Math.random() * PETAL_SPRITES.length),
 mode: "air", floatT: 0, drift: 5 + Math.random() * 7, alpha: 0.65 + Math.random() * 0.3
 };
 }
-function spawnMaple(atTop){
+function spawnMaple(atTop, variety){
 return {
 x: Math.random() * W, y: atTop ? -20 - Math.random() * 30 : Math.random() * H,
 s: 9 + Math.random() * 7, rot: Math.random() * Math.PI * 2,
 vr: (Math.random() - 0.5) * 0.5, ph: Math.random() * Math.PI * 2,
 fall: 10 + Math.random() * 9, sway: 10 + Math.random() * 14,
-vi: Math.floor(Math.random() * MAPLE_SPRITES.length),
+vi: variety == null ? Math.floor(Math.random() * AUTUMN_LEAF_SPRITES.length) : variety,
 mode: "air", floatT: 0, drift: 4 + Math.random() * 6, alpha: 0.8 + Math.random() * 0.2
 };
 }
@@ -4565,7 +4565,7 @@ function resetSeasonParticles(){
 petals = []; maples = []; fwBursts = []; fwTimer = 0.9; iceCracks = [];
 var season = effectiveSeason();
 if(season === "spring"){ var np = reduceMotion ? 12 : 26; for(var i = 0; i < np; i++) petals.push(spawnPetal(false)); }
-if(season === "autumn"){ var nm = reduceMotion ? 9 : 18; for(var j = 0; j < nm; j++){ var lf = spawnMaple(false); if(j % 3 !== 0){ lf.mode = "float"; lf.floatT = Math.random() * 14; } maples.push(lf); } }
+if(season === "autumn"){ var nm = reduceMotion ? 9 : 18; for(var j = 0; j < nm; j++){ var lf = spawnMaple(false, j % AUTUMN_LEAF_SPRITES.length); if(j % 3 !== 0){ lf.mode = "float"; lf.floatT = Math.random() * 14; } maples.push(lf); } }
 }
 /* the seasonal water firework is RETIRED: the old-generation
    burst that surfaced on the summer water — 16 dotted rays
@@ -4593,36 +4593,64 @@ if(season === "autumn"){ var nm = reduceMotion ? 9 : 18; for(var j = 0; j < nm; 
    i-ro-ha-ni-ho-he-to. The outline is generated lobe by lobe:
    up one serrated side, over the tip, down the other side, then
    the deep notch to the next lobe. */
-function momijiOutline(){
-var B = [0, 9]; /* the petiole point the lobes split from */
-var lobes = [[-84, 11.0], [-56, 14.0], [-28, 17.0], [0, 19.5], [28, 17.0], [56, 14.0], [84, 11.0]];
-function dirOf(a){ var r = a * Math.PI / 180; return [Math.sin(r), -Math.cos(r)]; }
-var pts = [[-1.3, 10.9]];
-for(var i = 0; i < lobes.length; i++){
-var a = lobes[i][0], L = lobes[i][1], d = dirOf(a);
-var px = -d[1], py = d[0]; /* perpendicular to the lobe */
-var e = 2.6; /* the lobe's edge starts just past the base point */
-var wMax = Math.max(1.2, Math.min(3.6, L * 0.21));
-var fr = [0, 0.22, 0.45, 0.68, 0.86], prof = [0.15, 0.62, 1.0, 0.74, 0.40], tooth = [1, 0.8, 1, 0.78, 0.95];
-var s, dist, w;
-for(s = 0; s < fr.length; s++){
-dist = e + (L - e) * fr[s]; w = Math.min(wMax * prof[s] * tooth[s], dist * 0.19);
-pts.push([B[0] + d[0] * dist - px * w, B[1] + d[1] * dist - py * w]);
+function momijiShape(){
+var root = [0, 7];
+var lobes = [[-118, 10], [-83, 13.8], [-49, 17.5], [-3, 20.4], [43, 16.6], [78, 14.2], [113, 10.2]];
+var outline = [[-1.1, 8.4]], veins = [];
+lobes.forEach(function(lobe){
+var angle = lobe[0] * Math.PI / 180, length = lobe[1];
+var dx = Math.sin(angle), dy = -Math.cos(angle);
+function edge(fraction, side, tooth){
+var distance = lerp(1.8, length, fraction);
+var width = Math.sin(fraction * Math.PI) * length * 0.17 * tooth;
+return [root[0] + dx * distance - dy * width * side, root[1] + dy * distance + dx * width * side];
 }
-pts.push([B[0] + d[0] * L, B[1] + d[1] * L]); /* the pointed tip */
-for(s = fr.length - 1; s >= 0; s--){
-dist = e + (L - e) * fr[s]; w = Math.min(wMax * prof[s] * tooth[s], dist * 0.19);
-pts.push([B[0] + d[0] * dist + px * w, B[1] + d[1] * dist + py * w]);
+var steps = 14;
+for(var j = 0; j < steps; j++) outline.push(edge(j / steps, -1, j % 2 ? 0.79 : 1));
+var tip = edge(1, 0, 0);
+outline.push(tip);
+veins.push([root, tip]);
+for(var j = steps - 1; j >= 0; j--) outline.push(edge(j / steps, 1, j % 2 ? 0.82 : 1));
+});
+outline.push([1.1, 8.4]);
+return { outline: outline, root: root, stem: [3.1, 14.1], veins: veins };
 }
-if(i < lobes.length - 1){
-var nd = dirOf((a + lobes[i + 1][0]) / 2);
-pts.push([B[0] + nd[0] * 1.9, B[1] + nd[1] * 1.9]); /* the sinus, cut almost to the base */
+
+function ginkgoShape(){
+var root = [0, 8];
+var outline = [root];
+var veins = [];
+for(var i = 0; i <= 60; i++){
+var u = i / 60;
+var angle = lerp(-1.18, 1.18, u);
+var lobed = 1 + 0.016 * Math.cos(i * 1.4) - 0.25 * Math.exp(-Math.pow((u - 0.5) / 0.039, 2));
+var edge = [Math.sin(angle) * 13.2 * lobed, root[1] - Math.cos(angle) * 20.5 * lobed];
+outline.push(edge);
+if(i % 4 === 0) veins.push([root, edge]);
+}
+return { outline: outline, root: root, stem: [-1.9, 14.2], veins: veins };
+}
+
+function serratedLeafShape(halfWidth, teeth, depth, lean){
+var root = [0, 10], tip = [lean, -12.5];
+var outline = [root], veins = [[root, tip]];
+function edge(u, side, tooth){
+var width = halfWidth * Math.pow(Math.sin(u * Math.PI), 0.83) * (1.17 - 0.35 * u);
+return [lean * u * u + side * width * tooth, lerp(root[1], tip[1], u)];
+}
+for(var side = -1; side <= 1; side += 2){
+for(var i = 1; i < teeth * 2; i++){
+var u = side < 0 ? i / (teeth * 2) : 1 - i / (teeth * 2);
+outline.push(edge(u, side, i % 2 ? 1 : depth));
+}
+if(side < 0) outline.push(tip);
+for(var j = 1; j <= 7; j++){
+var u = j / 9;
+veins.push([[lean * u * u, lerp(root[1], tip[1], u)], edge(u + 0.13, side, 0.93)]);
 }
 }
-pts.push([1.3, 10.9]);
-return pts;
+return { outline: outline, root: root, stem: [-1.9, 14.2], veins: veins };
 }
-var MAPLE_PTS = momijiOutline();
 /* ---- petal & leaf textures, painted once into sprites ----
    The petals and leaves used to be flat vector shapes — one flat
    fill and a stroked vein — which read as cartoon drawings. They
@@ -4681,17 +4709,18 @@ petalSprite("#fffdf9", "#de8aa5", 3),
 petalSprite("#ffd4e5", "#bf5f89", -1),
 petalSprite("#fff2f7", "#d882a5", 6)
 ];
-function mapleSprite(pal){
+function autumnLeafSprite(shape, pal){
 return makeSprite(150, function(g){
 var cx = 75, cy = 70, k = 5.4;
 function pt(p){ return [cx + p[0] * k, cy + p[1] * k]; }
 function path(){
 g.beginPath();
-for(var i = 0; i < MAPLE_PTS.length; i++){ var q = pt(MAPLE_PTS[i]); if(i === 0) g.moveTo(q[0], q[1]); else g.lineTo(q[0], q[1]); }
+for(var i = 0; i < shape.outline.length; i++){ var q = pt(shape.outline[i]); if(i === 0) g.moveTo(q[0], q[1]); else g.lineTo(q[0], q[1]); }
 g.closePath();
 }
 /* the stem, painted first so the blade overlaps its root */
-g.beginPath(); g.moveTo(cx, cy + 10 * k); g.lineTo(cx, cy + 14.4 * k);
+var root = pt(shape.root), stem = pt(shape.stem);
+g.beginPath(); g.moveTo(root[0], root[1]); g.quadraticCurveTo(root[0], stem[1] - 4, stem[0], stem[1]);
 g.strokeStyle = pal.stem; g.lineWidth = 2.8; g.lineCap = "round"; g.stroke();
 path();
 var rg = g.createRadialGradient(cx, cy - 4, 4, cx, cy, 76);
@@ -4711,46 +4740,55 @@ var bg2 = g.createRadialGradient(cx + b[0], cy + b[1], 1, cx + b[0], cy + b[1], 
 bg2.addColorStop(0, "rgba(" + bc + ",.20)"); bg2.addColorStop(1, "rgba(" + bc + ",0)");
 g.fillStyle = bg2; g.fillRect(cx + b[0] - b[2], cy + b[1] - b[2], b[2] * 2, b[2] * 2);
 }
-/* veins radiating from the petiole to every lobe tip: a dark
-   vein with a hair of light along one side */
-var tips = [[0,-10.5],[8.0,-6.0],[11.6,1.2],[10.9,7.9],[-10.9,7.9],[-11.6,1.2],[-8.0,-6.0]];
-var bx = cx, by = cy + 9.5 * k;
+/* Each blade has its own leaf-vein pattern. */
 g.lineCap = "round";
-for(var ti = 0; ti < tips.length; ti++){
-var tp = pt(tips[ti]);
-var ex = bx + (tp[0] - bx) * 0.92, ey = by + (tp[1] - by) * 0.92;
-g.beginPath(); g.moveTo(bx, by); g.lineTo(ex, ey);
-g.strokeStyle = pal.veinDark; g.lineWidth = ti === 0 ? 2.6 : 2.0; g.stroke();
-g.beginPath(); g.moveTo(bx - 0.8, by - 0.8); g.lineTo(ex - 0.8, ey - 0.8);
-g.strokeStyle = pal.veinLight; g.lineWidth = 0.9; g.stroke();
-}
+shape.veins.forEach(function(vein, i){
+var start = pt(vein[0]), end = pt(vein[1]);
+var ex = lerp(start[0], end[0], 0.94), ey = lerp(start[1], end[1], 0.94);
+g.beginPath(); g.moveTo(start[0], start[1]); g.lineTo(ex, ey);
+g.strokeStyle = pal.veinDark; g.lineWidth = i === 0 ? 1.9 : 1.2; g.stroke();
+g.beginPath(); g.moveTo(start[0] - 0.65, start[1]); g.lineTo(ex - 0.65, ey);
+g.strokeStyle = pal.veinLight; g.lineWidth = 0.75; g.stroke();
+});
 g.restore();
 /* a darker rim where the blade's edge curls away from the light */
 path(); g.strokeStyle = pal.rim; g.lineWidth = 2.0; g.stroke();
 });
 }
-var MAPLE_SPRITES = [
-mapleSprite({ core: "#e8792e", mid: "#cd4420", edge: "#8e2318", rim: "rgba(110,26,12,.50)", veinDark: "rgba(96,22,8,.48)", veinLight: "rgba(255,178,105,.35)", blotchLight: "246,178,74", blotchDark: "110,24,10", stem: "#7a3a16" }),
-mapleSprite({ core: "#efa63e", mid: "#d97a26", edge: "#a34d16", rim: "rgba(122,58,14,.50)", veinDark: "rgba(110,52,12,.45)", veinLight: "rgba(255,214,130,.40)", blotchLight: "250,205,92", blotchDark: "140,66,16", stem: "#86501c" }),
-mapleSprite({ core: "#d95f2b", mid: "#b73320", edge: "#701a12", rim: "rgba(84,18,10,.55)", veinDark: "rgba(70,14,6,.50)", veinLight: "rgba(255,160,95,.32)", blotchLight: "238,140,52", blotchDark: "80,16,8", stem: "#6e2f12" }),
-mapleSprite({ core: "#e2703a", mid: "#c94f24", edge: "#93301a", rim: "rgba(110,32,14,.50)", veinDark: "rgba(96,26,10,.46)", veinLight: "rgba(255,186,110,.36)", blotchLight: "247,190,80", blotchDark: "120,34,12", stem: "#7c3c18" })
-];
+function autumnPalette(core, mid, edge, stem, light, dark){
+return {
+core: core, mid: mid, edge: edge, stem: stem, blotchLight: light, blotchDark: dark,
+rim: "rgba(" + dark + ",.50)", veinDark: "rgba(" + dark + ",.45)",
+veinLight: "rgba(" + light + ",.56)"
+};
+}
+var AUTUMN_LEAF_SPRITES = [
+[momijiShape(),
+autumnPalette("#ed6737", "#da301d", "#9f161e", "#af3c26", "255,174,94", "115,21,23"),
+autumnPalette("#ffbf81", "#ed7954", "#bd3f36", "#af5735", "255,219,168", "145,49,30")],
+[ginkgoShape(),
+autumnPalette("#ffe482", "#f4bf31", "#cf811a", "#ae801f", "255,235,151", "143,89,16"),
+autumnPalette("#fff4b0", "#ecc760", "#c68a32", "#a67a32", "255,248,190", "147,99,35")],
+[serratedLeafShape(6.7, 14, 0.86, 2.1),
+autumnPalette("#ffc765", "#e88a34", "#ad4d20", "#a4612e", "255,217,141", "138,58,23"),
+autumnPalette("#ffdda1", "#dbab69", "#bc743c", "#9f692e", "255,232,187", "139,86,42")],
+[serratedLeafShape(4.35, 9, 0.70, 1.2),
+autumnPalette("#c98d53", "#ac6439", "#6e351f", "#7f4325", "236,173,118", "83,38,23"),
+autumnPalette("#e4b180", "#ba8459", "#8d583a", "#835637", "248,210,173", "117,67,42")]
+].map(function(leaf){
+return { front: autumnLeafSprite(leaf[0], leaf[1]), back: autumnLeafSprite(leaf[0], leaf[2]) };
+});
 function drawPetalSprite(p, alpha){
 var d = p.s * 2.6;
 ctx.globalAlpha = alpha;
 ctx.drawImage(PETAL_SPRITES[p.vi], -d / 2, -d / 2, d, d);
 ctx.globalAlpha = 1;
 }
-var MAPLE_BACK_SPRITE = mapleSprite({
-core: "#ffe3a0", mid: "#ecaa67", edge: "#b96a46", rim: "rgba(125,53,33,.54)",
-veinDark: "rgba(136,77,47,.48)", veinLight: "rgba(255,230,182,.65)",
-blotchLight: "255,227,159", blotchDark: "168,84,53", stem: "#9d5e39"
-});
-
 function drawMapleSprite(p, alpha, backside){
 var d = p.s * 2.7;
 ctx.globalAlpha = alpha;
-ctx.drawImage(backside ? MAPLE_BACK_SPRITE : MAPLE_SPRITES[p.vi], -d / 2, -d / 2, d, d);
+var sprite = AUTUMN_LEAF_SPRITES[p.vi];
+ctx.drawImage(backside ? sprite.back : sprite.front, -d / 2, -d / 2, d, d);
 ctx.globalAlpha = 1;
 }
 var PETAL_RING_FORM_MS = 650;
