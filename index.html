@@ -4638,56 +4638,48 @@ c.width = size; c.height = size;
 painter(c.getContext("2d"));
 return c;
 }
-function petalSprite(pal, hw, notchY){
+/* Sakura petals have an uneven notch, a pale blade, and a small pink base. */
+function petalSprite(tip, base, lean){
 return makeSprite(132, function(g){
-var cx = 66, tipY = 14, baseY = 112;
-function path(){
+var neck = 66 + lean;
 g.beginPath();
-g.moveTo(cx, notchY);
-g.bezierCurveTo(cx + 11, tipY, cx + hw * 0.72, tipY + 1, cx + hw * 0.92, tipY + 17);
-g.bezierCurveTo(cx + hw * 1.04, tipY + 42, cx + hw * 0.80, baseY - 24, cx + hw * 0.30, baseY - 4);
-g.bezierCurveTo(cx + hw * 0.13, baseY + 1.5, cx - hw * 0.13, baseY + 1.5, cx - hw * 0.30, baseY - 4);
-g.bezierCurveTo(cx - hw * 0.80, baseY - 24, cx - hw * 1.04, tipY + 42, cx - hw * 0.92, tipY + 17);
-g.bezierCurveTo(cx - hw * 0.72, tipY + 1, cx - 11, tipY, cx, notchY);
+g.moveTo(neck, 33);
+g.bezierCurveTo(neck + 7, 33, neck + 11, 19, 92, 20);
+g.bezierCurveTo(119, 26, 105, 79, 75, 108);
+g.quadraticCurveTo(69, 115, 65, 111);
+g.bezierCurveTo(42, 98, 20, 62, 27, 36);
+g.bezierCurveTo(33, 11, neck - 9, 17, neck - 3, 29);
+g.quadraticCurveTo(neck - 1, 33, neck, 33);
 g.closePath();
-}
-path();
-var lg = g.createLinearGradient(0, tipY, 0, baseY);
-lg.addColorStop(0, pal.tip); lg.addColorStop(0.45, pal.mid); lg.addColorStop(1, pal.base);
-g.fillStyle = lg; g.fill();
-g.save(); path(); g.clip();
-/* soft body light, strongest toward the middle of the petal */
-var rg = g.createRadialGradient(cx, 58, 4, cx, 58, 62);
-rg.addColorStop(0, "rgba(255,255,255,.34)"); rg.addColorStop(0.6, "rgba(255,255,255,.08)"); rg.addColorStop(1, "rgba(255,255,255,0)");
-g.fillStyle = rg; g.fillRect(0, 0, 132, 132);
-/* blush pooled around the notched tip */
-var bl = g.createRadialGradient(cx, tipY + 4, 2, cx, tipY + 4, 54);
-bl.addColorStop(0, "rgba(" + pal.blush + ",.28)"); bl.addColorStop(1, "rgba(" + pal.blush + ",0)");
-g.fillStyle = bl; g.fillRect(0, 0, 132, 84);
-/* veins fanning out from the base */
-g.lineCap = "round";
-var veins = [[-0.78, 44], [-0.52, 34], [-0.26, 29], [0, 26], [0.26, 29], [0.52, 34], [0.78, 44]];
-for(var vi2 = 0; vi2 < veins.length; vi2++){
-var vx = cx + veins[vi2][0] * hw, vy = veins[vi2][1];
-g.beginPath(); g.moveTo(cx, baseY - 4);
-g.quadraticCurveTo(cx + veins[vi2][0] * hw * 0.4, (baseY + vy) / 2, vx, vy);
-g.strokeStyle = pal.vein; g.lineWidth = vi2 === 3 ? 1.5 : 1.0; g.stroke();
-}
-/* a sheen where the petal curls and catches the light */
-g.save(); g.translate(cx - 13, 54); g.rotate(-0.35);
-var sh = g.createRadialGradient(0, 0, 1, 0, 0, 26);
-sh.addColorStop(0, "rgba(255,255,255,.30)"); sh.addColorStop(1, "rgba(255,255,255,0)");
-g.fillStyle = sh; g.beginPath(); g.ellipse(0, 0, 12, 26, 0, 0, Math.PI * 2); g.fill(); g.restore();
-g.restore();
-/* the rim: a deeper pink edge, so the petal reads as having thickness */
-path(); g.strokeStyle = pal.rim; g.lineWidth = 2.4; g.stroke();
+var color = g.createLinearGradient(43, 25, 78, 108);
+color.addColorStop(0, tip);
+color.addColorStop(0.57, "#ffe6ed");
+color.addColorStop(1, base);
+g.fillStyle = color;
+g.fill();
+g.strokeStyle = "rgba(161,68,105,.44)";
+g.lineWidth = 1.6;
+g.stroke();
+g.clip();
+g.beginPath();
+g.moveTo(65, 108);
+g.bezierCurveTo(57, 84, 44, 56, 47, 34);
+g.strokeStyle = "rgba(255,255,255,.63)";
+g.lineWidth = 1.5;
+g.stroke();
+g.beginPath();
+g.moveTo(66, 108);
+g.quadraticCurveTo(79, 82, 84, 58);
+g.strokeStyle = "rgba(177,76,110,.30)";
+g.lineWidth = 1.2;
+g.stroke();
 });
 }
 var PETAL_SPRITES = [
-petalSprite({ base: "#fff6f4", mid: "#fbd6df", tip: "#f6aec2", rim: "rgba(226,116,152,.55)", vein: "rgba(205,100,138,.34)", blush: "240,130,165" }, 37, 34),
-petalSprite({ base: "#fffafa", mid: "#fce7ec", tip: "#f8c8d6", rim: "rgba(233,150,175,.50)", vein: "rgba(214,128,155,.30)", blush: "244,158,183" }, 34, 30),
-petalSprite({ base: "#fdf0f1", mid: "#f7bccb", tip: "#f08bab", rim: "rgba(216,84,128,.55)", vein: "rgba(192,80,120,.36)", blush: "232,100,145" }, 39, 38),
-petalSprite({ base: "#ffffff", mid: "#fae6ea", tip: "#f3bfcd", rim: "rgba(228,148,170,.50)", vein: "rgba(208,120,148,.28)", blush: "240,150,175" }, 35, 32)
+petalSprite("#fff8fa", "#cf7197", -5),
+petalSprite("#fffdf9", "#de8aa5", 3),
+petalSprite("#ffd4e5", "#bf5f89", -1),
+petalSprite("#fff2f7", "#d882a5", 6)
 ];
 function mapleSprite(pal){
 return makeSprite(150, function(g){
@@ -4749,15 +4741,77 @@ ctx.globalAlpha = alpha;
 ctx.drawImage(PETAL_SPRITES[p.vi], -d / 2, -d / 2, d, d);
 ctx.globalAlpha = 1;
 }
-function drawMapleSprite(p, alpha){
+var MAPLE_BACK_SPRITE = mapleSprite({
+core: "#ffe3a0", mid: "#ecaa67", edge: "#b96a46", rim: "rgba(125,53,33,.54)",
+veinDark: "rgba(136,77,47,.48)", veinLight: "rgba(255,230,182,.65)",
+blotchLight: "255,227,159", blotchDark: "168,84,53", stem: "#9d5e39"
+});
+
+function drawMapleSprite(p, alpha, backside){
 var d = p.s * 2.7;
 ctx.globalAlpha = alpha;
-ctx.drawImage(MAPLE_SPRITES[p.vi], -d / 2, -d / 2, d, d);
+ctx.drawImage(backside ? MAPLE_BACK_SPRITE : MAPLE_SPRITES[p.vi], -d / 2, -d / 2, d, d);
 ctx.globalAlpha = 1;
 }
-function updateDrifters(list, t, dt, isPetal){
+var PETAL_RING_MS = 2100;
+var MAPLE_FLIP_MS = 920;
+
+function rippleSeasonalSurface(x, y){
+if(reduceMotion || showcaseActive || bonfireActive || hanabiActive) return;
+var season = effectiveSeason();
+var now = performance.now();
+if(season === "spring"){
+if(petals.some(function(p){ return p.ring && now - p.ring.start < PETAL_RING_MS; })) return;
+var nearby = petals.filter(function(p){
+return p.mode === "float" && !p.ringOnly && p.floatT < 22 && Math.hypot(p.x - x, p.y - y) < 140;
+}).map(function(p){ return { p: p, distance: Math.hypot(p.x - x, p.y - y) }; });
+nearby.sort(function(a, b){ return a.distance - b.distance; });
+var selected = nearby.slice(0, 8).map(function(entry){ return entry.p; });
+var count = Math.max(7, selected.length);
+var spin = Math.random() * Math.PI * 2;
+for(var i = 0; i < count; i++){
+var angle = spin + i * Math.PI * 2 / count + (Math.random() - 0.5) * 0.18;
+var p = selected[i];
+if(!p){
+p = spawnPetal(false);
+p.mode = "float";
+p.ringOnly = true;
+p.x = x + Math.cos(angle) * 20;
+p.y = y + Math.sin(angle) * 15;
+petals.push(p);
+}
+p.ring = { x: x, y: y, angle: angle, start: now, reach: Math.min(92, W * 0.24) };
+}
+} else if(season === "autumn"){
+maples.forEach(function(p){
+var distance = Math.hypot(p.x - x, p.y - y);
+if(p.mode === "float" && distance <= 195 && (!p.flipAt || now >= p.flipAt + MAPLE_FLIP_MS)){
+p.flipAt = now + 35 + distance / 0.25;
+}
+});
+}
+}
+
+function petalRingPose(p, now){
+var u = Math.max(0, Math.min(1, (now - p.ring.start) / PETAL_RING_MS));
+var radius = lerp(26, p.ring.reach, 1 - Math.pow(1 - u, 2));
+var angle = p.ring.angle + u * 0.72;
+var influence = Math.min(1, u / 0.23, (1 - u) / 0.40);
+influence = influence * influence * (3 - 2 * influence);
+return {
+x: lerp(p.x, p.ring.x + Math.cos(angle) * radius, influence),
+y: lerp(p.y, p.ring.y + Math.sin(angle) * radius * 0.74, influence),
+alpha: p.ringOnly ? influence : 1
+};
+}
+
+function updateDrifters(list, t, dt, isPetal, now){
 for(var i = 0; i < list.length; i++){
 var p = list[i];
+if(p.ring && (reduceMotion || now - p.ring.start >= PETAL_RING_MS)){
+if(p.ringOnly){ list.splice(i--, 1); continue; }
+p.ring = null;
+}
 if(p.mode === "air"){
 p.y += p.fall * dt * (reduceMotion ? 0.45 : 1);
 p.x += Math.sin(t * 1.15 + p.ph) * p.sway * dt;
@@ -4770,28 +4824,39 @@ p.y += Math.cos(t * 0.5 + p.ph) * 2.2 * dt;
 p.rot += p.vr * 0.25 * dt;
 if(p.x > W + 30 || p.floatT > 26){ var np2 = isPetal ? spawnPetal(true) : spawnMaple(true); list[i] = np2; continue; }
 }
-var bob = p.mode === "float" ? sampleHSmooth(p.x, p.y) * 0.05 : 0;
-var tilt = p.mode === "float" ? Math.max(-0.5, Math.min(0.5, sampleTilt(p.x, p.y) * 0.006)) : 0;
+var pose = p.ring ? petalRingPose(p, now) : p;
+var bob = p.mode === "float" ? sampleHSmooth(pose.x, pose.y) * 0.05 : 0;
+var tilt = p.mode === "float" ? Math.max(-0.5, Math.min(0.5, sampleTilt(pose.x, pose.y) * 0.006)) : 0;
+var flip = !isPetal && !reduceMotion && p.flipAt && now >= p.flipAt && now < p.flipAt + MAPLE_FLIP_MS ?
+(now - p.flipAt) / MAPLE_FLIP_MS : 0;
+var face = Math.cos(flip * Math.PI * 2);
 var fade = p.mode === "float" ? Math.min(1, Math.max(0, (26 - p.floatT) / 5)) : 1;
 if(p.mode === "float"){
 /* a soft contact shadow where the petal / leaf rests on the
    surface, so it sits IN the water instead of hovering over it */
 ctx.save();
-ctx.translate(p.x + 2, p.y + bob + 3);
+ctx.translate(pose.x + 2, pose.y + bob + 3);
 ctx.scale(1, 0.42);
 var shR = isPetal ? p.s * 1.2 : p.s * 1.35;
+var opacity = p.ringOnly ? pose.alpha : 1;
 var shg = ctx.createRadialGradient(0, 0, 1, 0, 0, shR);
-shg.addColorStop(0, "rgba(9,42,64," + (0.13 * fade).toFixed(3) + ")");
+shg.addColorStop(0, "rgba(9,42,64," + (0.13 * fade * opacity).toFixed(3) + ")");
 shg.addColorStop(1, "rgba(9,42,64,0)");
 ctx.fillStyle = shg;
 ctx.beginPath(); ctx.arc(0, 0, shR, 0, Math.PI * 2); ctx.fill();
 ctx.restore();
 }
 ctx.save();
-ctx.translate(p.x, p.y + bob);
+ctx.translate(pose.x, pose.y + bob - 3 * Math.sin(flip * Math.PI));
 ctx.rotate(p.rot + tilt);
-if(p.mode === "air") ctx.scale(1, 0.55 + 0.45 * Math.abs(Math.sin(t * 1.7 + p.ph)));
-if(isPetal) drawPetalSprite(p, p.alpha * fade); else drawMapleSprite(p, p.alpha * fade);
+if(!reduceMotion && p.mode === "air"){
+ctx.scale(1, isPetal ? 0.24 + 0.76 * Math.abs(Math.sin(t * 1.7 + p.ph)) :
+0.55 + 0.45 * Math.abs(Math.sin(t * 1.7 + p.ph)));
+} else if(flip){
+ctx.scale(1, (face < 0 ? -1 : 1) * Math.max(0.08, Math.abs(face)));
+}
+if(isPetal) drawPetalSprite(p, p.alpha * fade * (p.ringOnly ? pose.alpha : 1));
+else drawMapleSprite(p, p.alpha * fade, face < 0);
 ctx.restore();
 }
 }
@@ -5535,8 +5600,8 @@ if(season === "winter") { seasonLastMs = now; drawIce(now); return; }
 var dt = seasonLastMs ? Math.min(0.05, Math.max(0.001, (now - seasonLastMs) / 1000)) : 0.016;
 seasonLastMs = now;
 var t = (now - startTime) / 1000;
-if(season === "spring"){ if(!petals.length) resetSeasonParticles(); updateDrifters(petals, t, dt, true); return; }
-if(season === "autumn"){ if(!maples.length) resetSeasonParticles(); updateDrifters(maples, t, dt, false); return; }
+if(season === "spring"){ if(!petals.length) resetSeasonParticles(); updateDrifters(petals, t, dt, true, now); return; }
+if(season === "autumn"){ if(!maples.length) resetSeasonParticles(); updateDrifters(maples, t, dt, false, now); return; }
 if(season === "summer"){
 /* summer draws no seasonal particles: the old-generation
    water firework (16 dotted rays on a polar grid — the dense
@@ -13046,6 +13111,7 @@ if(tapDropTimer) clearTimeout(tapDropTimer);
 tapDropTimer = setTimeout(function(){ tapDropTimer = 0; playDropSound(false); }, 130);
 }
 addRipple(e.clientX, e.clientY, false);
+rippleSeasonalSurface(e.clientX, e.clientY);
 if(iceActive()){ spawnIceCrack(e.clientX, e.clientY, false); playIceCrackSound(); }
 stirEnergy = Math.min(1.6, stirEnergy + 0.12);
 /* big-wave double-click, judged by hand: only a second tap within
