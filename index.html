@@ -2186,7 +2186,7 @@
         <div class="help-body" id="helpBody" hidden>
           <p>水面をなでると波紋が広がって近くの言葉を押し流し、沈んでいた記憶も浮かび上がります</p>
           <p>浮かんでいるカードをすばやく弾く（フリックする）と、そのカードが波紋を残して沈み、代わりに別の言葉が浮かび上がります。代わりは今の水面の項目（言葉／名言／今日のメモ／言葉＋メモ）の中から選ばれ、鑑賞モードで浮かんでいる1枚も同じように送れます。沈んだカードは記録として残り、水面の項目を変えたり一覧から選び直したりするとまた浮かびます</p>
-          <p>大波はダブルクリック（ダブルタップ）のときだけ来ます。春は水面をダブルタップすると、桜吹雪も起きます</p>
+          <p>大波はダブルクリック（ダブルタップ）のときだけ来ます。春は水面をダブルタップすると桜吹雪が起きます。増えた花びらは水面に残り、水面をなぞると流れていきます</p>
           <p>同じタグの言葉は、汀リストの中の「タグの渦」で近くに寄り合い、時間・季節・水面は左上の統合ピル（いまの状態が「夜・秋・言葉」のように表示されます）から変えられます。ピルを押すと真下にシートが開き、時間［自動・朝・昼・夕・夜・実光］／季節［自動・春・夏・秋・冬］／水面［言葉・名言・今日のメモ・言葉＋メモ］の3行をその場で切り替えられます。選ぶとすぐに画面へ反映され、シートは開いたままなので3行まとめて変更できます。閉じるのはピルをもう一度押すか、シートの外を押します（時間の「自動」では時刻に合わせて変わります）</p>
           <p>時間の「実光」は光の予行です：日付と場所（和歌山・大阪・東京のプリセット、または緯度・経度の手入力）を選ぶと、その日の本当の太陽の高度に合わせて水面と空の光が連続的に染まります。時刻のスライダーをなぞればその日の光を早送りで確かめられ、「今の時刻に戻す」で現在の光に戻ります。日の出・日の入りと、朝と夕の金色の窓（ゴールデンアワー）の時刻もシートの中に表示され、スライダーの上の金色の帯でも範囲が分かります。太陽の位置は端末の中で計算するので、通信がなくても動きます。鑑賞モードでも雨と焚き火の光は実光に連動します（焚き火は太陽の高度に合わせて空・砂地・映り込みが連続的に変わり、沈んだ後は夜の焚き火に戻ります。花火は夜空のままです）。記憶と日記の詳細には、その日付と選んだ場所から計算した「その日の光」（日の出・日の入りと朝夕の金色の窓）が添えられ、汀リストの読み返しでも同じ行が見られます（値は保存されず、開くたびに計算されます。未来の日に浮かぶ予約のある記憶には、浮かぶ日の光も計画として添えられます）。また通常モードでは、統合ピルの下に次に来る金色の窓が「今日の光」として小さく出ます（時間の設定によらず常に出ます。鑑賞中と、カードを全て隠している間は出ません）</p>
           <p>季節は日付で自動で変わります：春は桜の花びらが舞い、秋は紅葉が漂い、冬は水面に薄い氷が張ります（タップするとその点からひびが入り、しばらくすると静かに凍り直します。大波ではそれまでのひびがすべて消えて、画面全体に新しいひびが入り直します）。統合ピルのシートで手動でも切り替えられます（「自動」のときピルには「自動・冬」のように現在の季節も表示されます）</p>
@@ -5796,7 +5796,7 @@ p.y = (row + 0.13 + Math.random() * 0.74) * H / rows;
 p.s *= 0.82 + Math.random() * 0.64;
 p.arrival = (direction > 0 ? col : columns - col - 1) / columns * 0.82 + Math.random() * 1.15;
 p.flight = 1.15 + Math.random() * 1.08;
-p.linger = 4.2 + Math.random() * 2;
+p.sweepPace = 0.86 + Math.random() * 0.28;
 flakes.push(p);
 }
 }
@@ -5804,29 +5804,56 @@ sakuraStorm = { start: now, flakes: flakes, direction: direction, width: W, heig
 return true;
 }
 
+function sweepSakuraStorm(x, y, dx, dy, now){
+if(!sakuraStorm || sakuraStorm.sweep || effectiveSeason() !== "spring" ||
+showcaseActive || bonfireActive || hanabiActive) return;
+var distance = Math.hypot(dx, dy);
+if(distance <= 0 || W <= 0 || H <= 0) return;
+sakuraStorm.sweep = { x: x / W, y: y / H, dx: dx / distance, dy: dy / distance,
+start: (now - sakuraStorm.start) / 1000 };
+}
+
 function drawSakuraStorm(now){
 if(!sakuraStorm) return;
 var storm = sakuraStorm;
 var elapsed = (now - storm.start) / 1000;
+var sweep = storm.sweep;
 var alive = false;
+var travelSpeed = sweep ? 0.72 * Math.hypot(W, H) : 0;
 for(var i = 0; i < storm.flakes.length; i++){
 var p = storm.flakes[i];
-var age = elapsed - (reduceMotion ? 0 : p.arrival);
-var floatAge = age - (reduceMotion ? 0 : p.flight);
-var alpha = p.alpha * Math.min(1, Math.max(0, age) / 0.24)
-  * Math.max(0, Math.min(1, (p.linger - Math.max(0, floatAge)) / 1.65));
-if(age < 0){ alive = true; continue; }
-if(alpha <= 0){ if(floatAge < p.linger) alive = true; continue; }
-alive = true;
-var flight = reduceMotion ? 1 : Math.min(1, age / p.flight);
+var arrival = reduceMotion ? 0 : p.arrival;
+var flightTime = reduceMotion ? 0 : p.flight;
+var age = elapsed - arrival;
+if(age <= 0){ alive = true; continue; }
+var flight = flightTime ? Math.min(1, age / flightTime) : 1;
 var approach = (1 - flight) * (1 - flight);
-var drift = reduceMotion ? 0 : Math.max(0, floatAge);
-var x = p.x * W / storm.width - storm.direction * (W * 0.64 + 48) * approach + storm.direction * drift * p.drift * 0.85;
+var alpha = p.alpha * Math.min(1, age / 0.24);
+var x = p.x * W / storm.width - storm.direction * (W * 0.64 + 48) * approach;
 var y = p.y * H / storm.height - Math.min(215, H * 0.45) * approach;
-x += (reduceMotion ? 0 : Math.sin(age * 7 + p.ph) * 16 * Math.sin(flight * Math.PI));
+var sweepAge = 0;
+if(sweep){
+var offset = Math.hypot(p.x / storm.width - sweep.x, p.y / storm.height - sweep.y) * 0.42;
+sweepAge = Math.max(0, elapsed - Math.max(arrival + flightTime, sweep.start + offset));
+if(reduceMotion){
+alpha *= Math.max(0, 1 - sweepAge / 0.35);
+if(alpha <= 0) continue;
+} else {
+var travel = travelSpeed * p.sweepPace * sweepAge * (1 - 0.35 * Math.exp(-sweepAge * 4));
+x += sweep.dx * travel;
+y += sweep.dy * travel;
+var margin = p.s * 2;
+if(sweepAge > 0 && (x < -margin || x > W + margin || y < -margin || y > H + margin)) continue;
+}
+}
+alive = true;
+if(!reduceMotion){
+if(flight < 1) x += Math.sin(age * 7 + p.ph) * 16 * Math.sin(flight * Math.PI);
+y += Math.sin(now / 620 + p.ph) * 1.4 * flight;
+}
 ctx.save();
 ctx.translate(x, y);
-ctx.rotate(p.rot + (reduceMotion ? 0 : p.vr * (Math.min(age, p.flight) + drift * 0.23)));
+ctx.rotate(p.rot + (reduceMotion ? 0 : p.vr * (Math.min(age, p.flight) + sweepAge * 0.26)));
 if(flight < 1) ctx.scale(1, 1 - approach * (0.20 + 0.56 * Math.abs(Math.sin(age * 7 + p.ph))));
 drawPetalSprite(p, alpha);
 ctx.restore();
@@ -13376,6 +13403,7 @@ var d = Math.sqrt(dx*dx + dy*dy);
 dragDist += d;
 feedStirDrag(d);
 if(d > 14){
+if(dragDist >= 45) sweepSakuraStorm(e.clientX, e.clientY, dx, dy, performance.now());
 if(autumnGesture && autumnGesture.detected){
 /* Keep the leaf motion readable: one small impulse, with no echo ring. */
 dropAt(e.clientX, e.clientY, 13, 38);
