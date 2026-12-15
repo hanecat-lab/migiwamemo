@@ -4,269 +4,1057 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
+<meta name="theme-color" id="themeColor" content="#071126" />
 <link rel="icon" href="data:," />
-<title>光の奇跡</title>
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet" />
+<title>ひかりみぎわ</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; }
   body {
     margin: 0;
     overflow: hidden;
-    background: #071426;
-    color: #f4f0e4;
-    font-family: "Zen Kaku Gothic New", system-ui, -apple-system, "Hiragino Kaku Gothic ProN", sans-serif;
-    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+    background: #071126;
+    color: #eef4ff;
+    font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Noto Sans JP", sans-serif;
+    color-scheme: dark;
   }
-  #stage {
-    position: fixed;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    display: block;
-    touch-action: none;
-    cursor: pointer;
-  }
-  .caption {
-    position: fixed;
-    top: max(22px, env(safe-area-inset-top, 0px));
-    left: 0; right: 0;
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; min-height: 36px; }
+  button:focus-visible, input:focus-visible { outline: 2px solid rgba(255, 220, 160, .85); outline-offset: 2px; }
+
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+  main { position: fixed; inset: 0; }
+  .screen { position: absolute; inset: 0; }
+  .screen[hidden] { display: none; }
+
+  /* ---------- 水辺 ---------- */
+  #screen-water[hidden] { display: none; }
+  #screen-water { pointer-events: none; display: flex; flex-direction: column; align-items: center; }
+  #screen-water button { pointer-events: auto; }
+  .top-info {
+    margin-top: max(env(safe-area-inset-top, 0px), 18px);
     text-align: center;
-    pointer-events: none;
     padding: 0 20px;
+    text-shadow: 0 1px 12px rgba(2, 8, 24, .8);
   }
-  .caption h1 {
+  #dateLine {
     margin: 0;
-    font-family: "Shippori Mincho", "Hiragino Mincho ProN", serif;
-    font-weight: 700;
-    font-size: clamp(26px, 5.4vw, 44px);
-    letter-spacing: 0.34em;
-    text-indent: 0.34em;
-    color: rgba(250, 246, 231, 0.96);
-    text-shadow: 0 0 26px rgba(255, 214, 140, 0.45), 0 2px 18px rgba(0,0,0,0.45);
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+    font-size: 15px; letter-spacing: .22em; text-indent: .22em; white-space: nowrap;
+    color: rgba(220, 234, 255, .82);
   }
-  .caption p {
+  #statusLine {
     margin: 10px 0 0;
-    font-size: clamp(12px, 2.6vw, 14px);
-    letter-spacing: 0.18em;
-    color: rgba(238, 240, 248, 0.78);
-    text-shadow: 0 1px 12px rgba(0,0,0,0.6);
-    transition: opacity 1.2s ease;
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+    font-size: 21px; letter-spacing: .12em;
+    color: #fdf6e3;
+    transition: color 1.6s ease;
   }
-  .caption p.faded { opacity: 0.35; }
+  #statusLine.warn { color: #ffb3a3; animation: warnPulse 2.6s ease-in-out infinite; }
+  #statusLine.near { color: #ffd9b0; }
+  @keyframes warnPulse { 0%, 100% { opacity: .72; } 50% { opacity: 1; } }
 
-  .controls {
-    position: fixed;
-    left: 50%;
-    transform: translateX(-50%);
-    bottom: calc(18px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-    justify-content: center;
-    max-width: calc(100vw - 24px);
-    padding: 8px;
+  #todayChip {
+    margin-top: 14px;
+    display: inline-flex; flex-direction: column; align-items: center; gap: 2px;
+    padding: 8px 20px;
     border-radius: 999px;
-    background: rgba(10, 18, 38, 0.42);
-    border: 1px solid rgba(255, 236, 196, 0.22);
-    backdrop-filter: blur(14px) saturate(1.25);
-    -webkit-backdrop-filter: blur(14px) saturate(1.25);
-    box-shadow: 0 12px 40px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.12);
+    background: rgba(10, 26, 52, .42);
+    border: 1px solid rgba(190, 220, 255, .28);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    font-size: 14px; letter-spacing: .08em; color: #eaf2ff;
+    transition: background 1.6s ease, border-color 1.6s ease;
   }
-  .seg {
-    flex: none;
-    display: flex;
-    gap: 2px;
-    padding: 3px;
-    border-radius: 999px;
-    background: rgba(255,255,255,0.07);
+  #todayChip[hidden] { display: none; }
+  #todayChip .chip-main { display: inline-flex; align-items: center; gap: 8px; }
+  #todayChip .chip-dot {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: radial-gradient(circle, #fff8e6 0%, #ffd98c 55%, rgba(255, 190, 90, 0) 100%);
+    box-shadow: 0 0 10px 3px rgba(255, 205, 120, .55);
   }
-  button {
-    white-space: nowrap;
-    flex: none;
-    appearance: none;
-    border: 0;
-    font: inherit;
-    cursor: pointer;
-    min-height: 42px;
-    border-radius: 999px;
-    color: rgba(240, 242, 250, 0.85);
-    background: transparent;
-    transition: background 0.25s ease, color 0.25s ease, transform 0.15s ease;
+  #todayChip .chip-memo { font-size: 12px; color: rgba(215, 230, 255, .75); max-width: 70vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  body.warned #todayChip { background: rgba(56, 14, 22, .45); border-color: rgba(255, 160, 140, .35); }
+  body.warned #todayChip .chip-dot {
+    background: radial-gradient(circle, #fff0e8 0%, #ff9a7a 55%, rgba(255, 110, 80, 0) 100%);
+    box-shadow: 0 0 10px 3px rgba(255, 120, 90, .55);
   }
-  button:active { transform: scale(0.97); }
-  button:focus-visible { outline: 2px solid rgba(255, 222, 160, 0.9); outline-offset: 2px; }
-  .seg button {
+
+  /* ---------- 今日の光の帯 ---------- */
+  .light-band {
+    margin-top: 10px;
+    min-height: 66px;
+    max-width: min(94vw, 580px);
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+    gap: 0 10px;
+    padding: 2px 8px;
+  }
+  .light-band .band-empty {
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+    font-size: 12px; letter-spacing: .24em; text-indent: .24em;
+    color: rgba(205, 224, 252, .42);
+    text-shadow: 0 1px 10px rgba(2, 8, 24, .8);
+  }
+  .band-light {
+    display: flex; flex-direction: column; align-items: center; gap: 1px;
+    padding: 8px 3px 2px;
+    min-width: 44px;
+  }
+  .band-light[data-amount="1"] .orb-ball { width: 26px; height: 26px; }
+  .band-light[data-amount="2"] .orb-ball { width: 34px; height: 34px; }
+  .band-light[data-amount="3"] .orb-ball { width: 42px; height: 42px; }
+  .band-light .band-time {
+    font-size: 9.5px; letter-spacing: .06em;
+    color: rgba(220, 234, 255, .62);
+    text-shadow: 0 1px 8px rgba(2, 8, 24, .85);
+  }
+  .band-light:active .orb-ball { filter: brightness(1.25); }
+  .band-light.pop { animation: bandPop .65s cubic-bezier(.22, .9, .3, 1); }
+  @keyframes bandPop {
+    0% { transform: scale(.4); opacity: 0; }
+    55% { transform: scale(1.22); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .light-band.compact { gap: 0 1px; }
+  .light-band.compact .band-light { min-width: 36px; padding-top: 6px; }
+  .light-band.compact .band-light[data-amount="1"] .orb-ball { width: 20px; height: 20px; }
+  .light-band.compact .band-light[data-amount="2"] .orb-ball { width: 26px; height: 26px; }
+  .light-band.compact .band-light[data-amount="3"] .orb-ball { width: 32px; height: 32px; }
+  .light-band.compact .band-time { display: none; }
+  .fly-light {
+    position: fixed; z-index: 30; pointer-events: none;
+    border-radius: 50%;
+    background: radial-gradient(circle, #fffdf4 0%, #ffe3a6 38%, rgba(255, 196, 102, .35) 68%, rgba(255, 196, 102, 0) 100%);
+    box-shadow: 0 0 26px 10px rgba(255, 205, 120, .55);
+    transform: translate(-50%, -50%);
+  }
+  body.warned .fly-light {
+    background: radial-gradient(circle, #fff1e8 0%, #ffa07e 38%, rgba(255, 110, 80, .35) 68%, rgba(255, 110, 80, 0) 100%);
+    box-shadow: 0 0 26px 10px rgba(255, 120, 90, .55);
+  }
+
+  .orbs {
+    margin-top: auto;
+    display: flex; align-items: flex-end; justify-content: center;
+    gap: clamp(10px, 5vw, 52px);
     padding: 0 16px;
-    font-size: 14px;
-    letter-spacing: 0.12em;
   }
-  .seg button[aria-pressed="true"] {
-    background: linear-gradient(180deg, rgba(255, 226, 168, 0.92), rgba(255, 196, 116, 0.88));
-    color: #3a2a12;
-    font-weight: 700;
-    box-shadow: 0 0 18px rgba(255, 205, 130, 0.45);
+  .orb {
+    display: flex; flex-direction: column; align-items: center; gap: 16px;
+    padding: 26px 4px 6px;
+    min-width: 80px;
   }
-  .miracle-btn {
-    padding: 0 20px;
-    font-size: 14px;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    color: #fff8e8;
-    background: radial-gradient(120% 160% at 50% 0%, rgba(255,214,150,0.55), rgba(255,160,90,0.28) 55%, rgba(140,110,255,0.25));
-    border: 1px solid rgba(255, 226, 170, 0.55);
-    box-shadow: 0 0 22px rgba(255, 190, 110, 0.35), inset 0 1px 0 rgba(255,255,255,0.35);
+  /* 玉は実体ではなく、粒が集まった光の集合体として canvas に描く。
+     .orb-ball は配置と浮遊（JSの transform）のための器だけ */
+  .orb-ball {
+    position: relative;
+    flex: none;
+    pointer-events: none;
+    will-change: transform;
   }
-  .sound-btn {
-    padding: 0 14px;
-    font-size: 13px;
-    letter-spacing: 0.1em;
-    background: rgba(255,255,255,0.07);
+  .orb-canvas {
+    position: absolute; left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    display: block;
+    pointer-events: none;
   }
-  .sound-btn[aria-pressed="false"] { opacity: 0.55; }
+  .orb[data-amount="1"] .orb-ball { width: 46px; height: 46px; }
+  .orb[data-amount="2"] .orb-ball { width: 68px; height: 68px; }
+  .orb[data-amount="3"] .orb-ball { width: 92px; height: 92px; }
+  .orb-label {
+    white-space: nowrap;
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+    font-size: 16px; letter-spacing: .3em; text-indent: .3em;
+    color: rgba(232, 242, 255, .78);
+    text-shadow: 0 1px 10px rgba(2, 8, 24, .85);
+    transition: color .4s ease;
+    will-change: transform;
+  }
+  .orb:active .orb-ball { filter: brightness(1.18); }
+  /* 選択中は輪郭で示さず、粒が集まって明るくなる（JS側） */
+  .orb.selected .orb-label { color: #fff3d6; }
 
-  @media (max-width: 560px) {
-    .controls { flex-wrap: nowrap; border-radius: 999px; padding: 6px; gap: 6px; bottom: calc(12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
-    .seg { padding: 2px; }
-    .seg button { padding: 0 10px; font-size: 13px; min-height: 38px; }
-    .miracle-btn { padding: 0 13px; font-size: 13px; min-height: 40px; white-space: nowrap; }
-    .sound-btn { padding: 0 10px; font-size: 12px; min-height: 40px; white-space: nowrap; }
+  .streak {
+    margin-top: clamp(26px, 6vh, 54px);
+    margin-bottom: calc(96px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    text-align: center;
+    text-shadow: 0 1px 10px rgba(2, 8, 24, .85);
+  }
+  .streak p {
+    margin: 0;
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+    font-size: 15px; letter-spacing: .22em; text-indent: .22em;
+    color: rgba(220, 234, 255, .85);
+  }
+  .streak strong { font-size: 19px; color: #fff3d6; font-weight: 600; transition: color 1.6s ease; }
+  body.warned .streak strong { color: #ffc9b8; }
+  #streakDots { margin-top: 10px; display: flex; justify-content: center; flex-wrap: wrap; gap: 7px; max-width: 86vw; min-height: 8px; }
+  #streakDots i {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: radial-gradient(circle, #fff8e6 0%, #ffd98c 60%, rgba(255, 190, 90, 0) 100%);
+    box-shadow: 0 0 8px 2px rgba(255, 205, 120, .5);
+    transition: background 1.6s ease, box-shadow 1.6s ease;
+  }
+  body.warned #streakDots i {
+    background: radial-gradient(circle, #fff0e8 0%, #ff9a7a 60%, rgba(255, 110, 80, 0) 100%);
+    box-shadow: 0 0 8px 2px rgba(255, 120, 90, .5);
+  }
+
+  /* ---------- パネル（暦・設定） ---------- */
+  .panel-wrap {
+    height: 100%;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: calc(max(env(safe-area-inset-top, 0px), 16px)) 16px calc(104px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    display: flex; justify-content: center; align-items: flex-start;
+  }
+  .panel {
+    width: 100%; max-width: 520px;
+    margin-top: 8px;
+    padding: 22px 20px 26px;
+    border-radius: 24px;
+    background: rgba(9, 23, 48, .55);
+    border: 1px solid rgba(170, 205, 255, .2);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, .35);
+    transition: background 1.6s ease, border-color 1.6s ease;
+  }
+  body.warned .panel { background: rgba(48, 13, 22, .55); border-color: rgba(255, 160, 140, .24); }
+  .panel h2 {
+    margin: 0;
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+    font-size: 19px; font-weight: 600; letter-spacing: .3em; text-indent: .3em;
+    text-align: center; color: #fdf6e3;
+  }
+
+  .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .cal-nav {
+    width: 44px; height: 44px; border-radius: 50%;
+    font-size: 20px; color: rgba(225, 238, 255, .9);
+    background: rgba(140, 180, 240, .1);
+    display: grid; place-items: center;
+  }
+  .cal-nav:disabled { opacity: .25; cursor: default; }
+  .cal-week, .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .cal-week span { text-align: center; font-size: 12px; padding: 8px 0 6px; color: rgba(205, 224, 252, .65); letter-spacing: .1em; }
+  .cal-week span:first-child { color: rgba(255, 180, 170, .8); }
+  .cal-week span:last-child { color: rgba(165, 205, 255, .85); }
+  .cal-cell {
+    position: relative;
+    min-width: 0;
+    min-height: 52px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    border-radius: 14px;
+    font-size: 13px; color: rgba(228, 239, 255, .88);
+  }
+  .cal-dots { display: flex; align-items: center; justify-content: center; gap: 1px; min-height: 16px; }
+  .cal-cell .cal-dot { border-radius: 50%; flex: none; }
+  .cal-cell .cal-dot.none { width: 5px; height: 5px; background: rgba(190, 215, 250, .18); }
+  .cal-cell .cal-dot.a1 { width: 6px; height: 6px; background: radial-gradient(circle, #fff6dd 0%, rgba(255, 214, 140, .75) 60%, rgba(255, 200, 110, 0) 100%); box-shadow: 0 0 5px 2px rgba(255, 205, 120, .35); }
+  .cal-cell .cal-dot.a2 { width: 8px; height: 8px; background: radial-gradient(circle, #fffaf0 0%, #ffe3a6 55%, rgba(255, 200, 110, 0) 100%); box-shadow: 0 0 8px 2px rgba(255, 208, 128, .5); }
+  .cal-cell .cal-dot.a3 { width: 11px; height: 11px; background: radial-gradient(circle, #fffdf6 0%, #ffe9b8 45%, rgba(255, 196, 102, .25) 75%, rgba(255, 196, 102, 0) 100%); box-shadow: 0 0 11px 3px rgba(255, 210, 130, .62); }
+  .cal-cell .cal-more { font-size: 9.5px; color: rgba(255, 238, 194, .85); letter-spacing: 0; white-space: nowrap; }
+  .cal-cell.warn-day { background: rgba(255, 92, 70, .13); }
+  .cal-cell.warn-day .cal-dot.a1, .cal-cell.warn-day .cal-dot.a2, .cal-cell.warn-day .cal-dot.a3 {
+    background: radial-gradient(circle, #fff1e8 0%, #ffa07e 55%, rgba(255, 110, 80, 0) 100%);
+    box-shadow: 0 0 10px 3px rgba(255, 120, 90, .5);
+  }
+  .cal-cell.today { box-shadow: inset 0 0 0 1.5px rgba(255, 232, 190, .8); }
+  .cal-cell:disabled { opacity: .32; cursor: default; }
+  .cal-cell.empty { visibility: hidden; }
+  .cal-legend {
+    margin-top: 16px; padding-top: 14px;
+    border-top: 1px solid rgba(170, 205, 255, .14);
+    display: flex; flex-wrap: wrap; gap: 8px 18px; justify-content: center;
+    font-size: 12px; color: rgba(212, 228, 252, .75); letter-spacing: .06em;
+  }
+  .cal-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .cal-legend i { border-radius: 50%; background: radial-gradient(circle, #fffaf0 0%, #ffe3a6 55%, rgba(255, 200, 110, 0) 100%); box-shadow: 0 0 8px 2px rgba(255, 208, 128, .45); }
+  .cal-legend .lg1 i { width: 8px; height: 8px; }
+  .cal-legend .lg2 i { width: 12px; height: 12px; }
+  .cal-legend .lg3 i { width: 16px; height: 16px; }
+  .cal-legend .lgw i { width: 12px; height: 12px; border-radius: 4px; background: rgba(255, 92, 70, .3); box-shadow: none; }
+  .cal-note { margin: 12px 0 0; text-align: center; font-size: 12px; color: rgba(200, 220, 250, .6); letter-spacing: .06em; }
+
+  .set-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 18px 2px;
+    border-bottom: 1px solid rgba(170, 205, 255, .13);
+  }
+  .set-row .set-label { font-size: 15px; letter-spacing: .08em; color: #eef4ff; }
+  .set-row .set-sub { margin-top: 4px; font-size: 12px; color: rgba(202, 222, 252, .65); letter-spacing: .04em; line-height: 1.6; }
+  .stepper { display: inline-flex; align-items: center; gap: 4px; flex: none; }
+  .stepper button {
+    width: 42px; height: 42px; border-radius: 50%;
+    font-size: 20px; color: #ffeec2;
+    background: rgba(255, 214, 140, .1);
+    border: 1px solid rgba(255, 220, 160, .3);
+    display: grid; place-items: center;
+  }
+  .stepper button:disabled { opacity: .3; cursor: default; }
+  .stepper .step-val { min-width: 58px; text-align: center; font-size: 17px; letter-spacing: .06em; }
+  .switch {
+    flex: none; width: 58px; height: 34px; border-radius: 999px; position: relative;
+    background: rgba(150, 185, 240, .22);
+    border: 1px solid rgba(190, 220, 255, .3);
+    transition: background .3s ease;
+  }
+  .switch::after {
+    content: ""; position: absolute; top: 3px; left: 3px;
+    width: 26px; height: 26px; border-radius: 50%;
+    background: radial-gradient(circle at 42% 38%, #ffffff 0%, #dbe9ff 70%);
+    transition: transform .3s ease;
+  }
+  .switch[aria-pressed="true"] { background: rgba(255, 205, 120, .45); border-color: rgba(255, 224, 170, .6); }
+  .switch[aria-pressed="true"]::after { transform: translateX(24px); background: radial-gradient(circle at 42% 38%, #fffdf4 0%, #ffe3a6 70%); box-shadow: 0 0 12px 3px rgba(255, 208, 128, .55); }
+  .file-btns { display: flex; flex-direction: column; gap: 12px; padding: 20px 0 4px; }
+  .file-btn {
+    padding: 14px 18px; border-radius: 16px;
+    font-size: 15px; letter-spacing: .1em; text-align: center;
+    color: #fff3d6;
+    background: rgba(255, 214, 140, .12);
+    border: 1px solid rgba(255, 220, 160, .38);
+  }
+  .file-btn:active { background: rgba(255, 214, 140, .24); }
+  .set-note { margin: 14px 2px 0; font-size: 12px; line-height: 1.8; color: rgba(202, 222, 252, .62); letter-spacing: .04em; }
+  .set-summary { margin: 18px 0 0; text-align: center; font-size: 13px; letter-spacing: .1em; color: rgba(220, 234, 255, .8); }
+
+  /* ---------- タブバー ---------- */
+  .tabbar {
+    position: fixed; left: 50%; transform: translateX(-50%);
+    bottom: calc(14px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    display: flex; gap: 4px;
+    padding: 6px;
+    border-radius: 999px;
+    background: rgba(8, 21, 44, .58);
+    border: 1px solid rgba(170, 205, 255, .22);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 12px 34px rgba(0, 0, 0, .4);
+    z-index: 20;
+    transition: background 1.6s ease, border-color 1.6s ease;
+  }
+  body.warned .tabbar { background: rgba(44, 12, 20, .6); border-color: rgba(255, 160, 140, .26); }
+  .tabbar button {
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    padding: 7px 20px 6px;
+    border-radius: 999px;
+    font-size: 12px; letter-spacing: .18em; text-indent: .18em; white-space: nowrap; min-width: 86px;
+    color: rgba(212, 228, 252, .72);
+  }
+  .tabbar button i {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: rgba(190, 215, 250, .35);
+    transition: background .35s ease, box-shadow .35s ease;
+  }
+  .tabbar button[aria-selected="true"] { color: #fff3d6; background: rgba(255, 214, 140, .13); }
+  .tabbar button[aria-selected="true"] i {
+    background: radial-gradient(circle, #fff8e6 0%, #ffd98c 65%, rgba(255, 190, 90, 0) 100%);
+    box-shadow: 0 0 9px 3px rgba(255, 205, 120, .55);
+  }
+
+  /* ---------- シート・ダイアログ ---------- */
+  .backdrop {
+    position: fixed; inset: 0; z-index: 40;
+    background: rgba(3, 8, 20, .52);
+    backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+    display: flex; align-items: flex-end; justify-content: center;
+  }
+  .backdrop[hidden] { display: none; }
+  .sheet {
+    width: 100%; max-width: 520px;
+    max-height: 88dvh; overflow-y: auto;
+    padding: 22px 22px calc(22px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    border-radius: 26px 26px 0 0;
+    background: rgba(11, 27, 55, .82);
+    border: 1px solid rgba(170, 205, 255, .26); border-bottom: 0;
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    animation: sheetUp .38s cubic-bezier(.22, .9, .3, 1);
+  }
+  @keyframes sheetUp { from { transform: translateY(46px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  .sheet h3 {
+    margin: 0 0 4px; text-align: center;
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+    font-size: 18px; font-weight: 600; letter-spacing: .18em; text-indent: .18em; color: #fdf6e3;
+  }
+  .sheet .sheet-sub { margin: 0 0 18px; text-align: center; font-size: 12px; color: rgba(205, 224, 252, .65); letter-spacing: .08em; }
+  .sheet-orbs { display: flex; align-items: flex-end; justify-content: center; gap: clamp(14px, 6vw, 40px); }
+  .sheet-orb { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 18px 6px 4px; min-width: 72px; opacity: .88; transition: opacity .3s ease; }
+  .sheet-orb[data-amount="1"] .orb-ball { width: 36px; height: 36px; }
+  .sheet-orb[data-amount="2"] .orb-ball { width: 52px; height: 52px; }
+  .sheet-orb[data-amount="3"] .orb-ball { width: 70px; height: 70px; }
+  .sheet-orb .orb-label { font-size: 14px; }
+  .sheet-orb.selected { opacity: 1; }
+  .sheet-orb.selected .orb-label { color: #fff3d6; }
+  .sheet-fields { margin-top: 20px; display: flex; flex-direction: column; gap: 14px; }
+  .sheet-fields label { display: flex; flex-direction: column; gap: 7px; font-size: 13px; letter-spacing: .12em; color: rgba(215, 231, 255, .85); }
+  .sheet-fields input {
+    font: inherit; font-size: 16px; letter-spacing: .04em;
+    color: #f2f7ff;
+    background: rgba(140, 180, 240, .1);
+    border: 1px solid rgba(170, 205, 255, .3);
+    border-radius: 13px;
+    padding: 11px 14px;
+    min-height: 46px;
+    width: 100%;
+  }
+  .sheet-fields input[type="time"] { width: auto; align-self: flex-start; min-width: 148px; }
+  .sheet-fields input::placeholder { color: rgba(190, 212, 248, .45); }
+  .sheet-actions { margin-top: 22px; display: flex; flex-direction: column; gap: 10px; }
+  .btn-primary {
+    padding: 14px 18px; border-radius: 16px;
+    font-size: 16px; letter-spacing: .24em; text-indent: .24em;
+    color: #2a1c05; font-weight: 600;
+    background: linear-gradient(180deg, #ffeec2, #ffd98c);
+    box-shadow: 0 6px 26px rgba(255, 200, 110, .35);
+  }
+  .btn-primary:active { filter: brightness(1.06); }
+  .btn-ghost {
+    padding: 12px 18px; border-radius: 16px;
+    font-size: 14px; letter-spacing: .16em; text-indent: .16em;
+    color: rgba(220, 234, 255, .85);
+    background: rgba(140, 180, 240, .08);
+    border: 1px solid rgba(170, 205, 255, .22);
+  }
+  .btn-clear { color: rgba(255, 190, 175, .9); border-color: rgba(255, 160, 140, .3); background: rgba(255, 110, 85, .07); }
+  .sheet-actions .row { display: flex; gap: 10px; }
+  .sheet-actions .row > button { flex: 1; }
+
+  .day-list { display: flex; flex-direction: column; gap: 8px; }
+  .day-empty { margin: 6px 0 2px; text-align: center; font-size: 13px; letter-spacing: .1em; color: rgba(205, 224, 252, .62); }
+  .day-row {
+    display: flex; align-items: center; gap: 6px;
+    padding: 6px 8px 6px 14px;
+    border-radius: 16px;
+    background: rgba(140, 180, 240, .08);
+    border: 1px solid rgba(170, 205, 255, .18);
+  }
+  .day-row-main {
+    flex: 1; min-width: 0;
+    display: flex; align-items: center; gap: 12px;
+    text-align: left; padding: 6px 0;
+  }
+  .day-row-dot { border-radius: 50%; flex: none; background: radial-gradient(circle, #fffaf0 0%, #ffe3a6 55%, rgba(255, 200, 110, 0) 100%); box-shadow: 0 0 10px 3px rgba(255, 208, 128, .5); }
+  .day-row-dot.a1 { width: 10px; height: 10px; }
+  .day-row-dot.a2 { width: 15px; height: 15px; }
+  .day-row-dot.a3 { width: 20px; height: 20px; }
+  body.warned .day-row-dot { background: radial-gradient(circle, #fff1e8 0%, #ffa07e 55%, rgba(255, 110, 80, 0) 100%); box-shadow: 0 0 10px 3px rgba(255, 120, 90, .5); }
+  .day-row-text { min-width: 0; }
+  .day-row-title { font-size: 15px; letter-spacing: .08em; color: #eef4ff; white-space: nowrap; }
+  .day-row-memo { margin-top: 2px; font-size: 12px; color: rgba(212, 228, 252, .7); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .day-row-del {
+    flex: none; padding: 8px 12px; border-radius: 999px;
+    font-size: 12px; letter-spacing: .12em;
+    color: rgba(255, 190, 175, .92);
+    background: rgba(255, 110, 85, .08);
+    border: 1px solid rgba(255, 160, 140, .28);
+  }
+
+  .dialog {
+    width: calc(100% - 40px); max-width: 420px;
+    margin: auto;
+    padding: 26px 24px 22px;
+    border-radius: 24px;
+    background: rgba(11, 27, 55, .9);
+    border: 1px solid rgba(170, 205, 255, .28);
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    text-align: center;
+    animation: sheetUp .32s cubic-bezier(.22, .9, .3, 1);
+  }
+  .dialog h3 {
+    margin: 0 0 12px;
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+    font-size: 17px; letter-spacing: .16em; text-indent: .16em; color: #fdf6e3;
+  }
+  .dialog p { margin: 0; font-size: 14px; line-height: 1.9; color: rgba(226, 238, 255, .9); letter-spacing: .04em; }
+  .dialog .sheet-actions { margin-top: 20px; }
+
+  #toast {
+    position: fixed; left: 50%; transform: translate(-50%, 16px);
+    bottom: calc(96px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    z-index: 60;
+    max-width: calc(100vw - 48px);
+    padding: 11px 22px; border-radius: 999px;
+    background: rgba(10, 26, 52, .82);
+    border: 1px solid rgba(190, 220, 255, .32);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    font-size: 13.5px; letter-spacing: .08em; color: #eef4ff;
+    opacity: 0; pointer-events: none;
+    transition: opacity .35s ease, transform .35s ease;
+    text-align: center;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (prefers-reduced-motion: reduce) {
+    #statusLine.warn { animation: none; }
+    .sheet, .dialog, .band-light.pop { animation: none; }
+  }
+  @media (max-height: 620px) {
+    .orb[data-amount="3"] .orb-ball { width: 72px; height: 72px; }
+    .orb[data-amount="2"] .orb-ball { width: 54px; height: 54px; }
+    .orb[data-amount="1"] .orb-ball { width: 38px; height: 38px; }
+    .streak { margin-top: 16px; }
   }
 </style>
 </head>
 <body>
-<canvas id="stage" aria-label="光の水面。触れると光が生まれ、長押しして離すと大きく弾けます。"></canvas>
+<canvas id="scene" aria-hidden="true"></canvas>
 
-<header class="caption">
-  <h1>光の奇跡</h1>
-  <p id="hint">水面に触れてみて　—　長く押して、そっと離すと</p>
-</header>
+<main>
+  <!-- 水辺 -->
+  <section class="screen" id="screen-water" aria-label="水辺">
+    <div class="top-info">
+      <p id="dateLine"></p>
+      <p id="statusLine" role="status"></p>
+      <button id="todayChip" type="button" hidden aria-label="今日の光の一覧を開く">
+        <span class="chip-main"><span class="chip-dot" aria-hidden="true"></span><span id="todayChipText"></span><span aria-hidden="true">›</span></span>
+        <span class="chip-memo" id="todayChipMemo" hidden></span>
+      </button>
+    </div>
 
-<nav class="controls" aria-label="場面と音の切り替え">
-  <div class="seg" role="group" aria-label="時間帯">
-    <button type="button" data-mode="dusk" aria-pressed="false">宵</button>
-    <button type="button" data-mode="night" aria-pressed="true">夜</button>
-    <button type="button" data-mode="dawn" aria-pressed="false">明け方</button>
-  </div>
-  <button type="button" class="miracle-btn" id="miracleBtn">奇跡を起こす</button>
-  <button type="button" class="sound-btn" id="soundBtn" aria-pressed="true">音あり</button>
+    <div class="light-band" id="lightBand" role="group" aria-label="今日の光の帯"></div>
+
+    <div class="orbs" role="group" aria-label="今日の光を選ぶ">
+      <button class="orb" type="button" data-amount="1" aria-label="ほのか、小さな光を灯す" aria-pressed="false">
+        <span class="orb-ball" aria-hidden="true"><canvas class="orb-canvas"></canvas></span>
+        <span class="orb-label">ほのか</span>
+      </button>
+      <button class="orb" type="button" data-amount="2" aria-label="あかり、光を灯す" aria-pressed="false">
+        <span class="orb-ball" aria-hidden="true"><canvas class="orb-canvas"></canvas></span>
+        <span class="orb-label">あかり</span>
+      </button>
+      <button class="orb" type="button" data-amount="3" aria-label="かがやき、大きな光を灯す" aria-pressed="false">
+        <span class="orb-ball" aria-hidden="true"><canvas class="orb-canvas"></canvas></span>
+        <span class="orb-label">かがやき</span>
+      </button>
+    </div>
+
+    <div class="streak">
+      <p>光の連なり　<strong id="streakCount">0日</strong></p>
+      <div id="streakDots" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <!-- 光の暦 -->
+  <section class="screen" id="screen-calendar" aria-label="光の暦" hidden>
+    <div class="panel-wrap">
+      <div class="panel">
+        <div class="cal-head">
+          <button class="cal-nav" id="calPrev" type="button" aria-label="前の月">‹</button>
+          <h2 id="calTitle"></h2>
+          <button class="cal-nav" id="calNext" type="button" aria-label="次の月">›</button>
+        </div>
+        <div class="cal-week" aria-hidden="true">
+          <span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span>
+        </div>
+        <div class="cal-grid" id="calGrid"></div>
+        <div class="cal-legend" aria-hidden="true">
+          <span class="lg1"><i></i>ほのか</span>
+          <span class="lg2"><i></i>あかり</span>
+          <span class="lg3"><i></i>かがやき</span>
+          <span class="lgw"><i></i>赤い光の日</span>
+        </div>
+        <p class="cal-note">日をタップすると、その日の光の一覧が開きます</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 設定 -->
+  <section class="screen" id="screen-settings" aria-label="設定" hidden>
+    <div class="panel-wrap">
+      <div class="panel">
+        <h2>設定</h2>
+        <div class="set-row">
+          <div>
+            <div class="set-label">赤い光が満ちるまで</div>
+            <div class="set-sub">あかり以上の光がない日が続くと、水辺が赤く染まります</div>
+          </div>
+          <div class="stepper">
+            <button id="warnMinus" type="button" aria-label="日数を減らす">−</button>
+            <span class="step-val" id="warnVal">3日</span>
+            <button id="warnPlus" type="button" aria-label="日数を増やす">＋</button>
+          </div>
+        </div>
+        <div class="set-row">
+          <div>
+            <div class="set-label">鈴の音</div>
+            <div class="set-sub">光を灯したときに小さく鳴ります</div>
+          </div>
+          <button class="switch" id="soundSwitch" type="button" role="switch" aria-checked="true" aria-pressed="true" aria-label="鈴の音のオン・オフ"></button>
+        </div>
+        <div class="file-btns">
+          <button class="file-btn" id="exportBtn" type="button">JSONファイルに書き出す</button>
+          <button class="file-btn" id="importBtn" type="button">JSONファイルから読み込む</button>
+        </div>
+        <p class="set-note">書き出したファイルには、光の記録と設定が入ります。機種変更のときや、念のための控えにどうぞ。読み込むと、同じ光は重ならず、新しい光が加わります。</p>
+        <p class="set-summary" id="setSummary"></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav class="tabbar" role="tablist" aria-label="画面の切り替え">
+  <button type="button" role="tab" data-screen="water" aria-selected="true"><i aria-hidden="true"></i>水辺</button>
+  <button type="button" role="tab" data-screen="calendar" aria-selected="false"><i aria-hidden="true"></i>光の暦</button>
+  <button type="button" role="tab" data-screen="settings" aria-selected="false"><i aria-hidden="true"></i>設定</button>
 </nav>
 
+<!-- 編集シート -->
+<div class="backdrop" id="sheetBackdrop" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <h3 id="sheetTitle"></h3>
+    <p class="sheet-sub" id="sheetSub"></p>
+    <div class="sheet-orbs" role="group" aria-label="光の大きさ">
+      <button class="sheet-orb" type="button" data-amount="1" aria-label="ほのか" aria-pressed="false">
+        <span class="orb-ball" aria-hidden="true"><canvas class="orb-canvas"></canvas></span><span class="orb-label">ほのか</span>
+      </button>
+      <button class="sheet-orb" type="button" data-amount="2" aria-label="あかり" aria-pressed="false">
+        <span class="orb-ball" aria-hidden="true"><canvas class="orb-canvas"></canvas></span><span class="orb-label">あかり</span>
+      </button>
+      <button class="sheet-orb" type="button" data-amount="3" aria-label="かがやき" aria-pressed="false">
+        <span class="orb-ball" aria-hidden="true"><canvas class="orb-canvas"></canvas></span><span class="orb-label">かがやき</span>
+      </button>
+    </div>
+    <div class="sheet-fields">
+      <label>時刻
+        <input type="time" id="sheetTime" aria-label="時刻" />
+      </label>
+      <label>光に一言
+        <input type="text" id="sheetMemo" maxlength="60" placeholder="そっと一言（なくても大丈夫）" aria-label="光に一言" />
+      </label>
+    </div>
+    <div class="sheet-actions">
+      <button class="btn-primary" id="sheetSave" type="button">保存</button>
+      <div class="row">
+        <button class="btn-ghost btn-clear" id="sheetClear" type="button">光を消す</button>
+        <button class="btn-ghost" id="sheetClose" type="button">閉じる</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- その日の光の一覧 -->
+<div class="backdrop" id="dayBackdrop" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="dayTitle">
+    <h3 id="dayTitle"></h3>
+    <p class="sheet-sub" id="daySub"></p>
+    <div class="day-list" id="dayList"></div>
+    <div class="sheet-actions">
+      <button class="btn-primary" id="dayAdd" type="button">光を増やす</button>
+      <button class="btn-ghost" id="dayClose" type="button">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<!-- 読み込み確認 -->
+<div class="backdrop" id="confirmBackdrop" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <h3 id="confirmTitle">光を読み込む</h3>
+    <p id="confirmText"></p>
+    <div class="sheet-actions">
+      <button class="btn-primary" id="confirmYes" type="button">読み込む</button>
+      <button class="btn-ghost" id="confirmNo" type="button">やめる</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="importFile" accept=".json,application/json" hidden aria-hidden="true" tabindex="-1" />
 <script>
 (function () {
   "use strict";
 
-  var canvas = document.getElementById("stage");
-  var ctx = canvas.getContext("2d");
-  var hint = document.getElementById("hint");
-  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  /*LOGIC_START*/
+  function pad2(n) { return (n < 10 ? "0" : "") + n; }
+  function dateKeyOf(d) { return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()); }
+  function timeOf(d) { return pad2(d.getHours()) + ":" + pad2(d.getMinutes()); }
+  function isValidKey(k) {
+    if (typeof k !== "string") return false;
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(k);
+    if (!m) return false;
+    var y = +m[1], mo = +m[2], da = +m[3];
+    if (mo < 1 || mo > 12 || da < 1 || da > 31) return false;
+    var d = new Date(y, mo - 1, da);
+    return d.getFullYear() === y && d.getMonth() === mo - 1 && d.getDate() === da;
+  }
+  function isValidTime(t) { return typeof t === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(t); }
+  function keyToDate(k) {
+    var p = k.split("-");
+    return new Date(+p[0], +p[1] - 1, +p[2]);
+  }
+  function addDaysKey(k, n) {
+    var d = keyToDate(k);
+    d.setDate(d.getDate() + n);
+    return dateKeyOf(d);
+  }
+  function diffDays(a, b) { return Math.round((keyToDate(a) - keyToDate(b)) / 86400000); }
 
-  var W = 0, H = 0, DPR = 1, horizonY = 0;
+  /* 記録は日付ごとにリストで持つ: records["2026-12-15"] = [{amount, time, memo}, ...]
+     時刻順（同刻は記録順）。旧形式（日付→単一オブジェクト）は読み込み時に1件リストへ変換する */
+  function dayRecords(records, key) {
+    var list = records[key];
+    return Array.isArray(list) ? list : [];
+  }
+  function hasMedium(records, key) {
+    return dayRecords(records, key).some(function (r) { return r.amount >= 2; });
+  }
+  function totalRecordCount(records) {
+    return Object.keys(records).reduce(function (sum, k) { return sum + dayRecords(records, k).length; }, 0);
+  }
+  function sortRecords(list) {
+    /* 安定ソートなので、同刻は元の並び（記録順）が保たれる */
+    list.sort(function (a, b) { return a.time < b.time ? -1 : a.time > b.time ? 1 : 0; });
+    return list;
+  }
 
-  /* ---------- palettes ---------- */
-  // each colour: [r,g,b]
-  var PALETTES = {
-    dusk: {
-      skyTop: [38, 30, 82], skyMid: [110, 62, 118], skyLow: [246, 150, 96],
-      waterTop: [196, 110, 104], waterDeep: [26, 30, 74],
-      orb: [248, 138, 72], orbCore: [255, 226, 168],
-      hillFar: [74, 52, 104], hillMid: [52, 42, 88], hillNear: [34, 30, 70],
-      crest: [248, 205, 180], trough: [150, 122, 172], deep: [40, 44, 96],
-      mist: [246, 170, 140],
-      glow: [255, 178, 110], spark: [255, 214, 150], cool: [170, 190, 255],
-      starAlpha: 0.35
-    },
-    night: {
-      skyTop: [4, 12, 38], skyMid: [12, 38, 82], skyLow: [38, 96, 128],
-      waterTop: [30, 92, 122], waterDeep: [4, 20, 46],
-      orb: [250, 168, 84], orbCore: [255, 222, 158],
-      hillFar: [16, 42, 78], hillMid: [11, 33, 66], hillNear: [7, 24, 52],
-      crest: [168, 220, 248], trough: [46, 110, 163], deep: [11, 58, 95],
-      mist: [120, 170, 200],
-      glow: [255, 214, 140], spark: [255, 230, 170], cool: [140, 220, 255],
-      starAlpha: 1
-    },
-    dawn: {
-      skyTop: [52, 74, 128], skyMid: [150, 140, 176], skyLow: [255, 196, 150],
-      waterTop: [222, 168, 150], waterDeep: [30, 62, 96],
-      orb: [250, 166, 96], orbCore: [255, 232, 188],
-      hillFar: [92, 96, 138], hillMid: [66, 78, 116], hillNear: [42, 58, 96],
-      crest: [250, 226, 198], trough: [140, 170, 200], deep: [36, 74, 110],
-      mist: [255, 214, 190],
-      glow: [255, 206, 150], spark: [255, 232, 190], cool: [170, 225, 235],
-      starAlpha: 0.12
-    }
+  function computeStreak(records, today) {
+    var start = null;
+    if (dayRecords(records, today).length) start = today;
+    else if (dayRecords(records, addDaysKey(today, -1)).length) start = addDaysKey(today, -1);
+    if (!start) return 0;
+    var n = 0, k = start;
+    while (dayRecords(records, k).length) { n++; k = addDaysKey(k, -1); }
+    return n;
+  }
+
+  /* その日時点で「あかり以上」が最後にあった日。なければ最初の記録日。記録がなければ null */
+  function warningBaseline(records, day) {
+    var keys = Object.keys(records).filter(function (k) { return k <= day && dayRecords(records, k).length; }).sort();
+    if (!keys.length) return null;
+    var lastMedium = null;
+    keys.forEach(function (k) { if (hasMedium(records, k)) lastMedium = k; });
+    return lastMedium || keys[0];
+  }
+  function daysSinceBaseline(records, day) {
+    var base = warningBaseline(records, day);
+    return base === null ? null : diffDays(day, base);
+  }
+  function isWarningDay(records, day, warnDays) {
+    var d = daysSinceBaseline(records, day);
+    return d !== null && d >= warnDays;
+  }
+
+  function sanitizeSettings(s) {
+    if (!s || typeof s !== "object") return null;
+    var out = {};
+    var w = Math.round(Number(s.warnDays));
+    if (isFinite(w)) out.warnDays = Math.max(2, Math.min(7, w));
+    if (typeof s.sound === "boolean") out.sound = s.sound;
+    return Object.keys(out).length ? out : null;
+  }
+
+  function sanitizeRecord(r, fallbackTime) {
+    if (!r || typeof r !== "object" || Array.isArray(r)) return null;
+    var amount = Number(r.amount);
+    if (amount !== 1 && amount !== 2 && amount !== 3) return null;
+    return {
+      amount: amount,
+      time: isValidTime(r.time) ? r.time : fallbackTime,
+      memo: typeof r.memo === "string" ? r.memo.slice(0, 120) : ""
+    };
+  }
+
+  /* 読み込んだJSONを検証して {records, settings} に整える。不正なら null。
+     version:1（日付→単一オブジェクト）と version:2（日付→記録リスト）の両方を受ける。
+     time が欠けている・不正な記録は fallbackTime で補う（旧形式互換） */
+  function validateImportData(data, fallbackTime) {
+    if (!data || typeof data !== "object" || Array.isArray(data)) return null;
+    var rec = data.records;
+    if (!rec || typeof rec !== "object" || Array.isArray(rec)) return null;
+    var out = {};
+    Object.keys(rec).forEach(function (k) {
+      if (!isValidKey(k)) return;
+      var rawList = Array.isArray(rec[k]) ? rec[k] : [rec[k]];
+      var list = [];
+      rawList.forEach(function (r) {
+        var clean = sanitizeRecord(r, fallbackTime);
+        if (clean) list.push(clean);
+      });
+      if (list.length) out[k] = sortRecords(list);
+    });
+    if (!Object.keys(out).length && data.app !== "hikari-migiwa") return null;
+    return { records: out, settings: sanitizeSettings(data.settings) };
+  }
+
+  /* 読み込んだ記録を既存へ統合する。「日付＋時刻＋量」が一致する記録は
+     同一とみなして重複させず、それ以外は追加する（既存記録は消さない）。
+     追加した件数を返す */
+  function mergeRecords(records, incoming) {
+    var added = 0;
+    Object.keys(incoming).forEach(function (k) {
+      if (!Array.isArray(records[k])) records[k] = [];
+      incoming[k].forEach(function (r) {
+        var dup = records[k].some(function (e) { return e.time === r.time && e.amount === r.amount; });
+        if (!dup) { records[k].push({ amount: r.amount, time: r.time, memo: r.memo }); added++; }
+      });
+      sortRecords(records[k]);
+      if (!records[k].length) delete records[k];
+    });
+    return added;
+  }
+
+  function buildExportData(state, exportedAt, fallbackTime) {
+    var records = {};
+    Object.keys(state.records).sort().forEach(function (k) {
+      var list = dayRecords(state.records, k).map(function (r) {
+        return {
+          amount: r.amount,
+          time: isValidTime(r.time) ? r.time : fallbackTime,
+          memo: typeof r.memo === "string" ? r.memo : ""
+        };
+      });
+      if (list.length) records[k] = sortRecords(list);
+    });
+    return {
+      app: "hikari-migiwa",
+      version: 2,
+      exportedAt: exportedAt,
+      settings: { warnDays: state.settings.warnDays, sound: state.settings.sound },
+      records: records
+    };
+  }
+  /*LOGIC_END*/
+
+  var STORAGE_KEY = "hikari-migiwa-v1";
+  var AMOUNT_NAMES = { 1: "ほのか", 2: "あかり", 3: "かがやき" };
+  var WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
+  var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  var state = { records: {}, settings: { warnDays: 3, sound: true } };
+  function loadState() {
+    try {
+      var raw = window.localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      var data = JSON.parse(raw);
+      if (data && typeof data === "object") {
+        var checked = validateImportData(
+          { app: "hikari-migiwa", records: data.records || {}, settings: data.settings },
+          timeOf(new Date())
+        );
+        if (checked) {
+          state.records = checked.records;
+          if (checked.settings) {
+            if (checked.settings.warnDays) state.settings.warnDays = checked.settings.warnDays;
+            if (typeof checked.settings.sound === "boolean") state.settings.sound = checked.settings.sound;
+          }
+          /* 旧形式（1日1件）だった場合は、複数件の形へ移行して保存し直す */
+          saveState();
+        }
+      }
+    } catch (e) { /* 保存が使えない環境ではそのまま遊べる */ }
+  }
+  function saveState() {
+    try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  function $(id) { return document.getElementById(id); }
+  var els = {
+    dateLine: $("dateLine"), statusLine: $("statusLine"),
+    todayChip: $("todayChip"), todayChipText: $("todayChipText"), todayChipMemo: $("todayChipMemo"),
+    lightBand: $("lightBand"),
+    dayBackdrop: $("dayBackdrop"), dayTitle: $("dayTitle"), daySub: $("daySub"),
+    dayList: $("dayList"), dayAdd: $("dayAdd"), dayClose: $("dayClose"),
+    streakCount: $("streakCount"), streakDots: $("streakDots"),
+    calTitle: $("calTitle"), calGrid: $("calGrid"), calPrev: $("calPrev"), calNext: $("calNext"),
+    warnVal: $("warnVal"), warnMinus: $("warnMinus"), warnPlus: $("warnPlus"),
+    soundSwitch: $("soundSwitch"), setSummary: $("setSummary"),
+    sheetBackdrop: $("sheetBackdrop"), sheetTitle: $("sheetTitle"), sheetSub: $("sheetSub"),
+    sheetTime: $("sheetTime"), sheetMemo: $("sheetMemo"),
+    sheetSave: $("sheetSave"), sheetClear: $("sheetClear"), sheetClose: $("sheetClose"),
+    confirmBackdrop: $("confirmBackdrop"), confirmText: $("confirmText"),
+    confirmYes: $("confirmYes"), confirmNo: $("confirmNo"),
+    toast: $("toast"), importFile: $("importFile"), themeColor: $("themeColor")
   };
-  var mode = "night";
-  var pal = clonePalette(PALETTES.night);
-  var palTarget = PALETTES.night;
+  var orbButtons = Array.prototype.slice.call(document.querySelectorAll(".orb"));
+  var sheetOrbButtons = Array.prototype.slice.call(document.querySelectorAll(".sheet-orb"));
+  var tabButtons = Array.prototype.slice.call(document.querySelectorAll(".tabbar button"));
 
-  function clonePalette(p) {
-    var o = {};
-    for (var k in p) o[k] = Array.isArray(p[k]) ? p[k].slice() : p[k];
-    return o;
+  function todayKey() { return dateKeyOf(new Date()); }
+  function isWarnedNow() { return isWarningDay(state.records, todayKey(), state.settings.warnDays); }
+
+  var toastTimer = null;
+  function toast(msg) {
+    els.toast.textContent = msg;
+    els.toast.classList.add("show");
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { els.toast.classList.remove("show"); }, 2800);
   }
-  function rgba(c, a) { return "rgba(" + (c[0]|0) + "," + (c[1]|0) + "," + (c[2]|0) + "," + a + ")"; }
-  function mix(a, b, t) { return [a[0] + (b[0]-a[0])*t, a[1] + (b[1]-a[1])*t, a[2] + (b[2]-a[2])*t]; }
-  function easePalette(dt) {
-    var t = Math.min(1, dt * 1.6);
-    for (var k in palTarget) {
-      if (Array.isArray(palTarget[k])) pal[k] = mix(pal[k], palTarget[k], t);
-      else pal[k] += (palTarget[k] - pal[k]) * t;
+
+  /* ---------- 画面の更新 ---------- */
+  var warnTarget = 0; /* キャンバス側が参照する赤みの目標値 */
+  function refresh() {
+    var now = new Date();
+    var today = dateKeyOf(now);
+    var todayList = dayRecords(state.records, today);
+    var latest = todayList.length ? todayList[todayList.length - 1] : null;
+    var warned = isWarnedNow();
+    var since = daysSinceBaseline(state.records, today);
+    var hasAny = Object.keys(state.records).length > 0;
+    warnTarget = warned ? 1 : 0;
+    document.body.classList.toggle("warned", warned);
+    els.themeColor.setAttribute("content", warned ? "#2a0d14" : "#071126");
+
+    els.dateLine.textContent = (now.getMonth() + 1) + "月" + now.getDate() + "日（" + WEEKDAYS[now.getDay()] + "）";
+
+    els.statusLine.className = "";
+    if (warned) {
+      els.statusLine.textContent = "赤い光が満ちています";
+      els.statusLine.className = "warn";
+    } else if (hasAny && since !== null && since === state.settings.warnDays - 1 && !hasMedium(state.records, today)) {
+      els.statusLine.textContent = "光が少し弱まっています";
+      els.statusLine.className = "near";
+    } else if (todayList.length === 1) {
+      els.statusLine.textContent = "「" + AMOUNT_NAMES[latest.amount] + "」が灯っています";
+    } else if (todayList.length > 1) {
+      els.statusLine.textContent = "今日は" + todayList.length + "つの光が灯っています";
+    } else if (!hasAny) {
+      els.statusLine.textContent = "水面の光に触れてみよう";
+    } else {
+      els.statusLine.textContent = "今日の光を灯そう";
     }
+
+    if (latest) {
+      els.todayChip.hidden = false;
+      els.todayChipText.textContent = "今日の光 " + todayList.length + "件・最新 " + (isValidTime(latest.time) ? latest.time : timeOf(now));
+      if (latest.memo) {
+        els.todayChipMemo.hidden = false;
+        els.todayChipMemo.textContent = latest.memo;
+      } else {
+        els.todayChipMemo.hidden = true;
+        els.todayChipMemo.textContent = "";
+      }
+    } else {
+      els.todayChip.hidden = true;
+    }
+
+    /* 玉は記録の入口として常時同じ見た目。今日の分は帯と上の表示で分かる */
+    orbButtons.forEach(function (btn) {
+      btn.classList.remove("selected");
+      btn.setAttribute("aria-pressed", "false");
+    });
+    renderBand();
+
+    var streak = computeStreak(state.records, today);
+    els.streakCount.textContent = streak + "日";
+    var dots = Math.min(streak, 30);
+    var html = "";
+    for (var i = 0; i < dots; i++) html += "<i></i>";
+    els.streakDots.innerHTML = html;
+
+    els.warnVal.textContent = state.settings.warnDays + "日";
+    els.warnMinus.disabled = state.settings.warnDays <= 2;
+    els.warnPlus.disabled = state.settings.warnDays >= 7;
+    els.soundSwitch.setAttribute("aria-pressed", state.settings.sound ? "true" : "false");
+    els.soundSwitch.setAttribute("aria-checked", state.settings.sound ? "true" : "false");
+
+    var total = totalRecordCount(state.records);
+    var totalDays = Object.keys(state.records).filter(function (k) { return dayRecords(state.records, k).length; }).length;
+    els.setSummary.textContent = total
+      ? "これまでに灯した光　" + total + "件（" + totalDays + "日分）"
+      : "まだ光は灯っていません";
   }
 
-  /* ---------- helpers ---------- */
-  function rand(a, b) { return a + Math.random() * (b - a); }
-  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  /* ---------- 鈴の音 ---------- */
+  var audioCtx = null, masterGain = null;
+  function ensureAudio() {
+    if (!state.settings.sound) return;
+    try {
+      if (!audioCtx) {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        audioCtx = new AC();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.9;
+        masterGain.connect(audioCtx.destination);
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+    } catch (e) {}
+  }
+  function bell(freq, volume, delay) {
+    if (!state.settings.sound) return;
+    ensureAudio();
+    if (!audioCtx || !masterGain) return;
+    var t0 = audioCtx.currentTime + (delay || 0);
+    [[freq, 1], [freq * 2, 0.32], [freq * 3.01, 0.1]].forEach(function (pair) {
+      var osc = audioCtx.createOscillator();
+      var g = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = pair[0];
+      g.gain.setValueAtTime(0, t0);
+      g.gain.linearRampToValueAtTime(volume * pair[1], t0 + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 2.4);
+      osc.connect(g); g.connect(masterGain);
+      osc.start(t0); osc.stop(t0 + 2.5);
+    });
+  }
+  /* nth は今日の何件目か。件数が増えるほど音程をわずかに上げて明るくする */
+  function amountBell(amount, nth) {
+    var lift = Math.pow(2, Math.min(Math.max((nth || 1) - 1, 0), 6) * 0.6 / 12);
+    if (amount === 1) bell(523.25 * lift, 0.16, 0);
+    else if (amount === 2) bell(783.99 * lift, 0.2, 0);
+    else { bell(783.99 * lift, 0.18, 0); bell(1046.5 * lift, 0.16, 0.09); bell(1318.5 * lift, 0.13, 0.18); }
+  }
+  document.addEventListener("pointerdown", ensureAudio, { passive: true });
 
-  /* ---------- scene state ---------- */
-  var stars = [], motes = [], sparks = [], blooms = [], trails = [];
-  var pointer = { down: false, x: 0, y: 0, downAt: 0, charge: 0, moved: 0, id: null };
-  var orbPulse = 0;          // extra glow energy 0..1
-  var miracleUntil = 0;      // timestamp
-  var lastMiracleSpawn = 0;
-  var touched = false;
-  var startTime = performance.now();
+  /* ---------- 水辺の情景（Canvas） ---------- */
+  var canvas = $("scene");
+  var ctx = canvas.getContext("2d");
+  var W = 0, H = 0, DPR = 1, horizonY = 0;
+  var stars = [], motes = [], sparks = [], trails = [];
+  var warnMix = 0;
+
+  var PAL = {
+    normal: { skyTop: [6, 15, 36], skyMid: [12, 36, 70], horizon: [30, 78, 108], waterTop: [24, 74, 108], waterBot: [4, 20, 46], hillFar: [16, 42, 78], hillMid: [11, 33, 66], hillNear: [7, 24, 52], crest: [168, 220, 248], trough: [46, 110, 163], deep: [11, 58, 95], mist: [120, 170, 200], glow: [255, 214, 140], accent: [150, 222, 255], moon: [244, 240, 222] },
+    warn:   { skyTop: [28, 6, 15], skyMid: [60, 13, 24], horizon: [108, 32, 40], waterTop: [96, 34, 42], waterBot: [18, 5, 11], hillFar: [74, 30, 44], hillMid: [56, 20, 34], hillNear: [38, 13, 24], crest: [255, 190, 160], trough: [170, 70, 70], deep: [70, 22, 32], mist: [246, 150, 130], glow: [255, 122, 92], accent: [255, 150, 120], moon: [255, 214, 196] }
+  };
+  function mixC(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+  function rgba(c, a) { return "rgba(" + (c[0] | 0) + "," + (c[1] | 0) + "," + (c[2] | 0) + "," + a + ")"; }
+  function palColor(key) { return mixC(PAL.normal[key], PAL.warn[key], warnMix); }
+  function rand(a, b) { return a + Math.random() * (b - a); }
 
   function resize() {
-    DPR = Math.min(2, window.devicePixelRatio || 1);
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
     W = window.innerWidth; H = window.innerHeight;
     canvas.width = Math.round(W * DPR);
     canvas.height = Math.round(H * DPR);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    horizonY = H * 0.58;
-    seedStars();
+    horizonY = H * 0.52;
+    if (typeof clusters !== "undefined" && clusters) clusters.forEach(sizeClusterCanvas);
+    if (typeof bandClusters !== "undefined" && bandClusters) bandClusters.forEach(sizeClusterCanvas);
+    seedScene();
     initField();
     seedMountains();
   }
-
-  function seedStars() {
+  function seedScene() {
     stars = [];
-    var n = Math.round(clamp(W * H / 9000, 70, 220));
+    var n = Math.round(W * H / 9000);
     for (var i = 0; i < n; i++) {
-      stars.push({
-        x: Math.random() * W,
-        y: Math.pow(Math.random(), 1.4) * horizonY * 0.92,
-        r: rand(0.5, 1.7),
-        ph: rand(0, Math.PI * 2),
-        sp: rand(0.4, 1.6)
-      });
+      stars.push({ x: Math.random() * W, y: Math.random() * horizonY * 0.92, r: rand(0.5, 1.6), p: rand(0, Math.PI * 2), s: rand(0.4, 1.4) });
     }
+    motes = [];
+    var moteCount = reducedMotion ? 12 : 38;
+    for (var k = 0; k < moteCount; k++) motes.push(newMote(true));
   }
-  /* ---------- sea: wave-equation height field ----------
-     The same system as migiwamemo's water: every tap, stir and
-     ambient drop injects a round bump into a height field, the
-     wave equation carries it outward as a real circular ripple,
-     and the shading blends colours (never multiplies down), so
-     crests catch pale light and troughs sink into deep azure
-     instead of crushing to black. The field lives in water-plane
-     coordinates: rows near the horizon are compressed on screen
-     (PERSP), so ripples flatten with distance like a real sea
-     while staying round in the foreground. */
+  function newMote(anywhere) {
+    return {
+      x: Math.random() * W,
+      y: anywhere ? Math.random() * H : H + 10,
+      r: rand(1, 2.6),
+      vy: rand(-14, -5),
+      sway: rand(0, Math.PI * 2),
+      swaySpeed: rand(0.4, 1.1),
+      alpha: rand(0.25, 0.8)
+    };
+  }
+
+  function clampV(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function moonPos() { return { x: W * 0.8, y: H * 0.15 }; }
+  var glowPulse = 0; /* 光を灯した直後、水面と稜線の月明かりがわずかに満ちる */
+
+  /* ---------- 海：波動方程式の高さ場（みぎわメモの水面） ----------
+     タップや指の動き、時折の小さな滴が水面に丸い膨らみを入れ、
+     波動方程式が本物の円い波紋として外へ運ぶ。陰影は色混合方式で、
+     波頭は淡い光を受け、谷は黒く潰れず深い青へ沈む。場は水面平面の
+     座標で持ち、水平線近くは画面上で圧縮する（PERSP）ので、遠くの
+     波紋は平たく、手前では丸く見える。 */
   var CELL = 3, baseCELL = 3, GW = 0, GH = 0;
   var hCur = null, hPrev = null, hNext = null, hGlow = null;
   var fieldCanvas = document.createElement("canvas");
@@ -294,9 +1082,9 @@
     pendingDrops = [];
   }
 
-  /* screen y -> fractional field row (inverse of the PERSP mapping) */
+  /* 画面の y → 場の行（PERSP 写像の逆） */
   function planeRow(py) {
-    var sf = clamp((py - horizonY) / waterDepth(), 0, 1);
+    var sf = clampV((py - horizonY) / waterDepth(), 0, 1);
     return Math.pow(sf, 1 / PERSP) * (GH - 1);
   }
 
@@ -339,8 +1127,8 @@
       }
     }
     var tmp = hPrev; hPrev = hCur; hCur = hNext; hNext = tmp;
-    /* sponge band at the banks (horizon, shore, sides) so rings
-       are absorbed instead of bouncing back as directionless churn */
+    /* 岸辺（水平線・手前・左右）は吸収帯にして、波が跳ね返って
+       方向のないざわめきにならないようにする */
     var band = 5, ex, eb, ef, ey, eb2, ef2;
     for (ex = 0; ex < GW; ex++) {
       for (eb = 0; eb < band; eb++) {
@@ -358,8 +1146,7 @@
     }
   }
 
-  /* adaptive quality: if frames run long, coarsen the field a
-     step (and refine again when there is headroom) */
+  /* フレームが重ければ場を粗くし、余裕があれば戻す */
   var perfEMA = 16, perfFrames = 0;
   function perfTick(dtMs) {
     perfEMA += (dtMs - perfEMA) * 0.05;
@@ -369,12 +1156,187 @@
     else if (perfEMA < 12.5 && CELL > baseCELL) { CELL--; initField(); }
   }
 
-  /* ---------- mountains: layered ridges in air and light ----------
-     Not flat silhouettes: three ridges with irregular multi-scale
-     noise profiles, atmospheric perspective (far layers dissolve
-     toward the sky colour), an internal light gradient, soft
-     blotch texture, a rim of the orb's light along each crest,
-     and mist bands drifting between the layers. */
+  /* 波紋は高さ場へ重ねた滴として書く（みぎわメモ式）：小さく密な
+     第一波、中心の跳ね返り（沈み・盛り上がり・沈み）、広く淡い
+     第二・第三波、そして後ろに続く細かなさざなみ。
+     空の上の出来事（今日の光の帯など）は水面には書かない */
+  function addRipple(x, y, strength) {
+    if (y < horizonY - 24) return;
+    y = Math.max(y, horizonY + 6);
+    var s = clampV(strength, 0.05, 1.45);
+    if (s > 0.5) glowPulse = clampV(glowPulse + s * 0.32, 0, 1);
+    var amp = 300 * Math.pow(s, 1.55);
+    var r = 14 + s * 26;
+    dropAt(x, y, r, amp);
+    if (s < 0.34) {
+      scheduleDrop(150, x, y, r * 1.5, amp * 0.45);
+      return;
+    }
+    scheduleDrop(110, x, y, r * 0.56, -amp * 0.66);
+    scheduleDrop(150, x, y, r * 1.52, amp * 0.57);
+    scheduleDrop(300, x, y, r * 0.44, amp * 0.36);
+    scheduleDrop(350, x, y, r * 2.16, amp * 0.29);
+    scheduleDrop(520, x, y, r * 0.52, -amp * 0.28);
+    var n = s > 0.75 ? 7 : 5;
+    for (var i = 0; i < n; i++) {
+      var ang = Math.random() * Math.PI * 2;
+      var dist = r * 0.9 + Math.random() * r * 0.8;
+      scheduleDrop(480 + i * 70 + Math.random() * 40,
+        x + Math.cos(ang) * dist,
+        Math.max(horizonY + 6, y + Math.sin(ang) * dist * 0.8),
+        7 + Math.random() * 5, amp * 0.11 * (0.7 + Math.random() * 0.6));
+    }
+  }
+  /* 指で水をかき混ぜる */
+  function stirWater(x, y) {
+    dropAt(x, Math.max(y, horizonY + 6), 21, 46);
+    scheduleDrop(150, x, Math.max(y, horizonY + 6), 32, 19);
+  }
+
+  function drawWater(t, moon) {
+    flushDrops(performance.now());
+    stepField();
+    /* 光の場は本物の場を少し遅れて追う（約0.25秒）。波が過ぎた後に
+       きらめきと月の映り込みが揺れるので、波と同時に光らない */
+    for (var gi = 0; gi < hGlow.length; gi++) hGlow[gi] += (hCur[gi] - hGlow[gi]) * 0.07;
+
+    var waterTop = palColor("waterTop"), waterBot = palColor("waterBot");
+    var crest = palColor("crest"), trough = palColor("trough"), deep = palColor("deep");
+    var skyLow = palColor("horizon"), moonCol = palColor("moon"), glowCol = palColor("glow");
+    var data = fieldImg.data;
+    /* 影の行き先：明るい青を深い青へ寄せた色。形が読める暗さで、
+       黒に潰れず爽やかな青のまま */
+    var shadeR = trough[0] * 0.35 + deep[0] * 0.65;
+    var shadeG = trough[1] * 0.35 + deep[1] * 0.65;
+    var shadeB = trough[2] * 0.35 + deep[2] * 0.65;
+    var glitR = crest[0] * 0.5 + glowCol[0] * 0.5;
+    var glitG = crest[1] * 0.5 + glowCol[1] * 0.5;
+    var glitB = crest[2] * 0.5 + glowCol[2] * 0.5;
+    var midCol = mixC(waterTop, waterBot, 0.55);
+    var gxMoon = moon.x / CELL;
+
+    for (var fy = 0; fy < GH; fy++) {
+      var v = fy / Math.max(GH - 1, 1);
+      var sf = Math.pow(v, PERSP); /* この行の画面上の深さの割合 */
+      var br, bg2, bb, kk;
+      if (sf < 0.35) {
+        kk = sf / 0.35;
+        br = waterTop[0] + (midCol[0] - waterTop[0]) * kk;
+        bg2 = waterTop[1] + (midCol[1] - waterTop[1]) * kk;
+        bb = waterTop[2] + (midCol[2] - waterTop[2]) * kk;
+      } else {
+        kk = (sf - 0.35) / 0.65;
+        br = midCol[0] + (waterBot[0] - midCol[0]) * kk;
+        bg2 = midCol[1] + (waterBot[1] - midCol[1]) * kk;
+        bb = midCol[2] + (waterBot[2] - midCol[2]) * kk;
+      }
+      /* 水平線の近くでは水面が空そのものを映す */
+      if (sf < 0.16) {
+        var skyK = (1 - sf / 0.16) * 0.38;
+        br += (skyLow[0] - br) * skyK;
+        bg2 += (skyLow[1] - bg2) * skyK;
+        bb += (skyLow[2] - bb) * skyK;
+      }
+      /* 月の映り込みの柱は手前に来るほど広がる */
+      var hwPx = (30 + sf * W * 0.15) * (1 + glowPulse * 0.25);
+      var invHw = CELL / hwPx;
+      var wash = 0.06 * (1 - sf * 0.5) + glowPulse * 0.04;
+      var rowOff = fy * GW;
+      for (var fx = 0; fx < GW; fx++) {
+        var i2 = rowOff + fx;
+        var o = i2 * 4;
+        var hC = hCur[i2];
+        var hL = fx > 0 ? hCur[i2 - 1] : hC;
+        var hR = fx < GW - 1 ? hCur[i2 + 1] : hC;
+        var hU = fy > 0 ? hCur[i2 - GW] : hC;
+        var hD = fy < GH - 1 ? hCur[i2 + GW] : hC;
+        /* 左上からの光を受けた傾き、高さそのもの、曲率。合わせて
+           うねりの立体感を作る。柔らかな飽和で重なる波も滑らかに */
+        var raw = (hL - hR) * 0.030 + (hU - hD) * 0.017 + hC * 0.0028
+                + (4 * hC - hL - hR - hU - hD) * 0.0032;
+        var s = raw / (1 + Math.abs(raw));
+        var sh = s >= 0 ? Math.pow(s, 1.18) : -Math.pow(-s, 1.18);
+        var rC, gC, bC;
+        if (sh >= 0) {
+          var kc = sh * 0.82;
+          rC = br + (crest[0] - br) * kc;
+          gC = bg2 + (crest[1] - bg2) * kc;
+          bC = bb + (crest[2] - bb) * kc;
+        } else {
+          var kt = -sh * 0.88;
+          rC = br + (shadeR - br) * kt;
+          gC = bg2 + (shadeG - bg2) * kt;
+          bC = bb + (shadeB - bb) * kt;
+        }
+        /* 遅れた傾きがきらめきと映り込みを駆動するので、どちらも
+           実際の波の面に乗って、波と一緒に砕ける */
+        var glC = hGlow[i2];
+        var glL = fx > 0 ? hGlow[i2 - 1] : glC;
+        var glR = fx < GW - 1 ? hGlow[i2 + 1] : glC;
+        var glU = fy > 0 ? hGlow[i2 - GW] : glC;
+        var glD = fy < GH - 1 ? hGlow[i2 + GW] : glC;
+        var rawG = (glL - glR) * 0.030 + (glU - glD) * 0.017 + glC * 0.0050;
+        var sG = rawG / (1 + Math.abs(rawG));
+        if (sG > 0.46) {
+          var sp = (sG - 0.46) * 0.35;
+          rC += sp * glitR * 0.16; gC += sp * glitG * 0.16; bC += sp * glitB * 0.16;
+        }
+        var dx = (fx - gxMoon) * invHw;
+        if (dx > -1 && dx < 1) {
+          var fall = 1 - dx * dx;
+          fall *= fall;
+          var glint = Math.max(0, sG - 0.08) + Math.max(0, -sG - 0.26) * 0.5;
+          var add = fall * (wash + glint * (0.45 + glowPulse * 0.45));
+          if (add > 0.30) add = 0.30;
+          rC += moonCol[0] * add;
+          gC += moonCol[1] * add;
+          bC += moonCol[2] * add;
+        }
+        data[o] = rC; data[o + 1] = gC; data[o + 2] = bC;
+      }
+    }
+    fieldCtx.putImageData(fieldImg, 0, 0);
+
+    /* 平面を横帯ごとに画面へ敷く。各帯は透視写像で伸ばした場の
+       切り取りで、帯の継ぎ目でも色は連続する */
+    var depth = waterDepth();
+    var bands = 26;
+    ctx.imageSmoothingEnabled = true;
+    for (var b = 0; b < bands; b++) {
+      var sf0 = b / bands, sf1 = (b + 1) / bands;
+      var sy0 = horizonY + depth * sf0;
+      var sy1 = horizonY + depth * sf1;
+      var srcY0 = Math.pow(sf0, 1 / PERSP) * GH;
+      var srcY1 = Math.pow(sf1, 1 / PERSP) * GH;
+      ctx.drawImage(fieldCanvas, 0, srcY0, GW, Math.max(0.5, srcY1 - srcY0),
+        -CELL, sy0, GW * CELL, (sy1 - sy0) + 0.7);
+    }
+
+    /* 水面に休む月明かりのたまり */
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    var pool = ctx.createRadialGradient(moon.x, horizonY + depth * 0.16, 0,
+      moon.x, horizonY + depth * 0.16, W * 0.42);
+    pool.addColorStop(0, rgba(moonCol, 0.08 + glowPulse * 0.10));
+    pool.addColorStop(1, rgba(moonCol, 0));
+    ctx.fillStyle = pool;
+    ctx.fillRect(0, horizonY, W, depth);
+    ctx.restore();
+
+    /* 海と空の境の霞。水平線が溶ける */
+    var mistCol = mixC(palColor("mist"), skyLow, 0.35);
+    var hz = ctx.createLinearGradient(0, horizonY, 0, horizonY + depth * 0.20);
+    hz.addColorStop(0, rgba(mistCol, 0.30));
+    hz.addColorStop(1, rgba(mistCol, 0));
+    ctx.fillStyle = hz;
+    ctx.fillRect(0, horizonY, W, depth * 0.20);
+  }
+
+  /* ---------- 山：空気と光の中の多層の稜線 ----------
+     平たいシルエットではなく、不規則な多重スケールのノイズの稜線を
+     3層重ねる。遠い層ほど空の色へ溶ける大気遠近、内部の光の
+     グラデーション、柔らかな斑の質感、稜線に沿う月明かりの縁、
+     層の間を漂う霧の帯で、絵ではなく空気の中の山として描く */
   var ridgeLayers = [];
   var softWhite = null, softBlack = null;
 
@@ -409,9 +1371,9 @@
   function seedMountains() {
     if (!softWhite) { softWhite = makeSoftSprite("255,250,240"); softBlack = makeSoftSprite("4,8,20"); }
     var defs = [
-      { seed: 11, amp: 0.160, envBase: 0.50, envPow: 1.2, colKey: "hillFar",  skyMix: 0.42, rim: 0.50, mist: 0.24 },
-      { seed: 23, amp: 0.120, envBase: 0.34, envPow: 1.4, colKey: "hillMid",  skyMix: 0.24, rim: 0.75, mist: 0.20 },
-      { seed: 37, amp: 0.085, envBase: 0.10, envPow: 1.7, colKey: "hillNear", skyMix: 0.10, rim: 1.00, mist: 0.22 }
+      { seed: 11, amp: 0.145, envBase: 0.50, envPow: 1.2, colKey: "hillFar",  skyMix: 0.42, rim: 0.50, mist: 0.22 },
+      { seed: 23, amp: 0.110, envBase: 0.34, envPow: 1.4, colKey: "hillMid",  skyMix: 0.24, rim: 0.75, mist: 0.18 },
+      { seed: 37, amp: 0.078, envBase: 0.10, envPow: 1.7, colKey: "hillNear", skyMix: 0.10, rim: 1.00, mist: 0.20 }
     ];
     ridgeLayers = defs.map(function (d) {
       var N = 240, pts = [];
@@ -419,11 +1381,10 @@
         var u = i / N;
         var edge = Math.pow(Math.abs(u - 0.5) * 2, d.envPow);
         var env = d.envBase + (1 - d.envBase) * edge;
-        var n = fbm(u * clamp(W / 520, 1, 2.6), d.seed);
+        var n = fbm(u * clampV(W / 520, 1, 2.6), d.seed);
         var h = env * (0.24 + 0.85 * Math.pow(n, 1.35) + 0.60 * Math.pow(n, 3.2));
         pts.push(Math.min(1.12, h));
       }
-      /* soft internal texture: seeded blotches, light and shade */
       var s = (d.seed * 2654435761) >>> 0;
       function rnd() { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }
       var blotches = [];
@@ -436,298 +1397,31 @@
       }
       return {
         def: d, pts: pts, blotches: blotches,
-        ampPx: Math.min(H * d.amp, 175)
+        ampPx: Math.min(H * d.amp, 160)
       };
     });
   }
 
   function ridgeY(layer, u) {
     var pts = layer.pts;
-    var f = clamp(u, 0, 1) * (pts.length - 1);
+    var f = clampV(u, 0, 1) * (pts.length - 1);
     var i = Math.floor(f), t = f - i;
     var h = pts[i] * (1 - t) + pts[Math.min(i + 1, pts.length - 1)] * t;
     return horizonY + 3 - h * layer.ampPx;
   }
 
-  function seedMotes() {
-    motes = [];
-    var n = reduced ? 14 : 46;
-    for (var i = 0; i < n; i++) motes.push(newMote(true));
-  }
-  function newMote(anywhere) {
-    return {
-      x: Math.random() * W,
-      y: anywhere ? rand(H * 0.25, H) : rand(H * 0.82, H + 10),
-      r: rand(0.8, 2.0),
-      vy: rand(7, 22),
-      sway: rand(8, 30),
-      ph: rand(0, Math.PI * 2),
-      sp: rand(0.3, 0.9),
-      warm: Math.random() < 0.72
-    };
-  }
-
-  /* ---------- audio ---------- */
-  var audio = null, master = null, soundOn = true, padStarted = false;
-  var SCALE = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51]; // C major pentatonic-ish
-
-  function ensureAudio() {
-    if (!soundOn) return;
-    if (!audio) {
-      var AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      audio = new AC();
-      master = audio.createGain();
-      master.gain.value = 0.9;
-      // gentle echo so chimes hang in the air
-      var delay = audio.createDelay(1);
-      delay.delayTime.value = 0.34;
-      var fb = audio.createGain(); fb.gain.value = 0.32;
-      var wet = audio.createGain(); wet.gain.value = 0.22;
-      master.connect(audio.destination);
-      master.connect(delay); delay.connect(fb); fb.connect(delay);
-      delay.connect(wet); wet.connect(audio.destination);
-    }
-    if (audio.state === "suspended") audio.resume();
-    if (!padStarted) startPad();
-  }
-  function startPad() {
-    padStarted = true;
-    var g = audio.createGain(); g.gain.value = 0;
-    var filter = audio.createBiquadFilter();
-    filter.type = "lowpass"; filter.frequency.value = 620;
-    g.connect(filter); filter.connect(master);
-    [130.81, 196.0, 261.63, 329.63].forEach(function (f, i) {
-      var o = audio.createOscillator();
-      o.type = i % 2 ? "triangle" : "sine";
-      o.frequency.value = f;
-      o.detune.value = rand(-4, 4);
-      o.connect(g); o.start();
-    });
-    g.gain.linearRampToValueAtTime(0.028, audio.currentTime + 3.5);
-    // slow breathing
-    var lfo = audio.createOscillator(); lfo.frequency.value = 0.07;
-    var lfoG = audio.createGain(); lfoG.gain.value = 0.01;
-    lfo.connect(lfoG); lfoG.connect(g.gain); lfo.start();
-  }
-  function chime(xRatio, strength) {
-    if (!soundOn || !audio || audio.state !== "running") return;
-    var idx = clamp(Math.floor(xRatio * SCALE.length), 0, SCALE.length - 1);
-    var f = SCALE[idx] * (strength > 0.75 && Math.random() < 0.4 ? 2 : 1);
-    var t = audio.currentTime;
-    var g = audio.createGain();
-    var peak = 0.05 + strength * 0.13;
-    g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(peak, t + 0.012);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 1.9 + strength);
-    g.connect(master);
-    [[f, 1], [f * 2, 0.35], [f * 3.01, 0.12]].forEach(function (pair) {
-      var o = audio.createOscillator();
-      o.type = "sine"; o.frequency.value = pair[0];
-      var og = audio.createGain(); og.gain.value = pair[1];
-      o.connect(og); og.connect(g);
-      o.start(t); o.stop(t + 3.2);
-    });
-  }
-  function deepBloom() {
-    if (!soundOn || !audio || audio.state !== "running") return;
-    var t = audio.currentTime;
-    [261.63, 392.0, 523.25, 659.25].forEach(function (f, i) {
-      setTimeout(function () { chime(0.15 + i * 0.22, 0.9); }, i * 110);
-    });
-    var o = audio.createOscillator(); o.type = "sine";
-    o.frequency.setValueAtTime(98, t);
-    o.frequency.exponentialRampToValueAtTime(65.4, t + 1.6);
-    var g = audio.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.12, t + 0.25);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 2.4);
-    o.connect(g); g.connect(master);
-    o.start(t); o.stop(t + 2.6);
-  }
-
-  /* ---------- effects ---------- */
-  /* a ripple is written into the height field as layered drops,
-     migiwamemo-style: a small dense first wave, the centre's
-     rebound (dip, rise, dip), then broader, fainter second and
-     third waves and a fine chatter of sazanami behind them */
-  function addRipple(x, y, strength) {
-    y = Math.max(y, horizonY + 6);
-    var s = clamp(strength, 0.05, 1.3);
-    var amp = 300 * Math.pow(s, 1.55);
-    var r = 14 + s * 26;
-    dropAt(x, y, r, amp);
-    if (s < 0.34) {
-      /* ambient / faint: one soft echo, no queue of splashes */
-      scheduleDrop(150, x, y, r * 1.5, amp * 0.45);
-      return;
-    }
-    scheduleDrop(110, x, y, r * 0.56, -amp * 0.66);
-    scheduleDrop(150, x, y, r * 1.52, amp * 0.57);
-    scheduleDrop(300, x, y, r * 0.44, amp * 0.36);
-    scheduleDrop(350, x, y, r * 2.16, amp * 0.29);
-    scheduleDrop(520, x, y, r * 0.52, -amp * 0.28);
-    var n = s > 0.75 ? 7 : 5;
-    for (var i = 0; i < n; i++) {
-      var ang = Math.random() * Math.PI * 2;
-      var dist = r * 0.9 + Math.random() * r * 0.8;
-      scheduleDrop(480 + i * 70 + Math.random() * 40,
-        x + Math.cos(ang) * dist,
-        Math.max(horizonY + 6, y + Math.sin(ang) * dist * 0.8),
-        7 + Math.random() * 5, amp * 0.11 * (0.7 + Math.random() * 0.6));
-    }
-  }
-  /* dragging a finger through the water stirs it directly */
-  function stirWater(x, y) {
-    dropAt(x, y, 21, 46);
-    scheduleDrop(150, x, y, 32, 19);
-  }
-  function addBloom(x, y, strength) {
-    blooms.push({ x: x, y: y, r: 4, max: 70 + strength * 240, a: 0.85, strength: strength });
-    orbPulse = clamp(orbPulse + strength * 0.55, 0, 1);
-  }
-  function burst(x, y, count, power, warmRatio) {
-    for (var i = 0; i < count; i++) {
-      if (sparks.length > 900) break;
-      var ang = Math.random() * Math.PI * 2;
-      var sp = (0.25 + Math.pow(Math.random(), 1.6)) * power;
-      sparks.push({
-        x: x, y: y,
-        vx: Math.cos(ang) * sp,
-        vy: Math.sin(ang) * sp - power * 0.18,
-        r: rand(0.9, 2.8),
-        life: 0, ttl: rand(0.9, 2.6),
-        warm: Math.random() < (warmRatio == null ? 0.75 : warmRatio),
-        drag: rand(0.55, 1.1)
-      });
-    }
-  }
-  function touchLight(x, y, strength) {
-    addBloom(x, y, strength);
-    burst(x, y, Math.round(14 + strength * 46), 60 + strength * 190);
-    if (y > horizonY - 30) addRipple(x, y, strength);
-    chime(clamp(x / W, 0, 1), strength);
-  }
-
-  function grandMiracle() {
-    ensureAudio();
-    miracleUntil = performance.now() + 5200;
-    lastMiracleSpawn = 0;
-    orbPulse = 1;
-    deepBloom();
-    var cx = W / 2;
-    addBloom(cx, horizonY - H * 0.16, 1.25);
-    addRipple(cx, horizonY + H * 0.1, 1.2);
-    burst(cx, horizonY - H * 0.16, reduced ? 60 : 170, 320, 0.8);
-    if (!touched) { touched = true; hint.classList.add("faded"); }
-  }
-
-  /* ---------- drawing ---------- */
-  function drawSky(t) {
-    var g = ctx.createLinearGradient(0, 0, 0, horizonY);
-    g.addColorStop(0, rgba(pal.skyTop, 1));
-    g.addColorStop(0.55, rgba(pal.skyMid, 1));
-    g.addColorStop(1, rgba(pal.skyLow, 1));
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, W, horizonY + 1);
-
-    // stars
-    if (pal.starAlpha > 0.02) {
-      ctx.save();
-      ctx.globalCompositeOperation = "lighter";
-      for (var i = 0; i < stars.length; i++) {
-        var s = stars[i];
-        var tw = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(t * s.sp + s.ph));
-        ctx.fillStyle = "rgba(235,242,255," + (0.75 * tw * pal.starAlpha) + ")";
-        ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.restore();
-    }
-  }
-
-  function orbPos(t) {
-    return {
-      x: W * 0.5 + Math.sin(t * 0.05) * W * 0.012,
-      y: horizonY - H * 0.17 + Math.sin(t * 0.22) * 4
-    };
-  }
-
-  function drawOrb(t) {
-    var p = orbPos(t);
-    var baseR = clamp(Math.min(W, H) * 0.052, 26, 54);
-    var breathe = 1 + Math.sin(t * 0.7) * 0.035 + orbPulse * 0.35;
-    var r = baseR * breathe;
-
-    ctx.save();
-    ctx.globalCompositeOperation = "lighter";
-
-    // slow rotating rays
-    var rayLen = r * (5.2 + orbPulse * 3.2);
-    ctx.translate(p.x, p.y);
-    ctx.rotate(t * 0.03);
-    for (var i = 0; i < 16; i++) {
-      var a = (i / 16) * Math.PI * 2;
-      var wdt = 0.038 + 0.02 * Math.sin(t * 0.6 + i * 1.7);
-      var grad = ctx.createLinearGradient(0, 0, Math.cos(a) * rayLen, Math.sin(a) * rayLen);
-      grad.addColorStop(0, rgba(pal.glow, 0.085 + orbPulse * 0.12));
-      grad.addColorStop(1, rgba(pal.glow, 0));
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.lineTo(Math.cos(a - wdt) * rayLen, Math.sin(a - wdt) * rayLen);
-      ctx.lineTo(Math.cos(a + wdt) * rayLen, Math.sin(a + wdt) * rayLen);
-      ctx.closePath(); ctx.fill();
-    }
-    ctx.rotate(-t * 0.03);
-    ctx.translate(-p.x, -p.y);
-
-    // halo layers
-    var haloR = r * (4.6 + orbPulse * 2.4);
-    var halo = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, haloR);
-    halo.addColorStop(0, rgba(pal.glow, 0.38 + orbPulse * 0.28));
-    halo.addColorStop(0.35, rgba(pal.glow, 0.16));
-    halo.addColorStop(1, rgba(pal.glow, 0));
-    ctx.fillStyle = halo;
-    ctx.beginPath(); ctx.arc(p.x, p.y, haloR, 0, Math.PI * 2); ctx.fill();
-
-    // body: warm rim, bright but never flat white
-    var body = ctx.createRadialGradient(p.x - r * 0.35, p.y - r * 0.4, r * 0.05, p.x, p.y, r);
-    body.addColorStop(0, rgba(pal.orbCore, 1));
-    body.addColorStop(0.38, rgba(mix(pal.orbCore, pal.orb, 0.45), 1));
-    body.addColorStop(0.78, rgba(pal.orb, 1));
-    body.addColorStop(1, rgba(mix(pal.orb, [214, 96, 52], 0.55), 0.96));
-    ctx.fillStyle = body;
-    ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
-
-    // slow inner currents so the light feels alive, not a flat disc
-    ctx.save();
-    ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.clip();
-    for (var k = 0; k < 5; k++) {
-      var rr = r * (0.32 + k * 0.16);
-      var a0 = t * (0.14 + k * 0.045) * (k % 2 ? -1 : 1) + k * 1.9;
-      ctx.strokeStyle = rgba(k % 2 ? pal.orbCore : [226, 110, 58], 0.20);
-      ctx.lineWidth = r * 0.13;
-      ctx.lineCap = "round";
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, rr, a0, a0 + 1.7 + 0.5 * Math.sin(t * 0.5 + k));
-      ctx.stroke();
-    }
-    ctx.restore();
-
-    ctx.restore();
-    return p;
-  }
-
-  function drawMountains(t, orb) {
-    var mistCol = mix(pal.mist, pal.skyLow, 0.35);
+  function drawMountains(t, moon) {
+    var skyLow = palColor("horizon");
+    var mistCol = mixC(palColor("mist"), skyLow, 0.35);
+    var glowCol = palColor("glow");
     for (var li = 0; li < ridgeLayers.length; li++) {
       var layer = ridgeLayers[li], d = layer.def;
       var baseY = horizonY + 4;
-      var col = mix(pal[d.colKey], pal.skyLow, d.skyMix);
-      var topCol = mix(col, pal.skyLow, 0.42);
-      var botCol = mix(col, pal.waterDeep, 0.55);
+      var col = mixC(palColor(d.colKey), skyLow, d.skyMix);
+      var topCol = mixC(col, skyLow, 0.42);
+      var botCol = mixC(col, palColor("waterBot"), 0.55);
 
-      function ridgePath() {
+      var ridgePath = function () {
         ctx.beginPath();
         ctx.moveTo(-6, baseY);
         for (var i = 0; i < layer.pts.length; i++) {
@@ -736,9 +1430,9 @@
         }
         ctx.lineTo(W + 6, baseY);
         ctx.closePath();
-      }
+      };
 
-      /* body: light rests on the crest, the foot sinks into shade */
+      /* 本体：光は稜線に休み、麓は影へ沈む */
       var grad = ctx.createLinearGradient(0, horizonY - layer.ampPx, 0, baseY);
       grad.addColorStop(0, rgba(topCol, 1));
       grad.addColorStop(0.45, rgba(col, 1));
@@ -750,7 +1444,7 @@
       ctx.save();
       ridgePath();
       ctx.clip();
-      /* internal texture so the slope is not a flat cut-out */
+      /* 斜面が切り絵にならないための内部の質感 */
       for (var b = 0; b < layer.blotches.length; b++) {
         var bl = layer.blotches[b];
         var ry = ridgeY(layer, bl.u);
@@ -760,22 +1454,22 @@
         ctx.drawImage(bl.dark ? softBlack : softWhite, bl.u * W - bw / 2, by - bh / 2, bw, bh);
       }
       ctx.globalAlpha = 1;
-      /* the orb's light wraps into the slope facing it */
-      var wrap = ctx.createRadialGradient(orb.x, orb.y, 0, orb.x, orb.y, W * 0.62);
-      wrap.addColorStop(0, rgba(pal.glow, (0.15 + orbPulse * 0.10) * d.rim));
-      wrap.addColorStop(1, rgba(pal.glow, 0));
+      /* 月明かりが斜面へ回り込む */
+      var wrap = ctx.createRadialGradient(moon.x, moon.y, 0, moon.x, moon.y, W * 0.62);
+      wrap.addColorStop(0, rgba(glowCol, (0.13 + glowPulse * 0.10) * d.rim));
+      wrap.addColorStop(1, rgba(glowCol, 0));
       ctx.globalCompositeOperation = "lighter";
       ctx.fillStyle = wrap;
       ctx.fillRect(0, horizonY - layer.ampPx - 6, W, layer.ampPx + 12);
       ctx.restore();
 
-      /* feathered crest with a rim of light, brightest toward the orb */
-      var orbU = clamp(orb.x / Math.max(W, 1), 0.06, 0.94);
-      function rimStroke(width, peak) {
+      /* 羽のようにぼけた稜線と光の縁。月へ近いほど明るい */
+      var moonU = clampV(moon.x / Math.max(W, 1), 0.06, 0.94);
+      var rimStroke = function (width, peak) {
         var g = ctx.createLinearGradient(0, 0, W, 0);
-        g.addColorStop(0, rgba(pal.glow, peak * 0.12));
-        g.addColorStop(orbU, rgba(pal.glow, peak));
-        g.addColorStop(1, rgba(pal.glow, peak * 0.12));
+        g.addColorStop(0, rgba(glowCol, peak * 0.12));
+        g.addColorStop(moonU, rgba(glowCol, peak));
+        g.addColorStop(1, rgba(glowCol, peak * 0.12));
         ctx.strokeStyle = g;
         ctx.lineWidth = width;
         ctx.lineJoin = "round";
@@ -786,14 +1480,14 @@
           if (i === 0) ctx.moveTo(u * W, y); else ctx.lineTo(u * W, y);
         }
         ctx.stroke();
-      }
+      };
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
-      rimStroke(6, (0.15 + orbPulse * 0.14) * d.rim);
-      rimStroke(1.5, (0.24 + orbPulse * 0.16) * d.rim);
+      rimStroke(6, (0.13 + glowPulse * 0.14) * d.rim);
+      rimStroke(1.5, (0.22 + glowPulse * 0.16) * d.rim);
       ctx.restore();
 
-      /* mist drifting in front of this layer, dissolving its foot */
+      /* この層の前を漂う霧。麓を溶かす */
       var bandTop = horizonY - layer.ampPx * 0.85;
       var bandH = layer.ampPx * 1.55 + 10;
       var mg = ctx.createLinearGradient(0, bandTop, 0, bandTop + bandH);
@@ -825,480 +1519,841 @@
     ctx.fillStyle = baseMist;
     ctx.fillRect(0, horizonY - 20, W, 36);
   }
-
-  function drawWater(t, orb) {
-    flushDrops(performance.now());
-    stepField();
-    /* the light's field chases the real one (~0.25s lag), so the
-       glitter and the orb's reflection shimmer after a wave passes
-       instead of flashing in lockstep with it */
-    for (var gi = 0; gi < hGlow.length; gi++) hGlow[gi] += (hCur[gi] - hGlow[gi]) * 0.07;
-
-    var data = fieldImg.data;
-    var crest = pal.crest;
-    /* shadow target: bright azure pulled toward deep azure — dark
-       enough to model the form, blue enough to stay fresh */
-    var shadeR = pal.trough[0] * 0.35 + pal.deep[0] * 0.65;
-    var shadeG = pal.trough[1] * 0.35 + pal.deep[1] * 0.65;
-    var shadeB = pal.trough[2] * 0.35 + pal.deep[2] * 0.65;
-    var glitR = crest[0] * 0.5 + pal.glow[0] * 0.5;
-    var glitG = crest[1] * 0.5 + pal.glow[1] * 0.5;
-    var glitB = crest[2] * 0.5 + pal.glow[2] * 0.5;
-    var midCol = mix(pal.waterTop, pal.waterDeep, 0.55);
-    var gxOrb = orb.x / CELL;
-
-    for (var fy = 0; fy < GH; fy++) {
-      var v = fy / Math.max(GH - 1, 1);
-      var sf = Math.pow(v, PERSP); /* screen-depth fraction of this row */
-      var br, bg2, bb, kk;
-      if (sf < 0.35) {
-        kk = sf / 0.35;
-        br = pal.waterTop[0] + (midCol[0] - pal.waterTop[0]) * kk;
-        bg2 = pal.waterTop[1] + (midCol[1] - pal.waterTop[1]) * kk;
-        bb = pal.waterTop[2] + (midCol[2] - pal.waterTop[2]) * kk;
-      } else {
-        kk = (sf - 0.35) / 0.65;
-        br = midCol[0] + (pal.waterDeep[0] - midCol[0]) * kk;
-        bg2 = midCol[1] + (pal.waterDeep[1] - midCol[1]) * kk;
-        bb = midCol[2] + (pal.waterDeep[2] - midCol[2]) * kk;
-      }
-      /* near the horizon the surface mirrors the sky itself */
-      if (sf < 0.16) {
-        var skyK = (1 - sf / 0.16) * 0.38;
-        br += (pal.skyLow[0] - br) * skyK;
-        bg2 += (pal.skyLow[1] - bg2) * skyK;
-        bb += (pal.skyLow[2] - bb) * skyK;
-      }
-      /* the orb's reflection column widens toward the viewer */
-      var hwPx = (30 + sf * W * 0.15) * (1 + orbPulse * 0.25);
-      var invHw = CELL / hwPx;
-      var wash = 0.06 * (1 - sf * 0.5) + orbPulse * 0.04;
-      var rowOff = fy * GW;
-      for (var fx = 0; fx < GW; fx++) {
-        var i2 = rowOff + fx;
-        var o = i2 * 4;
-        var hC = hCur[i2];
-        var hL = fx > 0 ? hCur[i2 - 1] : hC;
-        var hR = fx < GW - 1 ? hCur[i2 + 1] : hC;
-        var hU = fy > 0 ? hCur[i2 - GW] : hC;
-        var hD = fy < GH - 1 ? hCur[i2 + GW] : hC;
-        /* slope lit from the upper left, the height itself, and
-           curvature — together they give the swell its volume;
-           soft saturation keeps overlapping waves smooth */
-        var raw = (hL - hR) * 0.030 + (hU - hD) * 0.017 + hC * 0.0028
-                + (4 * hC - hL - hR - hU - hD) * 0.0032;
-        var s = raw / (1 + Math.abs(raw));
-        var sh = s >= 0 ? Math.pow(s, 1.18) : -Math.pow(-s, 1.18);
-        var rC, gC, bC;
-        if (sh >= 0) {
-          var kc = sh * 0.82;
-          rC = br + (crest[0] - br) * kc;
-          gC = bg2 + (crest[1] - bg2) * kc;
-          bC = bb + (crest[2] - bb) * kc;
-        } else {
-          var kt = -sh * 0.88;
-          rC = br + (shadeR - br) * kt;
-          gC = bg2 + (shadeG - bg2) * kt;
-          bC = bb + (shadeB - bb) * kt;
-        }
-        /* delayed slope drives glitter and the reflection, so both
-           ride the actual wave faces and break apart with them */
-        var glC = hGlow[i2];
-        var glL = fx > 0 ? hGlow[i2 - 1] : glC;
-        var glR = fx < GW - 1 ? hGlow[i2 + 1] : glC;
-        var glU = fy > 0 ? hGlow[i2 - GW] : glC;
-        var glD = fy < GH - 1 ? hGlow[i2 + GW] : glC;
-        var rawG = (glL - glR) * 0.030 + (glU - glD) * 0.017 + glC * 0.0050;
-        var sG = rawG / (1 + Math.abs(rawG));
-        if (sG > 0.46) {
-          var sp = (sG - 0.46) * 0.35;
-          rC += sp * glitR * 0.16; gC += sp * glitG * 0.16; bC += sp * glitB * 0.16;
-        }
-        var dx = (fx - gxOrb) * invHw;
-        if (dx > -1 && dx < 1) {
-          var fall = 1 - dx * dx;
-          fall *= fall;
-          var glint = Math.max(0, sG - 0.08) + Math.max(0, -sG - 0.26) * 0.5;
-          var add = fall * (wash + glint * (0.45 + orbPulse * 0.45));
-          if (add > 0.30) add = 0.30;
-          rC += pal.glow[0] * add;
-          gC += pal.glow[1] * add;
-          bC += pal.glow[2] * add;
-        }
-        data[o] = rC; data[o + 1] = gC; data[o + 2] = bC;
-      }
-    }
-    fieldCtx.putImageData(fieldImg, 0, 0);
-
-    /* lay the plane onto the screen in horizontal bands, each band
-       a slice of the field stretched by the perspective mapping;
-       colours stay continuous across band seams */
-    var depth = waterDepth();
-    var bands = 26;
-    ctx.imageSmoothingEnabled = true;
-    for (var b = 0; b < bands; b++) {
-      var sf0 = b / bands, sf1 = (b + 1) / bands;
-      var sy0 = horizonY + depth * sf0;
-      var sy1 = horizonY + depth * sf1;
-      var srcY0 = Math.pow(sf0, 1 / PERSP) * GH;
-      var srcY1 = Math.pow(sf1, 1 / PERSP) * GH;
-      ctx.drawImage(fieldCanvas, 0, srcY0, GW, Math.max(0.5, srcY1 - srcY0),
-        -CELL, sy0, GW * CELL, (sy1 - sy0) + 0.7);
-    }
-
-    /* pool of the orb's light resting on the surface */
-    ctx.save();
-    ctx.globalCompositeOperation = "lighter";
-    var pool = ctx.createRadialGradient(orb.x, horizonY + depth * 0.16, 0,
-      orb.x, horizonY + depth * 0.16, W * 0.42);
-    pool.addColorStop(0, rgba(pal.glow, 0.10 + orbPulse * 0.10));
-    pool.addColorStop(1, rgba(pal.glow, 0));
-    ctx.fillStyle = pool;
-    ctx.fillRect(0, horizonY, W, depth);
-    ctx.restore();
-
-    /* haze where sea meets sky, so the horizon dissolves */
-    var mistCol = mix(pal.mist, pal.skyLow, 0.35);
-    var hz = ctx.createLinearGradient(0, horizonY, 0, horizonY + depth * 0.20);
-    hz.addColorStop(0, rgba(mistCol, 0.30));
-    hz.addColorStop(1, rgba(mistCol, 0));
-    ctx.fillStyle = hz;
-    ctx.fillRect(0, horizonY, W, depth * 0.20);
-  }
-
-  function drawBlooms(dt) {
-    ctx.save();
-    ctx.globalCompositeOperation = "lighter";
-    for (var i = blooms.length - 1; i >= 0; i--) {
-      var b = blooms[i];
-      b.r += dt * (b.max * 1.5);
-      var f = b.r / b.max;
-      if (f >= 1) { blooms.splice(i, 1); continue; }
-      var a = b.a * Math.pow(1 - f, 1.8);
-      var g = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r);
-      g.addColorStop(0, rgba(pal.orbCore, a * 0.85));
-      g.addColorStop(0.4, rgba(pal.glow, a * 0.45));
-      g.addColorStop(1, rgba(pal.glow, 0));
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
-      // expanding ring of light
-      ctx.strokeStyle = rgba(pal.spark, a * 0.7);
-      ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.arc(b.x, b.y, b.r * 0.92, 0, Math.PI * 2); ctx.stroke();
-    }
-    ctx.restore();
-  }
-
-  function drawTrails(dt) {
-    ctx.save();
-    ctx.globalCompositeOperation = "lighter";
-    ctx.lineCap = "round"; ctx.lineJoin = "round";
-    for (var i = trails.length - 1; i >= 0; i--) {
-      var tr = trails[i];
-      tr.life += dt;
-      var f = tr.life / tr.ttl;
-      if (f >= 1) { trails.splice(i, 1); continue; }
-      var a = (1 - f) * 0.75;
-      // wide soft pass, then a bright core
-      ctx.strokeStyle = rgba(pal.glow, a * 0.30);
-      ctx.lineWidth = 13 * (1 - f * 0.5);
-      strokeTrail(tr);
-      ctx.strokeStyle = rgba(pal.orbCore, a * 0.85);
-      ctx.lineWidth = 2.6;
-      strokeTrail(tr);
-    }
-    ctx.restore();
-  }
-  function strokeTrail(tr) {
-    if (tr.pts.length < 2) return;
-    ctx.beginPath();
-    ctx.moveTo(tr.pts[0].x, tr.pts[0].y);
-    for (var i = 1; i < tr.pts.length - 1; i++) {
-      var mx = (tr.pts[i].x + tr.pts[i + 1].x) / 2;
-      var my = (tr.pts[i].y + tr.pts[i + 1].y) / 2;
-      ctx.quadraticCurveTo(tr.pts[i].x, tr.pts[i].y, mx, my);
-    }
-    ctx.stroke();
-  }
-
-  function drawSparks(dt, t) {
-    ctx.save();
-    ctx.globalCompositeOperation = "lighter";
-    for (var i = sparks.length - 1; i >= 0; i--) {
-      var s = sparks[i];
-      s.life += dt;
-      if (s.life >= s.ttl) { sparks.splice(i, 1); continue; }
-      var dragF = Math.exp(-s.drag * dt);
-      s.vx *= dragF; s.vy = s.vy * dragF + 26 * dt; // gentle fall, like embers settling
-      s.x += s.vx * dt; s.y += s.vy * dt;
-      var f = s.life / s.ttl;
-      var a = Math.sin(Math.min(1, f * 1.15) * Math.PI) * 0.95;
-      var col = s.warm ? pal.spark : pal.cool;
-      // glow dot
-      var gr = s.r * 4.2;
-      var g = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, gr);
-      g.addColorStop(0, rgba(col, a * 0.75));
-      g.addColorStop(1, rgba(col, 0));
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(s.x, s.y, gr, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = rgba(pal.orbCore, a);
-      ctx.beginPath(); ctx.arc(s.x, s.y, s.r * 0.62, 0, Math.PI * 2); ctx.fill();
-      // occasional cross sparkle
-      if (s.r > 2.45 && f > 0.15 && f < 0.75) {
-        var L = s.r * 4.5 * (0.7 + 0.3 * Math.sin(t * 9 + i));
-        ctx.strokeStyle = rgba(col, a * 0.38);
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(s.x - L, s.y); ctx.lineTo(s.x + L, s.y);
-        ctx.moveTo(s.x, s.y - L); ctx.lineTo(s.x, s.y + L);
-        ctx.stroke();
-      }
-    }
-    ctx.restore();
-  }
-
-  function drawMotes(dt, t) {
-    ctx.save();
-    ctx.globalCompositeOperation = "lighter";
-    for (var i = 0; i < motes.length; i++) {
-      var m = motes[i];
-      m.y -= m.vy * dt;
-      m.x += Math.sin(t * m.sp + m.ph) * m.sway * dt * 0.4;
-      if (m.y < H * 0.16) motes[i] = m = newMote(false);
-      var tw = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * (m.sp * 2.2) + m.ph * 3));
-      var col = m.warm ? pal.spark : pal.cool;
-      var gr = m.r * 3.8;
-      var g = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, gr);
-      g.addColorStop(0, rgba(col, 0.34 * tw));
-      g.addColorStop(1, rgba(col, 0));
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(m.x, m.y, gr, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = rgba(pal.orbCore, 0.85 * tw);
-      ctx.beginPath(); ctx.arc(m.x, m.y, m.r * 0.55, 0, Math.PI * 2); ctx.fill();
-    }
-    ctx.restore();
-  }
-
-  function drawCharge(dt, t) {
-    if (!pointer.down) return;
-    var held = (performance.now() - pointer.downAt) / 1000;
-    pointer.charge = clamp((held - 0.18) / 1.5, 0, 1);
-    if (pointer.charge <= 0) return;
-    var c = pointer.charge;
-    var x = pointer.x, y = pointer.y;
-    var r = 12 + c * 58 + Math.sin(t * 6) * 3 * c;
-
-    // particles spiral inward while charging
-    if (!reduced && Math.random() < 0.75) {
-      var ang = rand(0, Math.PI * 2), dist = rand(70, 150) * (0.5 + c);
+  function burst(x, y, count, power) {
+    if (reducedMotion) count = Math.max(4, Math.round(count / 4));
+    for (var i = 0; i < count; i++) {
+      var ang = Math.random() * Math.PI * 2;
+      var sp = rand(0.25, 1) * power;
       sparks.push({
-        x: x + Math.cos(ang) * dist, y: y + Math.sin(ang) * dist,
-        vx: -Math.cos(ang) * dist * 1.6, vy: -Math.sin(ang) * dist * 1.6,
-        r: rand(1, 2.2), life: 0, ttl: 0.62, warm: Math.random() < 0.8, drag: 0.1
+        x: x, y: y,
+        vx: Math.cos(ang) * sp,
+        vy: Math.sin(ang) * sp - power * 0.35,
+        r: rand(1.2, 3.2),
+        life: 0, maxLife: rand(0.9, 2.1),
+        warm: Math.random() < 0.72
       });
     }
-
-    ctx.save();
-    ctx.globalCompositeOperation = "lighter";
-    var haloR = r * 3.4;
-    var halo = ctx.createRadialGradient(x, y, 0, x, y, haloR);
-    halo.addColorStop(0, rgba(pal.glow, 0.35 + c * 0.4));
-    halo.addColorStop(1, rgba(pal.glow, 0));
-    ctx.fillStyle = halo;
-    ctx.beginPath(); ctx.arc(x, y, haloR, 0, Math.PI * 2); ctx.fill();
-
-    var body = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.05, x, y, r);
-    body.addColorStop(0, rgba(pal.orbCore, 0.98));
-    body.addColorStop(0.45, rgba(mix(pal.orbCore, pal.orb, 0.55), 0.97));
-    body.addColorStop(1, rgba(mix(pal.orb, [214, 96, 52], 0.5), 0.92));
-    ctx.fillStyle = body;
-    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-
-    // progress ring
-    ctx.strokeStyle = rgba(pal.spark, 0.75);
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(x, y, r + 12, -Math.PI / 2, -Math.PI / 2 + c * Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
+    if (sparks.length > 700) sparks.splice(0, sparks.length - 700);
+  }
+  function orbCenter(btn) {
+    var ball = btn.querySelector(".orb-ball");
+    var r = (ball || btn).getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   }
 
-  /* ---------- miracle sequence ---------- */
-  function miracleStep(now) {
-    if (now > miracleUntil) return;
-    if (now - lastMiracleSpawn < (reduced ? 700 : 420)) return;
-    lastMiracleSpawn = now;
-    var x = rand(W * 0.14, W * 0.86);
-    var y = rand(H * 0.18, horizonY - H * 0.04);
-    var s = rand(0.45, 0.95);
-    addBloom(x, y, s);
-    burst(x, y, reduced ? 26 : 64, 150 + s * 170, 0.72);
-    addRipple(x, horizonY + rand(H * 0.04, H * 0.3), s * 0.8);
-    chime(clamp(x / W, 0, 1), 0.55 + s * 0.4);
-    orbPulse = clamp(orbPulse + 0.35, 0, 1);
+  /* ---------- 光の集合体（3つの玉） ----------
+     玉は輪郭のある球ではなく、小さな光の粒が集まった集合体として描く。
+     中心ほど密で明るく、縁ほど疎で薄く溶ける。粒は内部でゆっくり
+     渦巻き・漂い、明るさの波が中心から外へ伝わって水のようにゆらめく。
+     全体もわずかに伸縮し、形は固定されない。上下の浮遊は玉ごとに
+     位相と周期をずらした正弦の動きで、端では緩やかに止まる。 */
+  var CLUSTER_CONF = {
+    1: { r: 24, canvas: 118, count: 36, amp: 12, period: 5.4, footprint: 46 },
+    2: { r: 35, canvas: 158, count: 54, amp: 15, period: 6.6, footprint: 68 },
+    3: { r: 47, canvas: 202, count: 76, amp: 17, period: 7.8, footprint: 92 }
+  };
+  var SHEET_FOOTPRINT = { 1: 36, 2: 52, 3: 70 };
+
+  /* 発光スプライト（暖色・涼色）。赤い警告への色移りは warnMix で作り直す */
+  var spriteWarm = null, spriteCool = null, spriteMix = -1;
+  function makeSprite(core, mid) {
+    var c = document.createElement("canvas");
+    c.width = c.height = 96;
+    var g = c.getContext("2d");
+    var grad = g.createRadialGradient(48, 48, 0, 48, 48, 48);
+    grad.addColorStop(0, rgba(core, 1));
+    grad.addColorStop(0.18, rgba(core, 0.82));
+    grad.addColorStop(0.45, rgba(mid, 0.36));
+    grad.addColorStop(0.75, rgba(mid, 0.11));
+    grad.addColorStop(1, rgba(mid, 0));
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 96, 96);
+    return c;
+  }
+  function ensureSprites() {
+    if (spriteWarm && Math.abs(warnMix - spriteMix) < 0.04) return;
+    spriteMix = warnMix;
+    spriteWarm = makeSprite(
+      mixC([255, 244, 214], [255, 228, 206], warnMix),
+      mixC([255, 198, 112], [255, 112, 80], warnMix)
+    );
+    spriteCool = makeSprite(
+      mixC([228, 247, 255], [255, 216, 198], warnMix),
+      mixC([138, 212, 242], [242, 108, 94], warnMix)
+    );
   }
 
-  /* ---------- main loop ---------- */
-  var last = performance.now();
+  var BAND_CONF = {
+    1: { r: 11.5, canvas: 72, count: 22, amp: 4, footprint: 26 },
+    2: { r: 15.5, canvas: 86, count: 30, amp: 5, footprint: 34 },
+    3: { r: 19.5, canvas: 102, count: 38, amp: 6, footprint: 42 }
+  };
+  /* kind: "water"（3つの玉）/ "sheet"（編集シート）/ "band"（今日の光の帯） */
+  function makeCluster(btn, kind, idx) {
+    var amount = Number(btn.getAttribute("data-amount"));
+    var isSheet = kind === "sheet";
+    var isBand = kind === "band";
+    var conf = isBand ? BAND_CONF[amount] : CLUSTER_CONF[amount];
+    var shrink = isSheet ? 0.78 : 1;
+    var dir = idx % 2 === 0 ? 1 : -1;
+    var count = Math.round(conf.count * (isSheet ? 0.72 : 1) * (reducedMotion ? 0.6 : 1));
+    var particles = [];
+    for (var i = 0; i < count; i++) {
+      var rad = Math.max(0.04, Math.pow(Math.random(), 1.15)); /* 中心ほど密 */
+      particles.push({
+        ang: Math.random() * Math.PI * 2,
+        rad: rad,
+        orbit: dir * rand(0.05, 0.22) * (1.25 - rad), /* 内側ほど速く渦巻く */
+        size: rand(6, 14) * (0.75 + amount * 0.14) * (isSheet ? 0.85 : isBand ? 0.62 : 1),
+        alpha: rand(0.4, 0.85),
+        cool: Math.random() < 0.1 + rad * 0.38, /* 縁ほど水色の粒が混じる */
+        radialPhase: rand(0, Math.PI * 2),
+        twPhase: rand(0, Math.PI * 2),
+        twSpeed: rand(0.5, 1.4)
+      });
+    }
+    var blobs = []; /* 内部を流れる大きな淡い塊（水のにじみ） */
+    for (var j = 0; j < 5; j++) {
+      blobs.push({
+        ang: Math.random() * Math.PI * 2,
+        rad: rand(0.18, 0.62),
+        orbit: -dir * rand(0.03, 0.08),
+        size: rand(0.55, 0.95),
+        alpha: rand(0.07, 0.13),
+        cool: j % 2 === 1
+      });
+    }
+    return {
+      btn: btn,
+      ball: btn.querySelector(".orb-ball"),
+      label: btn.querySelector(".orb-label"),
+      canvas: btn.querySelector(".orb-canvas"),
+      ctx: btn.querySelector(".orb-canvas").getContext("2d"),
+      kind: kind,
+      isSheet: isSheet,
+      alwaysBright: isBand,
+      r: conf.r * shrink,
+      cssSize: Math.round(conf.canvas * shrink),
+      amp: conf.amp * (isSheet ? 0.32 : 1),
+      period: isBand ? 4.6 + (idx % 5) * 0.7 : conf.period,
+      footprint: isSheet ? SHEET_FOOTPRINT[amount] : conf.footprint,
+      phase: isBand ? idx * 1.37 + 0.6 : idx * 2.13 + (isSheet ? 1.15 : 0),
+      gather: isBand ? 1 : 0,
+      particles: particles,
+      blobs: blobs
+    };
+  }
+  var clusters = [];
+  var bandClusters = [];
+  orbButtons.forEach(function (btn, i) { clusters.push(makeCluster(btn, "water", i)); });
+  sheetOrbButtons.forEach(function (btn, i) { clusters.push(makeCluster(btn, "sheet", i)); });
+
+  function sizeClusterCanvas(c) {
+    c.canvas.width = Math.round(c.cssSize * DPR);
+    c.canvas.height = Math.round(c.cssSize * DPR);
+    c.canvas.style.width = c.cssSize + "px";
+    c.canvas.style.height = c.cssSize + "px";
+    c.ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+
+  function drawCluster(c, t, dt) {
+    var selected = c.alwaysBright || c.btn.classList.contains("selected");
+    c.gather += ((selected ? 1 : 0) - c.gather) * Math.min(1, dt * 2.4);
+    var g = c.ctx, size = c.cssSize, cx = size / 2, cy = size / 2;
+    var scale = Math.max(0.68, Math.min(1.05, (c.ball.clientWidth || c.footprint) / c.footprint));
+    var R = c.r * scale;
+    var spread = 1.1 - c.gather * 0.26;      /* 選択中は粒が集まる */
+    var bright = 0.7 + c.gather * 0.52;      /* 未選択は疎で淡く */
+    var breatheX = 1 + 0.05 * Math.sin(t * 0.6 + c.phase);
+    var breatheY = 1 + 0.065 * Math.sin(t * 0.5 + c.phase + 1.3);
+    var wave = 0.92 + 0.08 * Math.sin(t * 0.8 + c.phase);
+    var drift = reducedMotion ? 0.3 : 1;
+
+    g.clearRect(0, 0, size, size);
+    g.globalCompositeOperation = "lighter";
+
+    /* 中心のぼやっとした光の体 */
+    var halo = R * 3.7;
+    g.globalAlpha = (0.17 + 0.14 * c.gather) * bright * wave;
+    g.drawImage(spriteWarm, cx - halo / 2, cy - halo / 2, halo, halo);
+
+    /* 内部を流れる塊 */
+    c.blobs.forEach(function (b) {
+      b.ang += b.orbit * dt * drift;
+      var br = R * b.rad * spread;
+      var bx = cx + Math.cos(b.ang) * br * breatheX;
+      var by = cy + Math.sin(b.ang) * br * breatheY;
+      var bs = R * 2 * b.size;
+      g.globalAlpha = b.alpha * bright * wave;
+      g.drawImage(b.cool ? spriteCool : spriteWarm, bx - bs / 2, by - bs / 2, bs, bs);
+    });
+
+    /* 粒 */
+    c.particles.forEach(function (p) {
+      p.ang += p.orbit * dt * drift;
+      var pr = R * p.rad * spread * (1 + 0.1 * Math.sin(t * 0.7 + p.radialPhase));
+      var px = cx + Math.cos(p.ang) * pr * breatheX + Math.sin(t * 0.9 + p.twPhase) * 1.6;
+      var py = cy + Math.sin(p.ang) * pr * breatheY + Math.cos(t * 0.8 + p.twPhase) * 1.6;
+      /* 明るさの波が中心から外へ伝わる */
+      var rippleWave = 0.72 + 0.45 * Math.sin(t * 1.15 - p.rad * 4.2 + c.phase);
+      var a = p.alpha * (1 - p.rad * 0.72) * bright * wave * rippleWave;
+      g.globalAlpha = Math.max(0, Math.min(0.95, a));
+      var ps = p.size * scale * (1 + 0.18 * Math.sin(t * p.twSpeed + p.twPhase));
+      g.drawImage(p.cool ? spriteCool : spriteWarm, px - ps / 2, py - ps / 2, ps, ps);
+    });
+
+    g.globalAlpha = 1;
+    g.globalCompositeOperation = "source-over";
+  }
+
+  function updateClusters(t, dt) {
+    ensureSprites();
+    var waterVisible = !$("screen-water").hidden;
+    var sheetVisible = !els.sheetBackdrop.hidden;
+    var ampFactor = reducedMotion ? 0.25 : 1;
+    clusters.concat(bandClusters).forEach(function (c) {
+      /* 上下の浮遊（正弦。端で緩やかに止まる）＋横のごくわずかな揺れ */
+      var y = Math.sin(t * Math.PI * 2 / c.period + c.phase) * c.amp * ampFactor;
+      var x = Math.sin(t * Math.PI * 2 / (c.period * 1.43) + c.phase * 1.7) * c.amp * 0.22 * ampFactor;
+      c.ball.style.transform = "translate3d(" + x.toFixed(2) + "px," + y.toFixed(2) + "px,0)";
+      if (c.label) c.label.style.transform = "translateY(" + (y * 0.16).toFixed(2) + "px)";
+      if (c.isSheet ? sheetVisible : waterVisible) drawCluster(c, t, dt);
+    });
+  }
+
+  /* ---------- 今日の光の帯 ---------- */
+  function renderBand() {
+    var list = dayRecords(state.records, todayKey());
+    els.lightBand.classList.toggle("compact", list.length > 10);
+    els.lightBand.innerHTML = "";
+    bandClusters = [];
+    if (!list.length) {
+      var empty = document.createElement("span");
+      empty.className = "band-empty";
+      empty.textContent = "今日の光がここに集まります";
+      els.lightBand.appendChild(empty);
+      return;
+    }
+    list.forEach(function (rec, i) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "band-light";
+      btn.setAttribute("data-amount", String(rec.amount));
+      btn.setAttribute("data-index", String(i));
+      btn.setAttribute("aria-label",
+        "今日の光 " + (i + 1) + "件目、" + AMOUNT_NAMES[rec.amount] + "、" + rec.time +
+        (rec.memo ? "、" + rec.memo : "") + "。タップで調整");
+      var ball = document.createElement("span");
+      ball.className = "orb-ball";
+      ball.setAttribute("aria-hidden", "true");
+      var cv = document.createElement("canvas");
+      cv.className = "orb-canvas";
+      ball.appendChild(cv);
+      var time = document.createElement("span");
+      time.className = "band-time";
+      time.textContent = rec.time;
+      btn.appendChild(ball);
+      btn.appendChild(time);
+      btn.addEventListener("click", function () { openEditSheet(todayKey(), i, null); });
+      els.lightBand.appendChild(btn);
+      var cluster = makeCluster(btn, "band", i);
+      sizeClusterCanvas(cluster);
+      bandClusters.push(cluster);
+    });
+  }
+
+  /* 記録の瞬間、光が玉から帯の新しい光へ飛んでいく */
+  function flyToBand(from, index, amount) {
+    var target = els.lightBand.querySelector('.band-light[data-index="' + index + '"]');
+    if (!target || reducedMotion) {
+      if (target) target.classList.add("pop");
+      return;
+    }
+    var ball = target.querySelector(".orb-ball") || target;
+    var r = ball.getBoundingClientRect();
+    var to = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    var size = 18 + amount * 10;
+    var el = document.createElement("div");
+    el.className = "fly-light";
+    el.style.width = size + "px";
+    el.style.height = size + "px";
+    el.style.left = from.x + "px";
+    el.style.top = from.y + "px";
+    document.body.appendChild(el);
+    var start = performance.now();
+    var duration = 720;
+    function step(now) {
+      var p = Math.min(1, (now - start) / duration);
+      var ease = 1 - Math.pow(1 - p, 3);
+      var x = from.x + (to.x - from.x) * ease + Math.sin(p * Math.PI) * 26;
+      var y = from.y + (to.y - from.y) * ease - Math.sin(p * Math.PI) * 54;
+      var s = 1 - p * 0.45;
+      el.style.left = x + "px";
+      el.style.top = y + "px";
+      el.style.transform = "translate(-50%, -50%) scale(" + s.toFixed(3) + ")";
+      el.style.opacity = String(1 - Math.max(0, p - 0.82) / 0.18);
+      if (p < 1) requestAnimationFrame(step);
+      else {
+        el.remove();
+        target.classList.add("pop");
+        burst(to.x, to.y, 18, 85);
+        addRipple(to.x, to.y + 14, 0.5);
+      }
+    }
+    requestAnimationFrame(step);
+  }
+
+  var lastFrame = 0;
   var ambientTimer = 0;
   function frame(now) {
-    var dt = clamp((now - last) / 1000, 0, 0.05);
-    perfTick(Math.min(100, now - last));
-    last = now;
-    var t = (now - startTime) / 1000;
+    requestAnimationFrame(frame);
+    var dt = Math.min((now - lastFrame) / 1000 || 0.016, 0.05);
+    perfTick(Math.min(100, now - lastFrame));
+    lastFrame = now;
+    var t = now / 1000;
 
-    easePalette(dt);
-    orbPulse = Math.max(0, orbPulse - dt * 0.35);
-    miracleStep(now);
+    /* 赤みは約2秒かけて移る */
+    var diff = warnTarget - warnMix;
+    if (Math.abs(diff) > 0.001) warnMix += diff * Math.min(1, dt / 0.55);
+    else warnMix = warnTarget;
+    glowPulse = Math.max(0, glowPulse - dt * 0.35);
 
-    // occasional ambient ripple so the surface feels alive untouched
+    /* 触れていなくても水面が生きているよう、時折小さな波紋が立つ */
     ambientTimer += dt;
-    if (ambientTimer > (reduced ? 6 : rand(2.6, 4.2))) {
+    if (ambientTimer > (reducedMotion ? 6 : rand(2.6, 4.2))) {
       ambientTimer = 0;
       addRipple(rand(W * 0.15, W * 0.85), rand(horizonY + H * 0.06, H * 0.9), rand(0.1, 0.22));
     }
+    /* 空 */
+    var sky = ctx.createLinearGradient(0, 0, 0, horizonY);
+    sky.addColorStop(0, rgba(palColor("skyTop"), 1));
+    sky.addColorStop(0.62, rgba(palColor("skyMid"), 1));
+    sky.addColorStop(1, rgba(palColor("horizon"), 1));
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, horizonY + 1);
 
-    drawSky(t);
-    var orb = drawOrb(t);
-    drawMountains(t, orb);
-    drawWater(t, orb);
-    drawTrails(dt);
-    drawBlooms(dt);
-    drawMotes(dt, t);
-    drawSparks(dt, t);
-    drawCharge(dt, t);
+    /* 星 */
+    var starCol = mixC([220, 235, 255], [255, 205, 190], warnMix);
+    stars.forEach(function (s) {
+      var a = 0.35 + 0.45 * (0.5 + 0.5 * Math.sin(t * s.s + s.p));
+      ctx.fillStyle = rgba(starCol, a * (1 - warnMix * 0.35));
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+    });
 
-    requestAnimationFrame(frame);
+    /* 月とその光 */
+    var moon = moonPos();
+    var moonX = moon.x, moonY = moon.y, moonR = Math.min(W, H) * 0.045 + 12;
+    var moonGlow = ctx.createRadialGradient(moonX, moonY, 0, moonX, moonY, moonR * 5.2);
+    moonGlow.addColorStop(0, rgba(palColor("moon"), 0.32));
+    moonGlow.addColorStop(1, rgba(palColor("moon"), 0));
+    ctx.fillStyle = moonGlow;
+    ctx.fillRect(moonX - moonR * 5.2, moonY - moonR * 5.2, moonR * 10.4, moonR * 10.4);
+    ctx.fillStyle = rgba(palColor("moon"), 0.94);
+    ctx.beginPath(); ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = rgba(palColor("skyMid"), 0.07);
+    ctx.beginPath(); ctx.arc(moonX - moonR * 0.34, moonY - moonR * 0.18, moonR * 0.16, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(moonX + moonR * 0.3, moonY + moonR * 0.34, moonR * 0.11, 0, Math.PI * 2); ctx.fill();
+
+    /* 山と海 */
+    drawMountains(t, moon);
+    drawWater(t, moon);
+
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    /* 指の軌跡 */
+    trails = trails.filter(function (p) { p.life += dt; return p.life < p.maxLife; });
+    trails.forEach(function (p) {
+      var fade = 1 - p.life / p.maxLife;
+      var g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 3.2);
+      g.addColorStop(0, rgba(palColor("glow"), 0.5 * fade));
+      g.addColorStop(1, rgba(palColor("glow"), 0));
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 3.2, 0, Math.PI * 2); ctx.fill();
+    });
+
+    /* 弾けた光の粒 */
+    sparks = sparks.filter(function (p) { p.life += dt; return p.life < p.maxLife; });
+    sparks.forEach(function (p) {
+      p.vy += 26 * dt;
+      p.vx *= (1 - 0.7 * dt); p.vy *= (1 - 0.35 * dt);
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      var fade = 1 - p.life / p.maxLife;
+      var col = p.warm ? palColor("glow") : palColor("accent");
+      var g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 3.4);
+      g.addColorStop(0, rgba([255, 252, 240], 0.9 * fade));
+      g.addColorStop(0.35, rgba(col, 0.65 * fade));
+      g.addColorStop(1, rgba(col, 0));
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 3.4, 0, Math.PI * 2); ctx.fill();
+    });
+
+    /* 漂う光の粒 */
+    motes.forEach(function (m, idx) {
+      m.sway += dt * m.swaySpeed;
+      m.y += m.vy * dt;
+      m.x += Math.sin(m.sway) * 9 * dt;
+      if (m.y < -12 || m.x < -12 || m.x > W + 12) motes[idx] = newMote(false);
+      var tw = 0.55 + 0.45 * Math.sin(t * 1.6 + m.sway * 2);
+      var g = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, m.r * 4);
+      g.addColorStop(0, rgba(palColor("glow"), m.alpha * tw));
+      g.addColorStop(1, rgba(palColor("glow"), 0));
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(m.x, m.y, m.r * 4, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.restore();
+
+    /* 赤い光の脈動 */
+    if (warnMix > 0.02) {
+      var pulse = 0.05 + 0.035 * (0.5 + 0.5 * Math.sin(t * 1.5));
+      var vg = ctx.createRadialGradient(W / 2, H * 0.55, Math.min(W, H) * 0.2, W / 2, H * 0.55, Math.max(W, H) * 0.75);
+      vg.addColorStop(0, "rgba(255,70,50,0)");
+      vg.addColorStop(1, "rgba(190,30,28," + (pulse * warnMix).toFixed(3) + ")");
+      ctx.fillStyle = vg;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    updateClusters(t, dt);
   }
 
-  /* ---------- pointer ---------- */
-  var currentTrail = null;
-  var lastTrailChime = 0;
-  var lastStirX = 0, lastStirY = 0;
-
+  /* 水面に触れる */
+  var pointerDownAt = null, lastTrailAt = 0, lastStirX = 0, lastStirY = 0;
   canvas.addEventListener("pointerdown", function (e) {
-    ensureAudio();
-    if (pointer.down) return;
-    pointer.down = true;
-    pointer.id = e.pointerId;
-    pointer.x = e.clientX; pointer.y = e.clientY;
-    pointer.downAt = performance.now();
-    pointer.charge = 0; pointer.moved = 0;
+    pointerDownAt = { x: e.clientX, y: e.clientY, t: performance.now() };
     lastStirX = e.clientX; lastStirY = e.clientY;
-    canvas.setPointerCapture(e.pointerId);
-    currentTrail = { pts: [{ x: e.clientX, y: e.clientY }], life: 0, ttl: 1.15 };
-    trails.push(currentTrail);
-    if (!touched) { touched = true; hint.classList.add("faded"); }
+    addRipple(e.clientX, e.clientY, 0.45);
+    trails.push({ x: e.clientX, y: e.clientY, r: 5, life: 0, maxLife: 1.1 });
   });
-
   canvas.addEventListener("pointermove", function (e) {
-    if (!pointer.down || e.pointerId !== pointer.id) return;
-    var dx = e.clientX - pointer.x, dy = e.clientY - pointer.y;
-    var dist = Math.hypot(dx, dy);
-    pointer.moved += dist;
-    pointer.x = e.clientX; pointer.y = e.clientY;
-    if (dist > 3 && currentTrail) {
-      currentTrail.pts.push({ x: e.clientX, y: e.clientY });
-      if (currentTrail.pts.length > 90) currentTrail.pts.shift();
-      currentTrail.life = 0;
-      // sparkle shed along the stroke
-      if (Math.random() < 0.8) {
-        sparks.push({
-          x: e.clientX + rand(-6, 6), y: e.clientY + rand(-6, 6),
-          vx: rand(-16, 16), vy: rand(-34, -8),
-          r: rand(0.9, 2.1), life: 0, ttl: rand(0.7, 1.6),
-          warm: Math.random() < 0.78, drag: 0.7
+    if (!pointerDownAt) return;
+    /* 水の中を指で引くと、水そのものがかき混ぜられる */
+    if (e.clientY > horizonY - 6) {
+      var sdx = e.clientX - lastStirX, sdy = e.clientY - lastStirY;
+      if (sdx * sdx + sdy * sdy > 256) {
+        lastStirX = e.clientX; lastStirY = e.clientY;
+        stirWater(e.clientX, e.clientY);
+      }
+    }
+    var now = performance.now();
+    if (now - lastTrailAt < (reducedMotion ? 70 : 28)) return;
+    lastTrailAt = now;
+    trails.push({ x: e.clientX + rand(-3, 3), y: e.clientY + rand(-3, 3), r: rand(3.5, 6), life: 0, maxLife: rand(0.8, 1.3) });
+    if (trails.length > 160) trails.shift();
+  });
+  function endPointer(e) {
+    if (!pointerDownAt) return;
+    var moved = Math.hypot(e.clientX - pointerDownAt.x, e.clientY - pointerDownAt.y);
+    var held = performance.now() - pointerDownAt.t;
+    if (moved < 12 && held < 350) {
+      burst(e.clientX, e.clientY, 16, 95);
+      addRipple(e.clientX, e.clientY, 0.8);
+      var scale = [523.25, 587.33, 659.25, 783.99, 880, 1046.5];
+      var idx = Math.max(0, Math.min(scale.length - 1, Math.floor(e.clientX / W * scale.length)));
+      bell(scale[idx], 0.07, 0);
+    }
+    pointerDownAt = null;
+  }
+  canvas.addEventListener("pointerup", endPointer);
+  canvas.addEventListener("pointercancel", function () { pointerDownAt = null; });
+
+  /* ---------- 記録 ---------- */
+  function recordToday(amount, btn) {
+    var now = new Date();
+    var today = dateKeyOf(now);
+    var wasWarned = isWarnedNow();
+    var c = orbCenter(btn);
+    if (!Array.isArray(state.records[today])) state.records[today] = [];
+    var rec = { amount: amount, time: timeOf(now), memo: "" };
+    state.records[today].push(rec);
+    sortRecords(state.records[today]);
+    var index = state.records[today].indexOf(rec);
+    var nth = state.records[today].length;
+    saveState();
+    refresh();
+    var counts = { 1: 22, 2: 46, 3: 84 };
+    var powers = { 1: 105, 2: 150, 3: 205 };
+    burst(c.x, c.y, counts[amount], powers[amount]);
+    addRipple(c.x, c.y + 26, amount * 0.55);
+    flyToBand(c, index, amount);
+    if (wasWarned && amount >= 2) {
+      burst(c.x, c.y, 90, 240);
+      addRipple(c.x, c.y + 26, 2.2);
+      setTimeout(function () { burst(W / 2, H * 0.42, 60, 190); }, 260);
+    }
+    amountBell(amount, nth);
+  }
+  orbButtons.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      recordToday(Number(btn.getAttribute("data-amount")), btn);
+    });
+  });
+  els.todayChip.addEventListener("click", function () { openDaySheet(todayKey()); });
+
+  /* ---------- 光の暦 ---------- */
+  var calCursor = (function () { var d = new Date(); return { y: d.getFullYear(), m: d.getMonth() }; })();
+  function renderCalendar() {
+    var y = calCursor.y, m = calCursor.m;
+    var today = todayKey();
+    els.calTitle.textContent = y + "年" + (m + 1) + "月";
+    var now = new Date();
+    els.calNext.disabled = (y === now.getFullYear() && m === now.getMonth());
+    var first = new Date(y, m, 1);
+    var daysInMonth = new Date(y, m + 1, 0).getDate();
+    var html = "";
+    for (var i = 0; i < first.getDay(); i++) html += '<button class="cal-cell empty" type="button" tabindex="-1" aria-hidden="true"></button>';
+    for (var d = 1; d <= daysInMonth; d++) {
+      var key = y + "-" + pad2(m + 1) + "-" + pad2(d);
+      var list = dayRecords(state.records, key);
+      var future = key > today;
+      var warnDay = !future && isWarningDay(state.records, key, state.settings.warnDays);
+      var cls = "cal-cell" + (key === today ? " today" : "") + (warnDay ? " warn-day" : "");
+      var dots = "";
+      if (!list.length) {
+        dots = '<span class="cal-dot none" aria-hidden="true"></span>';
+      } else {
+        list.slice(0, 3).forEach(function (rec) {
+          dots += '<span class="cal-dot a' + rec.amount + '" aria-hidden="true"></span>';
         });
+        if (list.length > 3) dots += '<span class="cal-more" aria-hidden="true">＋' + (list.length - 3) + "</span>";
       }
-      if (e.clientY > horizonY - 6) {
-        var sdx = e.clientX - lastStirX, sdy = e.clientY - lastStirY;
-        if (sdx * sdx + sdy * sdy > 256) {
-          lastStirX = e.clientX; lastStirY = e.clientY;
-          stirWater(e.clientX, Math.max(e.clientY, horizonY + 6));
-        }
+      var label = (m + 1) + "月" + d + "日" +
+        (list.length
+          ? "、光" + list.length + "件（" + list.map(function (rec) { return AMOUNT_NAMES[rec.amount] + " " + rec.time; }).join("、") + "）"
+          : "、光なし") +
+        (warnDay ? "、赤い光の日" : "");
+      html += '<button class="' + cls + '" type="button" data-key="' + key + '"' +
+        (future ? " disabled" : "") + ' aria-label="' + label + '">' +
+        "<span>" + d + "</span>" +
+        '<span class="cal-dots">' + dots + "</span></button>";
+    }
+    els.calGrid.innerHTML = html;
+    Array.prototype.forEach.call(els.calGrid.querySelectorAll(".cal-cell[data-key]"), function (cell) {
+      cell.addEventListener("click", function () { openDaySheet(cell.getAttribute("data-key")); });
+    });
+  }
+  els.calPrev.addEventListener("click", function () {
+    calCursor.m--; if (calCursor.m < 0) { calCursor.m = 11; calCursor.y--; }
+    renderCalendar();
+  });
+  els.calNext.addEventListener("click", function () {
+    calCursor.m++; if (calCursor.m > 11) { calCursor.m = 0; calCursor.y++; }
+    renderCalendar();
+  });
+
+  /* ---------- その日の光の一覧 ---------- */
+  var daySheetKey = null;
+  function openDaySheet(key) {
+    daySheetKey = key;
+    renderDaySheet();
+    els.dayBackdrop.hidden = false;
+  }
+  function closeDaySheet() {
+    els.dayBackdrop.hidden = true;
+    daySheetKey = null;
+  }
+  function renderDaySheet() {
+    var key = daySheetKey;
+    if (!key) return;
+    var list = dayRecords(state.records, key);
+    var d = keyToDate(key);
+    var isToday = key === todayKey();
+    els.dayTitle.textContent = (d.getMonth() + 1) + "月" + d.getDate() + "日（" + WEEKDAYS[d.getDay()] + "）の光";
+    els.daySub.textContent = list.length
+      ? (isToday ? "今日は" : "この日は") + list.length + "つの光が灯っています"
+      : "まだ光は灯っていません";
+    els.dayList.innerHTML = "";
+    if (!list.length) {
+      var empty = document.createElement("p");
+      empty.className = "day-empty";
+      empty.textContent = "「光を増やす」から灯せます";
+      els.dayList.appendChild(empty);
+    }
+    list.forEach(function (rec, i) {
+      var row = document.createElement("div");
+      row.className = "day-row";
+      var main = document.createElement("button");
+      main.type = "button";
+      main.className = "day-row-main";
+      main.setAttribute("aria-label", rec.time + "、" + AMOUNT_NAMES[rec.amount] + (rec.memo ? "、" + rec.memo : "") + "。タップで調整");
+      var dot = document.createElement("span");
+      dot.className = "day-row-dot a" + rec.amount;
+      dot.setAttribute("aria-hidden", "true");
+      var text = document.createElement("span");
+      text.className = "day-row-text";
+      var title = document.createElement("span");
+      title.className = "day-row-title";
+      title.textContent = rec.time + "　" + AMOUNT_NAMES[rec.amount];
+      text.appendChild(title);
+      if (rec.memo) {
+        var memo = document.createElement("span");
+        memo.className = "day-row-memo";
+        memo.textContent = rec.memo;
+        text.appendChild(memo);
       }
-      var now = performance.now();
-      if (now - lastTrailChime > 260) {
-        lastTrailChime = now;
-        chime(clamp(e.clientX / W, 0, 1), 0.32);
+      main.appendChild(dot);
+      main.appendChild(text);
+      main.addEventListener("click", function () { openEditSheet(key, i, "day"); });
+      var del = document.createElement("button");
+      del.type = "button";
+      del.className = "day-row-del";
+      del.textContent = "消す";
+      del.setAttribute("aria-label", rec.time + "の" + AMOUNT_NAMES[rec.amount] + "を消す");
+      del.addEventListener("click", function () { deleteRecord(key, i, true); });
+      row.appendChild(main);
+      row.appendChild(del);
+      els.dayList.appendChild(row);
+    });
+  }
+  els.dayAdd.addEventListener("click", function () {
+    if (daySheetKey) openEditSheet(daySheetKey, null, "day");
+  });
+  els.dayClose.addEventListener("click", closeDaySheet);
+  els.dayBackdrop.addEventListener("click", function (e) {
+    if (e.target === els.dayBackdrop) closeDaySheet();
+  });
+
+  function deleteRecord(key, index, stayInDaySheet) {
+    var list = dayRecords(state.records, key);
+    if (index < 0 || index >= list.length) return;
+    list.splice(index, 1);
+    if (!list.length) delete state.records[key];
+    saveState();
+    refresh();
+    renderCalendar();
+    if (stayInDaySheet && daySheetKey === key && !els.dayBackdrop.hidden) renderDaySheet();
+    toast("光を消しました");
+  }
+
+  /* ---------- 編集シート（1件ごと） ---------- */
+  var editingKey = null, editingIndex = null, editingAmount = null, editingReturn = null;
+  function openEditSheet(key, index, returnTo) {
+    editingKey = key;
+    editingIndex = index;
+    editingReturn = returnTo || null;
+    var list = dayRecords(state.records, key);
+    var rec = (index !== null && index !== undefined) ? list[index] : null;
+    var d = keyToDate(key);
+    els.sheetTitle.textContent = (d.getMonth() + 1) + "月" + d.getDate() + "日（" + WEEKDAYS[d.getDay()] + "）の光";
+    els.sheetSub.textContent = rec
+      ? rec.time + " の「" + AMOUNT_NAMES[rec.amount] + "」を調整できます"
+      : "新しい光を灯します";
+    editingAmount = rec ? rec.amount : null;
+    sheetOrbButtons.forEach(function (btn) {
+      var sel = editingAmount === Number(btn.getAttribute("data-amount"));
+      btn.classList.toggle("selected", sel);
+      btn.setAttribute("aria-pressed", sel ? "true" : "false");
+    });
+    els.sheetTime.value = rec && isValidTime(rec.time) ? rec.time : timeOf(new Date());
+    els.sheetMemo.value = rec && rec.memo ? rec.memo : "";
+    els.sheetClear.style.display = rec ? "" : "none";
+    /* 一覧から開いた場合は一覧をいったん閉じ、閉じるときに戻る */
+    if (editingReturn === "day") els.dayBackdrop.hidden = true;
+    els.sheetBackdrop.hidden = false;
+  }
+  function closeSheet() {
+    els.sheetBackdrop.hidden = true;
+    var returnTo = editingReturn, key = editingKey;
+    editingKey = null; editingIndex = null; editingAmount = null; editingReturn = null;
+    if (returnTo === "day" && key) {
+      daySheetKey = key;
+      renderDaySheet();
+      els.dayBackdrop.hidden = false;
+    }
+  }
+  sheetOrbButtons.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      editingAmount = Number(btn.getAttribute("data-amount"));
+      sheetOrbButtons.forEach(function (b) {
+        var sel = b === btn;
+        b.classList.toggle("selected", sel);
+        b.setAttribute("aria-pressed", sel ? "true" : "false");
+      });
+      var c = orbCenter(btn);
+      burst(c.x, c.y, 14, 90);
+    });
+  });
+  els.sheetSave.addEventListener("click", function () {
+    if (!editingKey) return;
+    if (!editingAmount) { toast("光の大きさを選んでね"); return; }
+    var wasWarned = isWarnedNow();
+    var key = editingKey, amount = editingAmount;
+    var isNew = editingIndex === null || editingIndex === undefined;
+    if (!Array.isArray(state.records[key])) state.records[key] = [];
+    var rec = {
+      amount: amount,
+      time: isValidTime(els.sheetTime.value) ? els.sheetTime.value : timeOf(new Date()),
+      memo: els.sheetMemo.value.trim().slice(0, 60)
+    };
+    if (isNew) state.records[key].push(rec);
+    else state.records[key][editingIndex] = rec;
+    sortRecords(state.records[key]);
+    var nth = key === todayKey() ? state.records[key].length : 1;
+    saveState();
+    closeSheet();
+    refresh();
+    renderCalendar();
+    amountBell(amount, isNew ? nth : 1);
+    burst(W / 2, H * 0.45, amount === 3 ? 70 : amount === 2 ? 44 : 22, 170);
+    addRipple(W / 2, H * 0.58, amount * 0.6);
+    if (wasWarned && !isWarnedNow()) {
+      setTimeout(function () { burst(W / 2, H * 0.4, 70, 210); }, 280);
+    }
+    toast("光を保存しました");
+  });
+  els.sheetClear.addEventListener("click", function () {
+    if (!editingKey || editingIndex === null || editingIndex === undefined) return;
+    var key = editingKey, index = editingIndex;
+    /* 一覧へ戻る場合は closeSheet が一覧を再描画するので、先に閉じてから消す */
+    closeSheet();
+    deleteRecord(key, index, true);
+  });
+  els.sheetClose.addEventListener("click", closeSheet);
+  els.sheetBackdrop.addEventListener("click", function (e) {
+    if (e.target === els.sheetBackdrop) closeSheet();
+  });
+
+  /* ---------- 設定 ---------- */
+  els.warnMinus.addEventListener("click", function () {
+    if (state.settings.warnDays > 2) { state.settings.warnDays--; saveState(); refresh(); renderCalendar(); }
+  });
+  els.warnPlus.addEventListener("click", function () {
+    if (state.settings.warnDays < 7) { state.settings.warnDays++; saveState(); refresh(); renderCalendar(); }
+  });
+  els.soundSwitch.addEventListener("click", function () {
+    state.settings.sound = !state.settings.sound;
+    saveState();
+    refresh();
+    if (state.settings.sound) { ensureAudio(); bell(1046.5, 0.12, 0); }
+  });
+
+  /* ---------- JSON 書き出し / 読み込み ---------- */
+  $("exportBtn").addEventListener("click", function () {
+    var data = buildExportData(state, new Date().toISOString(), timeOf(new Date()));
+    var blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "hikari-migiwa.json";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    toast("光の記録を書き出しました");
+  });
+
+  var pendingImport = null;
+  $("importBtn").addEventListener("click", function () { els.importFile.click(); });
+  els.importFile.addEventListener("change", function () {
+    var file = els.importFile.files && els.importFile.files[0];
+    els.importFile.value = "";
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      var parsed = null;
+      try { parsed = JSON.parse(String(reader.result)); } catch (e) { parsed = null; }
+      var checked = parsed ? validateImportData(parsed, timeOf(new Date())) : null;
+      if (!checked) {
+        toast("読み込めませんでした。ファイルを確認してね");
+        return;
       }
+      pendingImport = checked;
+      var keys = Object.keys(checked.records).sort();
+      var range = keys.length
+        ? keyToDate(keys[0]).getFullYear() + "/" + (keyToDate(keys[0]).getMonth() + 1) + "/" + keyToDate(keys[0]).getDate() +
+          " 〜 " + keyToDate(keys[keys.length - 1]).getFullYear() + "/" + (keyToDate(keys[keys.length - 1]).getMonth() + 1) + "/" + keyToDate(keys[keys.length - 1]).getDate()
+        : "記録なし";
+      els.confirmText.textContent =
+        totalRecordCount(checked.records) + "件の光（" + keys.length + "日分、" + range + "）を読み込みます。" +
+        "同じ光は重ならず、新しい光が加わります。設定はファイルの内容になります。";
+      els.confirmBackdrop.hidden = false;
+    };
+    reader.onerror = function () { toast("読み込めませんでした。ファイルを確認してね"); };
+    reader.readAsText(file);
+  });
+  els.confirmNo.addEventListener("click", function () {
+    pendingImport = null;
+    els.confirmBackdrop.hidden = true;
+  });
+  els.confirmYes.addEventListener("click", function () {
+    if (!pendingImport) { els.confirmBackdrop.hidden = true; return; }
+    var count = mergeRecords(state.records, pendingImport.records);
+    if (pendingImport.settings) {
+      if (pendingImport.settings.warnDays) state.settings.warnDays = pendingImport.settings.warnDays;
+      if (typeof pendingImport.settings.sound === "boolean") state.settings.sound = pendingImport.settings.sound;
+    }
+    pendingImport = null;
+    els.confirmBackdrop.hidden = true;
+    saveState();
+    refresh();
+    renderCalendar();
+    burst(W / 2, H * 0.45, 60, 190);
+    toast(count ? count + "件の光を読み込みました" : "新しい光はありませんでした");
+  });
+  els.confirmBackdrop.addEventListener("click", function (e) {
+    if (e.target === els.confirmBackdrop) {
+      pendingImport = null;
+      els.confirmBackdrop.hidden = true;
+    }
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") {
+      if (!els.confirmBackdrop.hidden) { pendingImport = null; els.confirmBackdrop.hidden = true; }
+      else if (!els.sheetBackdrop.hidden) closeSheet();
+      else if (!els.dayBackdrop.hidden) closeDaySheet();
     }
   });
 
-  function release(e) {
-    if (!pointer.down || e.pointerId !== pointer.id) return;
-    pointer.down = false;
-    var c = pointer.charge;
-    var x = pointer.x, y = pointer.y;
-    if (c > 0.12) {
-      // charged release: the big one
-      var s = 0.45 + c * 0.95;
-      addBloom(x, y, s);
-      burst(x, y, Math.round(50 + c * 190), 170 + c * 330, 0.8);
-      addRipple(x, Math.max(y, horizonY + H * 0.06), s);
-      orbPulse = clamp(orbPulse + c * 0.8, 0, 1);
-      if (c > 0.85) deepBloom(); else chime(clamp(x / W, 0, 1), 0.9);
-    } else if (pointer.moved < 14) {
-      touchLight(x, y, 0.42);
-    } else {
-      // end of a drawn stroke: a soft settling bloom
-      addBloom(x, y, 0.34);
-      burst(x, y, 22, 110);
-      if (y > horizonY) addRipple(x, y, 0.4);
-    }
-    pointer.charge = 0;
-    currentTrail = null;
-  }
-  canvas.addEventListener("pointerup", release);
-  canvas.addEventListener("pointercancel", release);
-
-  /* ---------- controls ---------- */
-  var segButtons = document.querySelectorAll(".seg button");
-  segButtons.forEach(function (btn) {
+  /* ---------- 画面切り替え ---------- */
+  tabButtons.forEach(function (btn) {
     btn.addEventListener("click", function () {
-      mode = btn.getAttribute("data-mode");
-      palTarget = PALETTES[mode];
-      segButtons.forEach(function (b) { b.setAttribute("aria-pressed", b === btn ? "true" : "false"); });
-      ensureAudio();
-      chime(mode === "dusk" ? 0.25 : mode === "night" ? 0.5 : 0.8, 0.5);
-      var orb = orbPos((performance.now() - startTime) / 1000);
-      addBloom(orb.x, orb.y, 0.7);
-      orbPulse = clamp(orbPulse + 0.6, 0, 1);
+      var name = btn.getAttribute("data-screen");
+      tabButtons.forEach(function (b) { b.setAttribute("aria-selected", b === btn ? "true" : "false"); });
+      ["water", "calendar", "settings"].forEach(function (n) {
+        $("screen-" + n).hidden = n !== name;
+      });
+      if (name === "calendar") renderCalendar();
+      if (name === "water") refresh();
     });
   });
 
-  document.getElementById("miracleBtn").addEventListener("click", grandMiracle);
+  /* 日付が変わったら表示を追随させる */
+  var lastSeenDay = todayKey();
+  setInterval(function () {
+    if (todayKey() !== lastSeenDay) {
+      lastSeenDay = todayKey();
+      refresh();
+      renderCalendar();
+    }
+  }, 30000);
 
-  var soundBtn = document.getElementById("soundBtn");
-  soundBtn.addEventListener("click", function () {
-    soundOn = !soundOn;
-    soundBtn.textContent = soundOn ? "音あり" : "音なし";
-    soundBtn.setAttribute("aria-pressed", soundOn ? "true" : "false");
-    if (soundOn) { ensureAudio(); chime(0.5, 0.5); }
-    else if (audio) audio.suspend();
-  });
-
-  document.addEventListener("keydown", function (e) {
-    if (e.code === "Space" && !e.repeat) { e.preventDefault(); grandMiracle(); }
-  });
-
-  /* ---------- go ---------- */
+  /* ---------- 初期化 ---------- */
+  loadState();
+  refresh();
+  renderCalendar();
+  warnMix = warnTarget; /* 開いた瞬間から今の色で */
   resize();
-  seedMotes();
-  window.addEventListener("resize", function () { resize(); });
-  // an opening breath of light so the first view already glows
-  setTimeout(function () {
-    var orb = orbPos(0);
-    addBloom(orb.x, orb.y, 0.9);
-    addRipple(W / 2, horizonY + H * 0.12, 0.5);
-    burst(orb.x, orb.y, reduced ? 24 : 60, 190, 0.85);
-  }, 450);
-  [1000, 1900, 2800].forEach(function (ms) {
+  window.addEventListener("resize", resize);
+  requestAnimationFrame(frame);
+
+  /* 開いた直後、水面に小さな波紋がぽつりぽつりと立つ */
+  [500, 1300, 2200].forEach(function (ms) {
     setTimeout(function () {
       addRipple(rand(W * 0.15, W * 0.85), rand(horizonY + H * 0.08, H * 0.88), rand(0.13, 0.2));
     }, ms);
   });
-  requestAnimationFrame(frame);
+
+  /* 今日の光があれば、開いたときに帯の光がそっと弾ける */
+  if (dayRecords(state.records, todayKey()).length) {
+    setTimeout(function () {
+      if ($("screen-water").hidden) return;
+      var lights = els.lightBand.querySelectorAll(".band-light");
+      var last = lights[lights.length - 1];
+      if (last) {
+        var c = orbCenter(last);
+        burst(c.x, c.y, 26, 120);
+        addRipple(c.x, c.y + 16, 0.9);
+      }
+    }, 650);
+  }
 })();
 </script>
 </body>
