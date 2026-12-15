@@ -512,13 +512,13 @@
         <span class="orb-ball" aria-hidden="true"><canvas class="orb-canvas"></canvas></span>
         <span class="orb-label">ほのか</span>
       </button>
-      <button class="orb" type="button" data-amount="2" aria-label="あかり、光を灯す" aria-pressed="false">
+      <button class="orb" type="button" data-amount="2" aria-label="ともしび、光を灯す" aria-pressed="false">
         <span class="orb-ball" aria-hidden="true"><canvas class="orb-canvas"></canvas></span>
-        <span class="orb-label">あかり</span>
+        <span class="orb-label">ともしび</span>
       </button>
-      <button class="orb" type="button" data-amount="3" aria-label="かがやき、大きな光を灯す" aria-pressed="false">
+      <button class="orb" type="button" data-amount="3" aria-label="かがりび、大きな光を灯す" aria-pressed="false">
         <span class="orb-ball" aria-hidden="true"><canvas class="orb-canvas"></canvas></span>
-        <span class="orb-label">かがやき</span>
+        <span class="orb-label">かがりび</span>
       </button>
     </div>
 
@@ -543,8 +543,8 @@
         <div class="cal-grid" id="calGrid"></div>
         <div class="cal-legend" aria-hidden="true">
           <span class="lg1"><i></i>ほのか</span>
-          <span class="lg2"><i></i>あかり</span>
-          <span class="lg3"><i></i>かがやき</span>
+          <span class="lg2"><i></i>ともしび</span>
+          <span class="lg3"><i></i>かがりび</span>
           <span class="lgw"><i></i>赤い光の日</span>
         </div>
         <p class="cal-note">日をタップすると、その日の光の一覧が開きます</p>
@@ -560,7 +560,7 @@
         <div class="set-row">
           <div>
             <div class="set-label">赤い光が満ちるまで</div>
-            <div class="set-sub">あかり以上の光がない日が続くと、水辺が赤く染まります</div>
+            <div class="set-sub">ともしび以上の光がない日が続くと、水辺が赤く染まります</div>
           </div>
           <div class="stepper">
             <button id="warnMinus" type="button" aria-label="日数を減らす">−</button>
@@ -601,11 +601,11 @@
       <button class="sheet-orb" type="button" data-amount="1" aria-label="ほのか" aria-pressed="false">
         <span class="orb-ball" aria-hidden="true"><canvas class="orb-canvas"></canvas></span><span class="orb-label">ほのか</span>
       </button>
-      <button class="sheet-orb" type="button" data-amount="2" aria-label="あかり" aria-pressed="false">
-        <span class="orb-ball" aria-hidden="true"><canvas class="orb-canvas"></canvas></span><span class="orb-label">あかり</span>
+      <button class="sheet-orb" type="button" data-amount="2" aria-label="ともしび" aria-pressed="false">
+        <span class="orb-ball" aria-hidden="true"><canvas class="orb-canvas"></canvas></span><span class="orb-label">ともしび</span>
       </button>
-      <button class="sheet-orb" type="button" data-amount="3" aria-label="かがやき" aria-pressed="false">
-        <span class="orb-ball" aria-hidden="true"><canvas class="orb-canvas"></canvas></span><span class="orb-label">かがやき</span>
+      <button class="sheet-orb" type="button" data-amount="3" aria-label="かがりび" aria-pressed="false">
+        <span class="orb-ball" aria-hidden="true"><canvas class="orb-canvas"></canvas></span><span class="orb-label">かがりび</span>
       </button>
     </div>
     <div class="sheet-fields">
@@ -710,7 +710,7 @@
     return n;
   }
 
-  /* その日時点で「あかり以上」が最後にあった日。なければ最初の記録日。記録がなければ null */
+  /* その日時点で「ともしび以上」が最後にあった日。なければ最初の記録日。記録がなければ null */
   function warningBaseline(records, day) {
     var keys = Object.keys(records).filter(function (k) { return k <= day && dayRecords(records, k).length; }).sort();
     if (!keys.length) return null;
@@ -809,7 +809,7 @@
   /*LOGIC_END*/
 
   var STORAGE_KEY = "hikari-migiwa-v1";
-  var AMOUNT_NAMES = { 1: "ほのか", 2: "あかり", 3: "かがやき" };
+  var AMOUNT_NAMES = { 1: "ほのか", 2: "ともしび", 3: "かがりび" };
   var WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
   var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -951,8 +951,8 @@
      鈴のmp3を、光の大きさで3段階に調整して鳴らす。
      小さな光ほど高く短く、大きな光ほど低く長く響く（大きな鈴のイメージ）。
        ほのか   : +4半音 / 小さめ   / 響き約1.7秒 / 明るめ
-       あかり   : 原音   / 中くらい / 響き約3.4秒
-       かがやき : −4半音 / 大きめ   / 響きは最後まで（約5.7秒）/ 柔らかめ
+       ともしび   : 原音   / 中くらい / 響き約3.4秒
+       かがりび : −4半音 / 大きめ   / 響きは最後まで（約5.7秒）/ 柔らかめ
      mp3が読み込めない環境（単体ファイルで開いた場合など）では、
      従来の合成音で鳴らす */
   var BELL_SRC = "assets/wingsoarstudio-anvil-bell-2-wav-485668.mp3";
