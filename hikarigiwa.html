@@ -698,15 +698,58 @@
   }
   #toast.show { opacity: 1; transform: translate(-50%, 0); }
 
+  /* 記録直後だけ出る小さな「戻す」。玉とタブバーの邪魔にならないよう
+     右下に置き、数秒で静かに消える */
+  #undoBtn {
+    position: fixed; right: 16px; z-index: 30;
+    bottom: calc(88px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    padding: 9px 18px; border-radius: 999px;
+    font-size: 13.5px; letter-spacing: .14em; text-indent: .14em; color: #fff3d6;
+    background: rgba(10, 26, 52, .72);
+    border: 1px solid rgba(255, 220, 160, .45);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 8px 26px rgba(0, 0, 0, .35), 0 0 14px rgba(255, 205, 120, .18);
+    opacity: 0; visibility: hidden; transform: translateY(8px);
+    pointer-events: none;
+    transition: opacity .35s ease, transform .35s ease, visibility .35s;
+  }
+  #undoBtn.show { opacity: 1; visibility: visible; transform: translateY(0); pointer-events: auto; }
+  #undoBtn:active { background: rgba(60, 42, 14, .8); }
+  body.warned #undoBtn { background: rgba(56, 14, 22, .72); border-color: rgba(255, 170, 145, .45); }
+
+  /* その日の詳細・振り返りに置く、頁の束の小さな版。描画は今日の束と
+     同じ .page-sheet / .page-visual / .page-time を使い、大きさと
+     積む間隔だけを小さくする */
+  .mini-stack {
+    position: relative; width: 100%;
+    margin: 4px auto 2px;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .mini-stack.many .page-time { color: transparent; text-shadow: none; }
+  .mini-stack.many .page-sheet.top .page-time {
+    color: rgba(255, 248, 230, .94);
+    text-shadow: 0 1px 6px rgba(2, 8, 24, .85);
+  }
+  #dayStack { margin: 0 0 12px; }
+  #dayStack:empty { display: none; }
+  .review-stack-slot { margin: 8px 0 2px; }
+  .review-stack-note {
+    margin: 2px 0 0; text-align: center;
+    font-size: 11.5px; letter-spacing: .06em; color: rgba(205, 224, 252, .62);
+  }
+
   @media (prefers-reduced-motion: reduce) {
     #statusLine.warn { animation: none; }
     .sheet, .dialog, .page-sheet.appearing, .page-curl { animation: none; }
+    #undoBtn { transition: none; }
     /* 設定で「アニメーションをいつも出す」を入れたときは、端末の設定に
        かかわらず動きを出す（JS側の reducedMotion も合わせて切る） */
     body.force-motion #statusLine.warn { animation: warnPulse 2.6s ease-in-out infinite; }
     body.force-motion .sheet { animation: sheetUp .38s cubic-bezier(.22, .9, .3, 1); }
     body.force-motion .dialog { animation: sheetUp .32s cubic-bezier(.22, .9, .3, 1); }
     body.force-motion .page-curl { animation: curlBreathe 5.8s ease-in-out infinite; }
+    body.force-motion #undoBtn { transition: opacity .35s ease, transform .35s ease, visibility .35s; }
   }
   @media (max-height: 620px) {
     .orb[data-amount="3"] .orb-ball { width: 72px; height: 72px; }
@@ -780,7 +823,7 @@
           <span class="lg3"><i></i>かがりび</span>
           <span class="lgw"><i></i>赤い光の日</span>
         </div>
-        <p class="cal-note">日をタップすると、その日の光の一覧が開きます</p>
+        <p class="cal-note">日をタップすると、その日の光の頁と一覧が開きます</p>
       </div>
     </div>
   </section>
@@ -883,6 +926,7 @@
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="dayTitle">
     <h3 id="dayTitle"></h3>
     <p class="sheet-sub" id="daySub"></p>
+    <div id="dayStack"></div>
     <div class="day-list" id="dayList"></div>
     <div class="sheet-actions">
       <button class="btn-primary" id="dayAdd" type="button">光を増やす</button>
@@ -903,6 +947,7 @@
   </div>
 </div>
 
+<button id="undoBtn" type="button" aria-hidden="true" tabindex="-1">戻す</button>
 <div id="toast" role="status" aria-live="polite"></div>
 <input type="file" id="importFile" accept=".json,application/json" hidden aria-hidden="true" tabindex="-1" />
 <script>
@@ -1165,6 +1210,7 @@
     todayChip: $("todayChip"), todayChipText: $("todayChipText"), todayChipMemo: $("todayChipMemo"),
     pageStack: $("pageStack"),
     dayBackdrop: $("dayBackdrop"), dayTitle: $("dayTitle"), daySub: $("daySub"),
+    dayStack: $("dayStack"),
     dayList: $("dayList"), dayAdd: $("dayAdd"), dayClose: $("dayClose"),
     streakCount: $("streakCount"), streakDots: $("streakDots"),
     calTitle: $("calTitle"), calGrid: $("calGrid"), calPrev: $("calPrev"), calNext: $("calNext"),
@@ -1176,7 +1222,8 @@
     sheetSave: $("sheetSave"), sheetClear: $("sheetClear"), sheetClose: $("sheetClose"),
     confirmBackdrop: $("confirmBackdrop"), confirmText: $("confirmText"),
     confirmYes: $("confirmYes"), confirmNo: $("confirmNo"),
-    toast: $("toast"), importFile: $("importFile"), themeColor: $("themeColor")
+    toast: $("toast"), undoBtn: $("undoBtn"),
+    importFile: $("importFile"), themeColor: $("themeColor")
   };
   var orbButtons = Array.prototype.slice.call(document.querySelectorAll(".orb"));
   var sheetOrbButtons = Array.prototype.slice.call(document.querySelectorAll(".sheet-orb"));
@@ -2293,6 +2340,12 @@
      キーは時刻・量・同刻同量の中での順番で、その頁を指す */
   var PAGE_APPEAR_MS = 1600;
   var pageAppearState = {};
+  /* 記録を取り消したとき、昇っている光も一緒に止めるための印。
+     頁のキーごとに今飛んでいる光の番号を持ち、番号が替わった光は
+     自分で消える（取り消してすぐ同じ時刻・量で記録し直しても、
+     前の光が着地して二重に弾けない） */
+  var activeFlyByKey = {};
+  var flySeq = 0;
   /* 頁の置き場所（dx/dy/rot）の移行状態。記録が増えて束が組み直されると
      既存の頁の置き場所もずれるが、一瞬で飛ばさず約0.9秒かけて
      滑らかに移す。出現中の頁も同じ補間に乗るので跳ねない */
@@ -2493,6 +2546,82 @@
     if (r.width) stackAnchorX = r.left + r.width / 2;
     /* 描き直した直後の1コマも、補間の途中位置で描く */
     updatePageMotion(now);
+  }
+  /* 頁の束の小さな版。その日の詳細（暦から開く）と振り返りで使う。
+     今日の束と同じ規則で描く：量で大きさ（0.78／1.0／1.22倍）と
+     縁色・明るさが変わり、時刻の帯は左右交互に伸びる。件数が多いときは
+     積む間隔を詰めて決まった高さに収める。
+     opts: baseW（ともしびの頁の幅）, outerWidth（収める横幅）,
+     extra（積み上がりに使える高さ）, maxStep（間隔の上限）,
+     interactive（頁タップで onTap(index)）, showTimes, ariaLabel, labelFor */
+  function buildMiniStack(list, opts) {
+    var n = list.length;
+    var box = document.createElement("div");
+    box.className = "mini-stack" + (n > 14 ? " many" : "");
+    if (opts.ariaLabel) {
+      box.setAttribute("role", opts.interactive ? "group" : "img");
+      box.setAttribute("aria-label", opts.ariaLabel);
+    }
+    if (!n) { box.style.height = "0px"; return box; }
+    var baseW = Math.min(opts.baseW, Math.max(120, (opts.outerWidth - 6) / PAGE_SCALE[3]));
+    var baseH = baseW * 92 / 268;
+    var step = n > 1 ? Math.min(opts.maxStep, opts.extra / (n - 1)) : 0;
+    box.style.height = Math.round(baseH * PAGE_SCALE[3] + 8 + (n - 1) * step) + "px";
+    list.forEach(function (rec, i) {
+      var isTop = i === n - 1;
+      var fromTop = n - 1 - i;
+      var tabClass;
+      if (step < 7) tabClass = ["tab-right", "tab-left", "tab-right-near", "tab-left-near"][fromTop % 4];
+      else tabClass = fromTop % 2 === 0 ? "tab-right" : "tab-left";
+      var wrap = document.createElement("div");
+      wrap.className = "page-sheet " + tabClass + (isTop ? " top" : "");
+      wrap.setAttribute("data-amount", String(rec.amount));
+      var scale = PAGE_SCALE[rec.amount] || 1;
+      var w = baseW * scale, h = baseH * scale;
+      wrap.style.width = w.toFixed(1) + "px";
+      wrap.style.height = h.toFixed(1) + "px";
+      wrap.style.margin = (-h / 2).toFixed(1) + "px 0 0 " + (-w / 2).toFixed(1) + "px";
+      var planeRel = baseH * 0.174 + (fromTop - (n - 1) / 2) * step;
+      var dy = planeRel - h * 0.174;
+      var dx = isTop ? 0 : ((i * 29) % 5 - 2) * 1.3;
+      var rot = isTop ? -0.3 : ((i * 37) % 5 - 2) * 0.35;
+      wrap.style.setProperty("--dx", dx.toFixed(1) + "px");
+      wrap.style.setProperty("--dy", dy.toFixed(1) + "px");
+      wrap.style.setProperty("--rot", rot.toFixed(2) + "deg");
+      wrap.style.zIndex = String(i + 1);
+      var visual = document.createElement("span");
+      visual.className = "page-visual";
+      visual.setAttribute("aria-hidden", "true");
+      visual.appendChild(makePageFace(false, rec.amount));
+      wrap.appendChild(visual);
+      if (opts.interactive) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "page-hit";
+        btn.setAttribute("aria-label", opts.labelFor
+          ? opts.labelFor(rec, i)
+          : AMOUNT_NAMES[rec.amount] + "、" + rec.time + "。タップで調整");
+        if (opts.showTimes) {
+          var time = document.createElement("span");
+          time.className = "page-time";
+          time.setAttribute("aria-hidden", "true");
+          time.textContent = rec.time;
+          btn.appendChild(time);
+        }
+        btn.addEventListener("click", (function (idx) {
+          return function () { opts.onTap(idx); };
+        })(i));
+        wrap.appendChild(btn);
+      } else if (opts.showTimes) {
+        var tspan = document.createElement("span");
+        tspan.className = "page-time";
+        tspan.setAttribute("aria-hidden", "true");
+        tspan.textContent = rec.time;
+        wrap.appendChild(tspan);
+      }
+      box.appendChild(wrap);
+    });
+    return box;
   }
   /* 一番上の頁の中心。光が昇る先や波紋の起点に使う。
      頁がない日は、頁が現れる場所の中心を返す（日めくりの位置合わせ用） */
@@ -2889,8 +3018,10 @@
   function flyToStack(from, index, amount, ghostGen) {
     var target = els.pageStack.querySelector('.page-sheet[data-index="' + index + '"]');
     if (!target) return false;
-    if (reducedMotion) return false; /* 動きを減らす設定では頁はそのまま現れる */
     var appearKey = target.getAttribute("data-appear-key");
+    var flyId = ++flySeq;
+    if (appearKey) activeFlyByKey[appearKey] = flyId;
+    if (reducedMotion) return false; /* 動きを減らす設定では頁はそのまま現れる */
     if (appearKey) pageAppearState[appearKey] = { awaiting: true };
     target.classList.add("awaiting");
     var r = target.getBoundingClientRect();
@@ -2928,6 +3059,11 @@
     var appeared = false;
     var spilled = false;
     function step(now) {
+      if (appearKey && activeFlyByKey[appearKey] !== flyId) {
+        /* 取り消された（または同じ頁で記録し直された）光は静かに消える */
+        light.remove();
+        return;
+      }
       var t = now - start;
       if (t < riseMs) {
         /* ---- 光が上がっていく ---- */
@@ -3004,6 +3140,7 @@
       if (t < duration) requestAnimationFrame(step);
       else {
         light.remove();
+        if (appearKey && activeFlyByKey[appearKey] === flyId) delete activeFlyByKey[appearKey];
         if (appearKey && pageAppearState[appearKey] &&
             pageAppearState[appearKey].start === start + riseMs) {
           delete pageAppearState[appearKey];
@@ -3460,6 +3597,71 @@
   canvas.addEventListener("pointerup", endPointer);
   canvas.addEventListener("pointercancel", function () { pointerDownAt = null; });
 
+  /* ---------- 記録の取り消し ----------
+     玉で記録した直後だけ、小さな「戻す」を数秒出す。対象は直前の
+     1件だけで、記録そのもの（オブジェクト）を指しておくので、
+     その間に編集・削除されていたら何も消さない。連続で記録したら
+     最後の1件に対する「戻す」だけに差し替える */
+  var undoState = null;
+  var undoTimer = null;
+  function hideUndo() {
+    undoState = null;
+    if (undoTimer) { clearTimeout(undoTimer); undoTimer = null; }
+    els.undoBtn.classList.remove("show");
+    els.undoBtn.setAttribute("aria-hidden", "true");
+    els.undoBtn.tabIndex = -1;
+    if (document.activeElement === els.undoBtn) els.undoBtn.blur();
+  }
+  function showUndo(key, rec) {
+    undoState = { key: key, rec: rec };
+    els.undoBtn.setAttribute("aria-label",
+      "直前の記録（" + AMOUNT_NAMES[rec.amount] + " " + rec.time + "）を取り消す");
+    els.undoBtn.setAttribute("aria-hidden", "false");
+    els.undoBtn.tabIndex = 0;
+    els.undoBtn.classList.add("show");
+    if (undoTimer) clearTimeout(undoTimer);
+    undoTimer = setTimeout(hideUndo, 5000);
+  }
+  /* 対象の記録がもう無い（編集・削除・読み込みで替わった）ときは引っ込める */
+  function checkUndoStillValid() {
+    if (undoState &&
+        dayRecords(state.records, undoState.key).indexOf(undoState.rec) < 0) {
+      hideUndo();
+    }
+  }
+  function undoLastRecord() {
+    if (!undoState) return;
+    var key = undoState.key, rec = undoState.rec;
+    var list = dayRecords(state.records, key);
+    var index = list.indexOf(rec);
+    hideUndo();
+    if (index < 0) return;
+    /* 出現・飛翔の状態も一緒に止める。頁のキーは時刻・量・同刻同量の順番 */
+    var occ = 0;
+    for (var j = 0; j < index; j++) {
+      if (list[j].time === rec.time && list[j].amount === rec.amount) occ++;
+    }
+    var appearKey = rec.time + "|" + rec.amount + "|" + occ;
+    delete activeFlyByKey[appearKey];
+    delete pageAppearState[appearKey];
+    if (ghostState.mode === "flight") ghostState.mode = "fade";
+    if (key === todayKey()) {
+      var pageEl = els.pageStack.querySelector('.page-sheet[data-index="' + index + '"]');
+      if (pageEl && !pageEl.classList.contains("awaiting")) {
+        var r = pageEl.getBoundingClientRect();
+        burst(r.left + r.width / 2, r.top + r.height * 0.674, 12, 55);
+      }
+    }
+    list.splice(index, 1);
+    if (!list.length) delete state.records[key];
+    saveState();
+    refresh(); /* 束・件数・月・警告判定が記録前に戻る */
+    renderCalendar();
+    if (daySheetKey === key && !els.dayBackdrop.hidden) renderDaySheet();
+    toast("記録を戻しました");
+  }
+  els.undoBtn.addEventListener("click", undoLastRecord);
+
   /* ---------- 記録 ---------- */
   function recordToday(amount, btn) {
     var now = new Date();
@@ -3484,6 +3686,7 @@
     if (!flyToStack(c, index, amount, ghostGen)) releaseGhost(ghostGen);
     if (wasWarned && amount >= 2) celebrateRelief(c.x, c.y);
     amountBell(amount, nth);
+    showUndo(today, rec);
   }
   orbButtons.forEach(function (btn) {
     btn.addEventListener("click", function () {
@@ -3601,6 +3804,13 @@
   function renderReviewPeriod(days) {
     var today = todayKey();
     var sum = periodSummary(state.records, today, days, state.settings.warnDays);
+    /* 期間内の記録を古い順に。ミニ束は直近36件までを頁として積む */
+    var periodRecs = [];
+    for (var pi = 0; pi < days; pi++) {
+      dayRecords(state.records, addDaysKey(sum.start, pi)).forEach(function (rec) {
+        periodRecs.push(rec);
+      });
+    }
     var html = '<section class="review-period" aria-label="この' + days + '日間の振り返り">';
     html += '<div class="review-head"><h3>この' + days + '日間</h3>' +
       '<span class="review-range">' + reviewRangeLabel(sum.start, sum.end) + "</span></div>";
@@ -3608,6 +3818,7 @@
     if (sum.total) {
       html += '<p class="review-total"><strong>' + sum.total + "</strong>件 ・ " +
         days + "日のうち" + sum.litDays + "日に灯りました</p>";
+      html += '<div class="review-stack-slot"></div>';
       html += '<div class="review-breakdown">';
       [1, 2, 3].forEach(function (amount) {
         var share = Math.round(sum.counts[amount] / sum.total * 100);
@@ -3664,11 +3875,36 @@
         (diff > 0 ? diff + "件多い" : diff < 0 ? (-diff) + "件少ない" : "同じ件数") + "</p>";
     }
     html += "</section>";
-    return html;
+    var section = document.createElement("div");
+    section.innerHTML = html;
+    var el = section.firstChild;
+    if (sum.total) {
+      var shown = periodRecs.slice(-36);
+      var slot = el.querySelector(".review-stack-slot");
+      slot.appendChild(buildMiniStack(shown, {
+        baseW: 204,
+        outerWidth: Math.min(window.innerWidth - 32, 520) - 40,
+        extra: 54,
+        maxStep: 9,
+        interactive: false,
+        showTimes: false,
+        ariaLabel: "この" + days + "日間の光の頁の束、" + sum.total + "件" +
+          (shown.length < periodRecs.length ? "（直近" + shown.length + "件を表示）" : "")
+      }));
+      if (shown.length < periodRecs.length) {
+        var note = document.createElement("p");
+        note.className = "review-stack-note";
+        note.textContent = "直近" + shown.length + "件の頁";
+        slot.appendChild(note);
+      }
+    }
+    return el;
   }
   function renderReview() {
     if (!els.reviewBody) return;
-    els.reviewBody.innerHTML = renderReviewPeriod(7) + renderReviewPeriod(30);
+    els.reviewBody.innerHTML = "";
+    els.reviewBody.appendChild(renderReviewPeriod(7));
+    els.reviewBody.appendChild(renderReviewPeriod(30));
   }
 
   /* ---------- その日の光の一覧 ---------- */
@@ -3692,6 +3928,26 @@
     els.daySub.textContent = list.length
       ? (isToday ? "今日は" : "この日は") + list.length + "つの光が灯っています"
       : "まだ光は灯っていません";
+    /* その日の頁の束（今日の束の小さな版）。頁タップで編集シートへ。
+       記録のない日は出さない */
+    els.dayStack.innerHTML = "";
+    if (list.length) {
+      els.dayStack.appendChild(buildMiniStack(list, {
+        baseW: 236,
+        outerWidth: Math.min(window.innerWidth, 520) - 44,
+        extra: 60,
+        maxStep: 12,
+        interactive: true,
+        showTimes: true,
+        ariaLabel: (d.getMonth() + 1) + "月" + d.getDate() + "日の光の頁",
+        labelFor: function (rec, i) {
+          return (d.getMonth() + 1) + "月" + d.getDate() + "日の光 " + (i + 1) + "件目、" +
+            AMOUNT_NAMES[rec.amount] + "、" + rec.time +
+            (rec.memo ? "、" + rec.memo : "") + "。タップで調整";
+        },
+        onTap: function (i) { openEditSheet(key, i, "day"); }
+      }));
+    }
     els.dayList.innerHTML = "";
     if (!list.length) {
       var empty = document.createElement("p");
@@ -3751,6 +4007,7 @@
     saveState();
     refresh();
     renderCalendar();
+    checkUndoStillValid();
     if (stayInDaySheet && daySheetKey === key && !els.dayBackdrop.hidden) renderDaySheet();
     toast("光を消しました");
   }
@@ -3823,6 +4080,7 @@
     closeSheet();
     refresh();
     renderCalendar();
+    checkUndoStillValid();
     amountBell(amount, isNew ? nth : 1);
     burst(W / 2, H * 0.45, amount === 3 ? 70 : amount === 2 ? 44 : 22, 170);
     addRipple(W / 2, H * 0.58, amount * 0.6);
@@ -3939,6 +4197,7 @@
     saveState();
     refresh();
     renderCalendar();
+    checkUndoStillValid();
     burst(W / 2, H * 0.45, 60, 190);
     toast(count ? count + "件の光を読み込みました" : "新しい光はありませんでした");
   });
@@ -3960,7 +4219,7 @@
   tabButtons.forEach(function (btn) {
     btn.addEventListener("click", function () {
       var name = btn.getAttribute("data-screen");
-      if (name !== "water") finishDayTurn(true);
+      if (name !== "water") { finishDayTurn(true); hideUndo(); }
       tabButtons.forEach(function (b) { b.setAttribute("aria-selected", b === btn ? "true" : "false"); });
       ["water", "calendar", "review", "settings"].forEach(function (n) {
         $("screen-" + n).hidden = n !== name;
