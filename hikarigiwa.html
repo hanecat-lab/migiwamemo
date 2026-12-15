@@ -104,11 +104,15 @@
      紙の面がタップ範囲になる */
   body { --page-w: 268px; --page-h: 92px; }
   .page-stack {
-    /* 月（画面高18%）と件数ピルに被らないよう、束は中央に置く。
+    /* 月（画面高18%・右寄り）と件数ピルに被らないよう、束は画面
+       左側に置く。映り込みも左側に来るので、右側の月明かりの道と
+       重ならない。左の玉（ほのか）とは縦に離れているので被らない。
        頁が増えたら間隔を詰めてこの高さの中に収める */
     position: relative;
     flex: none;
-    width: min(94vw, 360px);
+    align-self: flex-start;
+    width: min(84vw, 340px);
+    margin-left: clamp(6px, calc(34vw - min(42vw, 170px)), 20vw);
     height: 176px;
     margin-top: clamp(48px, 6vh, 72px);
     pointer-events: none;
@@ -465,7 +469,16 @@
   .review-row .cal-dot.a1 { width: 7px; height: 7px; background: radial-gradient(circle, #fff6dd 0%, rgba(255, 214, 140, .75) 60%, rgba(255, 200, 110, 0) 100%); box-shadow: 0 0 6px 2px rgba(255, 205, 120, .35); }
   .review-row .cal-dot.a2 { width: 10px; height: 10px; background: radial-gradient(circle, #fffaf0 0%, #ffe3a6 55%, rgba(255, 200, 110, 0) 100%); box-shadow: 0 0 8px 2px rgba(255, 208, 128, .5); }
   .review-row .cal-dot.a3 { width: 14px; height: 14px; background: radial-gradient(circle, #fffdf6 0%, #ffe9b8 45%, rgba(255, 196, 102, .25) 75%, rgba(255, 196, 102, 0) 100%); box-shadow: 0 0 11px 3px rgba(255, 210, 130, .62); }
-  .review-bar { height: 6px; border-radius: 999px; background: rgba(150, 185, 240, .14); overflow: hidden; }
+  /* 0件でも器が見えるよう、バーには薄い下地の光を残す */
+  .review-bar {
+    height: 6px; border-radius: 999px; overflow: hidden;
+    background: linear-gradient(90deg, rgba(255, 214, 140, .13), rgba(150, 185, 240, .18));
+    box-shadow: inset 0 0 0 1px rgba(190, 220, 255, .14), inset 0 1px 3px rgba(255, 232, 190, .12);
+  }
+  body.warned .review-bar {
+    background: linear-gradient(90deg, rgba(255, 150, 120, .14), rgba(240, 150, 140, .16));
+    box-shadow: inset 0 0 0 1px rgba(255, 180, 160, .15), inset 0 1px 3px rgba(255, 200, 180, .12);
+  }
   .review-bar i {
     display: block; height: 100%; border-radius: 999px;
     background: linear-gradient(90deg, rgba(255, 214, 140, .55), #ffe3a6);
@@ -1463,6 +1476,12 @@
     2: { rate: 1, volume: 0.28, resonance: 3.4, tone: 11500 },
     3: { rate: Math.pow(2, -4 / 12), volume: 0.36, resonance: 6.0, tone: 8200 }
   };
+  /* 月明かりの帯が出ている間は、鈴の響きを少し長くする。
+     音量と高さの3段階はそのまま、響きの長さだけ伸ばす */
+  function bellBeamFactor() {
+    return (typeof moonBeam !== "undefined" && moonBeam && !reducedMotion &&
+      moonBeam.fade > 0.35) ? 1.6 : 1;
+  }
   var audioCtx = null, masterGain = null;
   var bellBuffer = null, bellFetchPromise = null, bellDecodePromise = null, bellFailed = false;
   function fetchBell() {
@@ -1533,6 +1552,11 @@
      読み込めなかったときだけ fallback（合成音）に切り替える */
   function playBell(opts, fallback) {
     if (!state.settings.sound) return;
+    var beamF = bellBeamFactor();
+    if (beamF !== 1) {
+      opts = { rate: opts.rate, volume: opts.volume, tone: opts.tone,
+        delay: opts.delay, resonance: (opts.resonance || 2) * beamF };
+    }
     ensureAudio();
     if (!audioCtx || !masterGain) return;
     if (bellBuffer) { playBellSample(opts); return; }
@@ -1551,6 +1575,7 @@
     ensureAudio();
     if (!audioCtx || !masterGain) return;
     var t0 = audioCtx.currentTime + (delay || 0);
+    var ringDur = 2.4 * bellBeamFactor(); /* 帯が出ている間は合成音も長く響く */
     [[freq, 1], [freq * 2, 0.32], [freq * 3.01, 0.1]].forEach(function (pair) {
       var osc = audioCtx.createOscillator();
       var g = audioCtx.createGain();
@@ -1558,9 +1583,9 @@
       osc.frequency.value = pair[0];
       g.gain.setValueAtTime(0, t0);
       g.gain.linearRampToValueAtTime(volume * pair[1], t0 + 0.012);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 2.4);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + ringDur);
       osc.connect(g); g.connect(masterGain);
-      osc.start(t0); osc.stop(t0 + 2.5);
+      osc.start(t0); osc.stop(t0 + ringDur + 0.1);
     });
   }
   /* nth は今日の何件目か。件数が増えるほど音程をわずかに上げて明るくする */
@@ -1591,7 +1616,52 @@
   };
   function mixC(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
   function rgba(c, a) { return "rgba(" + (c[0] | 0) + "," + (c[1] | 0) + "," + (c[2] | 0) + "," + a + ")"; }
-  function palColor(key) { return mixC(PAL.normal[key], PAL.warn[key], warnMix); }
+  /* 実時刻の空。深夜は今の深い青、明け方はほんのり明るみ、朝は
+     さらに少し明るく、夕方はわずかに暖かい色が混ざる程度の
+     控えめな移り。bright（明るみ）と warm（暖かさ）を時刻の
+     節目で補間し、空と水平線まわりの色にだけそっと混ぜる。
+     警告の赤みが満ちている間は弱めるので、赤い場面は今のまま。
+     時刻は開いたときと日付の確認のときに読み直し、色は
+     フレーム側でゆっくり寄せるので急には変わらない */
+  var SKY_TIME_STOPS = [
+    [0, 0, 0], [4, 0, 0], [5, 0.38, 0.18], [6.5, 0.72, 0.10],
+    [9, 0.58, 0], [15, 0.50, 0.05], [17, 0.42, 0.45],
+    [18.2, 0.30, 0.85], [19.5, 0.12, 0.38], [21, 0, 0], [24, 0, 0]
+  ];
+  var skyTime = { bright: 0, warm: 0 };
+  var skyTimeTarget = { bright: 0, warm: 0 };
+  function computeSkyTime(date) {
+    var h = date.getHours() + date.getMinutes() / 60;
+    for (var i = 0; i < SKY_TIME_STOPS.length - 1; i++) {
+      var a = SKY_TIME_STOPS[i], b = SKY_TIME_STOPS[i + 1];
+      if (h >= a[0] && h <= b[0]) {
+        var t = (h - a[0]) / Math.max(0.001, b[0] - a[0]);
+        t = t * t * (3 - 2 * t);
+        return { bright: a[1] + (b[1] - a[1]) * t, warm: a[2] + (b[2] - a[2]) * t };
+      }
+    }
+    return { bright: 0, warm: 0 };
+  }
+  function updateSkyTimeTarget(immediate) {
+    skyTimeTarget = computeSkyTime(new Date());
+    if (immediate) skyTime = { bright: skyTimeTarget.bright, warm: skyTimeTarget.warm };
+  }
+  /* 色ごとの効き具合 [明るみ, 暖かさ]。空と水平線が主で、
+     水面の上端と遠い山、霞にもわずかに及ぶ */
+  var TIME_SKY = {
+    skyTop: [0.30, 0.04], skyMid: [0.36, 0.10], horizon: [0.42, 0.30],
+    waterTop: [0.18, 0.12], hillFar: [0.16, 0.08], mist: [0.12, 0.10]
+  };
+  function palColor(key) {
+    var base = PAL.normal[key];
+    var f = TIME_SKY[key];
+    if (f && (skyTime.bright > 0.003 || skyTime.warm > 0.003)) {
+      var k = 1 - warnMix * 0.78; /* 赤い場面では時刻の色を引く */
+      base = mixC(base, [116, 164, 205], skyTime.bright * f[0] * k);
+      base = mixC(base, [238, 154, 102], skyTime.warm * f[1] * k);
+    }
+    return mixC(base, PAL.warn[key], warnMix);
+  }
   function rand(a, b) { return a + Math.random() * (b - a); }
 
   function resize() {
@@ -1658,15 +1728,20 @@
   var moonCloud = null, moonCloudTimer = 0, nextMoonCloudIn = rand(12, 22);
   var cloudDim = 0;
   function spawnMoonCloud() {
-    var puffs = [], n = 30;
+    var puffs = [], n = 36;
     for (var i = 0; i < n; i++) {
-      var u = i / (n - 1) - 0.5 + rand(-0.02, 0.02);
-      var v = (Math.random() + Math.random() + Math.random()) / 3 - 0.5;
+      /* 横一文字の帯に見えないよう、位置・厚み・濃さに大きな
+         ムラを付ける。ところどころ薄い切れ目も入れる */
+      var u = i / (n - 1) - 0.5 + rand(-0.045, 0.045);
+      var y = (rand(-1, 1) + rand(-1, 1)) * 0.42;
+      if (Math.random() < 0.18) y *= 1.8; /* 上下へ外れる塊 */
+      var a = rand(0.18, 1) * (0.30 + 0.70 * Math.cos(u * Math.PI * 0.9));
+      if (Math.random() < 0.16) a *= 0.22; /* 切れ目 */
       puffs.push({
         u: u,
-        y: v * 1.5,
-        r: rand(0.5, 1.25) * (1 - Math.abs(u) * 0.3),
-        a: rand(0.5, 1) * (0.35 + 0.65 * Math.cos(u * Math.PI * 0.9))
+        y: y,
+        r: rand(0.36, 1.5) * (1 - Math.abs(u) * 0.28),
+        a: a
       });
     }
     moonCloud = {
@@ -1723,6 +1798,52 @@
     var target = overlap * c.density * (1 - Math.abs(c.yOffR) * 0.22);
     cloudDim += (target - cloudDim) * Math.min(1, dt / 0.55);
   }
+  /* 雲の塊ごとの形。保存形式は変えず、塊の位置と雲の位相から
+     決定的に導くので、記録から復元した雲も同じムラで描ける。
+     ずれ・大きさ・厚み・濃さ・傾きが塊ごとに不規則に変わり、
+     縁には小さな張り出し（lobes）を重ねて溶かす */
+  function cloudPuffShape(pf, wob) {
+    var seed = pf.u * 127.1 + pf.y * 311.7 + pf.r * 74.7 + wob * 17.3;
+    return {
+      dx: (hash01(seed) - 0.5) * 0.62,
+      dy: (hash01(seed + 19.1) - 0.5) * 0.95,
+      rx: 0.68 + hash01(seed + 37.7) * 0.85,
+      squash: 0.30 + hash01(seed + 53.3) * 0.42,
+      a: 0.38 + hash01(seed + 71.9) * 0.95,
+      tilt: (hash01(seed + 89.5) - 0.5) * 0.42,
+      lobe: hash01(seed + 107.3)
+    };
+  }
+  function cloudEllipse(px, py, rx, ry, col, a, tilt) {
+    if (a <= 0.003 || rx <= 0.5) return;
+    var g = ctx.createRadialGradient(px, py, 0, px, py, rx);
+    g.addColorStop(0, rgba(col, a));
+    g.addColorStop(0.38, rgba(col, a * 0.72));
+    g.addColorStop(0.72, rgba(col, a * 0.28));
+    g.addColorStop(1, rgba(col, 0));
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(tilt || 0);
+    ctx.scale(1, ry / rx);
+    ctx.translate(-px, -py);
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(px, py, rx, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  function drawCloudPuff(px, py, rx, ry, col, a, shape) {
+    cloudEllipse(px, py, rx, ry, col, a, shape.tilt);
+    /* 縁の張り出し。上下左右へ不規則にずれた小さな塊を重ね、
+       輪郭が一本の線として読めないようにする */
+    var s1 = shape.lobe > 0.5 ? 1 : -1;
+    cloudEllipse(px - rx * 0.48, py + ry * 0.62 * s1,
+      rx * 0.56, ry * 0.78, col, a * 0.52, shape.tilt * 1.6);
+    cloudEllipse(px + rx * 0.52, py - ry * 0.55 * s1,
+      rx * 0.48, ry * 0.70, col, a * 0.44, -shape.tilt * 1.3);
+    if (shape.lobe > 0.32) {
+      cloudEllipse(px + rx * 0.10 * s1, py + ry * 1.05,
+        rx * 0.42, ry * 0.62, col, a * 0.34, shape.tilt * 0.7);
+    }
+  }
   function drawMoonCloud(t, moon, moonR) {
     if (!moonCloud || reducedMotion) return;
     var c = moonCloud;
@@ -1734,26 +1855,18 @@
     var moonCol = palColor("moon");
     var cloudBase = mixC(palColor("mist"), palColor("skyMid"), 0.55);
     c.puffs.forEach(function (pf) {
-      var px = moon.x + (centerOff + pf.u * c.lenR) * moonR;
-      var py = moon.y + (c.yOffR + pf.y + Math.sin(t * 0.11 + c.wob + pf.u * 3) * 0.05) * moonR;
-      var rx = pf.r * moonR * 1.9, ry = pf.r * moonR * 0.95;
+      var shape = cloudPuffShape(pf, c.wob);
+      var px = moon.x + (centerOff + pf.u * c.lenR + shape.dx) * moonR;
+      var py = moon.y + (c.yOffR + pf.y + shape.dy
+        + Math.sin(t * 0.11 + c.wob + pf.u * 3) * 0.07) * moonR;
+      var rx = pf.r * moonR * 1.9 * shape.rx, ry = rx * shape.squash;
       if (px + rx < 0 || px - rx > W) return;
       /* 月に近い雲ほど月明かりを受けて白く透け、遠い雲は夜空に沈む */
       var ndx = (px - moon.x) / (moonR * 3.4), ndy = (py - moon.y) / (moonR * 2.2);
       var near = Math.exp(-(ndx * ndx + ndy * ndy));
       var col = mixC(cloudBase, moonCol, 0.12 + 0.45 * near);
-      var a = pf.a * c.density * env * (0.16 + 0.20 * near);
-      var g = ctx.createRadialGradient(px, py, 0, px, py, rx);
-      g.addColorStop(0, rgba(col, a));
-      g.addColorStop(0.62, rgba(col, a * 0.55));
-      g.addColorStop(1, rgba(col, 0));
-      ctx.save();
-      ctx.translate(px, py);
-      ctx.scale(1, ry / rx);
-      ctx.translate(-px, -py);
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(px, py, rx, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
+      var a = pf.a * shape.a * c.density * env * (0.17 + 0.21 * near);
+      drawCloudPuff(px, py, rx, ry, col, a, shape);
     });
     /* 雲に透けた月明かりのにじみ。覆われているほど広く柔らかく光る */
     if (cloudDim > 0.02) {
@@ -1761,8 +1874,8 @@
       ctx.globalCompositeOperation = "lighter";
       var bleedR = moonR * (2.4 + 2.2 * cloudDim);
       var bleed = ctx.createRadialGradient(moon.x, moon.y, 0, moon.x, moon.y, bleedR);
-      bleed.addColorStop(0, rgba(moonCol, 0.10 * cloudDim * env));
-      bleed.addColorStop(0.55, rgba(moonCol, 0.06 * cloudDim * env));
+      bleed.addColorStop(0, rgba(moonCol, 0.10 * cloudDim * env * (1 - 0.55 * panelMoonDim)));
+      bleed.addColorStop(0.55, rgba(moonCol, 0.06 * cloudDim * env * (1 - 0.55 * panelMoonDim)));
       bleed.addColorStop(1, rgba(moonCol, 0));
       ctx.fillStyle = bleed;
       ctx.fillRect(moon.x - bleedR, moon.y - bleedR, bleedR * 2, bleedR * 2);
@@ -1823,15 +1936,19 @@
     var puffs = s && s.puffs ? s.puffs : null;
     if (!puffs) {
       puffs = [];
-      var n = 32;
+      var n = 38;
       for (var i = 0; i < n; i++) {
-        var u = i / (n - 1) - 0.5 + rand(-0.02, 0.02);
-        var v = (Math.random() + Math.random() + Math.random()) / 3 - 0.5;
+        /* 横切る雲と同じく、直線の帯に見えないムラと切れ目を入れる */
+        var u = i / (n - 1) - 0.5 + rand(-0.045, 0.045);
+        var y = (rand(-1, 1) + rand(-1, 1)) * 0.44;
+        if (Math.random() < 0.18) y *= 1.8;
+        var a = rand(0.18, 1) * (0.28 + 0.72 * Math.cos(u * Math.PI * 0.9));
+        if (Math.random() < 0.16) a *= 0.22;
         puffs.push({
           u: u,
-          y: v * 1.6,
-          r: rand(0.5, 1.3) * (1 - Math.abs(u) * 0.28),
-          a: rand(0.5, 1) * (0.32 + 0.68 * Math.cos(u * Math.PI * 0.9))
+          y: y,
+          r: rand(0.36, 1.55) * (1 - Math.abs(u) * 0.26),
+          a: a
         });
       }
     }
@@ -1978,27 +2095,18 @@
     var cloudBase = mixC(palColor("mist"), palColor("skyMid"), 0.55);
     var placed = [];
     b.puffs.forEach(function (pf) {
-      var px = moon.x + (centerOff + pf.u * b.lenR) * moonR;
-      var py = moon.y + (b.yOffR + pf.y
-        + Math.sin(t * 0.09 + b.wob + pf.u * 3) * 0.06) * moonR;
-      var rx = pf.r * moonR * 1.9, ry = pf.r * moonR * 0.95;
+      var shape = cloudPuffShape(pf, b.wob);
+      var px = moon.x + (centerOff + pf.u * b.lenR + shape.dx) * moonR;
+      var py = moon.y + (b.yOffR + pf.y + shape.dy
+        + Math.sin(t * 0.09 + b.wob + pf.u * 3) * 0.08) * moonR;
+      var rx = pf.r * moonR * 1.9 * shape.rx, ry = rx * shape.squash;
       if (px + rx < 0 || px - rx > W) return;
       var ndx = (px - moon.x) / (moonR * 3.4), ndy = (py - moon.y) / (moonR * 2.2);
       var near = Math.exp(-(ndx * ndx + ndy * ndy));
-      placed.push({ px: px, py: py, rx: rx, ry: ry, near: near, a: pf.a });
+      placed.push({ px: px, py: py, rx: rx, ry: ry, near: near, a: pf.a * shape.a });
       var col = mixC(cloudBase, moonCol, 0.14 + 0.38 * near);
-      var a = pf.a * b.density * env * (0.13 + 0.16 * near);
-      var grad = ctx.createRadialGradient(px, py, 0, px, py, rx);
-      grad.addColorStop(0, rgba(col, a));
-      grad.addColorStop(0.62, rgba(col, a * 0.55));
-      grad.addColorStop(1, rgba(col, 0));
-      ctx.save();
-      ctx.translate(px, py);
-      ctx.scale(1, ry / rx);
-      ctx.translate(-px, -py);
-      ctx.fillStyle = grad;
-      ctx.beginPath(); ctx.arc(px, py, rx, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
+      var a = pf.a * shape.a * b.density * env * (0.14 + 0.17 * near);
+      drawCloudPuff(px, py, rx, ry, col, a, shape);
     });
     /* 雲の縁の光と、透けた月明かりのにじみ。中心が白く潰れない
        よう、どれも淡く重ねる */
@@ -2023,8 +2131,8 @@
     });
     var bleedR = moonR * (2.4 + 1.8 * env);
     var bleed = ctx.createRadialGradient(moon.x, moon.y, 0, moon.x, moon.y, bleedR);
-    bleed.addColorStop(0, rgba(moonCol, 0.07 * env * b.density));
-    bleed.addColorStop(0.55, rgba(moonCol, 0.04 * env * b.density));
+    bleed.addColorStop(0, rgba(moonCol, 0.07 * env * b.density * (1 - 0.55 * panelMoonDim)));
+    bleed.addColorStop(0.55, rgba(moonCol, 0.04 * env * b.density * (1 - 0.55 * panelMoonDim)));
     bleed.addColorStop(1, rgba(moonCol, 0));
     ctx.fillStyle = bleed;
     ctx.fillRect(moon.x - bleedR, moon.y - bleedR, bleedR * 2, bleedR * 2);
@@ -2098,6 +2206,14 @@
     ctx.globalAlpha = 1;
   }
   var glowPulse = 0; /* 光を灯した直後、水面と稜線の月明かりがわずかに満ちる */
+  /* パネル（暦・振り返り・設定）表示中は背景の月と光のにじみを
+     落とす。0=水辺、1=パネル。画面のクロスフェードの濃さから
+     毎フレーム導くので、ぼやけるフェードと滑らかに連動する */
+  var panelMoonDim = 0;
+  /* 記録の呼吸。記録した瞬間に水面全体がほんのり明るくなり、
+     約2秒で静かに戻る。編集シートで保存したときも同じ */
+  var recordBreath = 0, recordBreathStart = 0;
+  function triggerRecordBreath() { recordBreathStart = performance.now(); }
   var reliefPulse = 0; /* 赤い光が解けた瞬間、水辺全体が一斉に少し明るくなる */
   var rings = []; /* 光が着いた場所に落とす、広がって消える波紋の輪 */
   var pageDrops = []; /* 頁の縁からこぼれて水面へ落ちる光の粒 */
@@ -2288,6 +2404,13 @@
         bg2 = midCol[1] + (waterBot[1] - midCol[1]) * kk;
         bb = midCol[2] + (waterBot[2] - midCol[2]) * kk;
       }
+      /* 記録の呼吸：水面全体の地色がほんのり明るむ */
+      if (recordBreath > 0.003) {
+        var breathK = recordBreath * (reducedMotion ? 0.5 : 1) * 0.055;
+        br += (crest[0] - br) * breathK;
+        bg2 += (crest[1] - bg2) * breathK;
+        bb += (crest[2] - bb) * breathK;
+      }
       /* 水平線の近くでは水面が空そのものを映す */
       if (sf < 0.16) {
         var skyK = (1 - sf / 0.16) * 0.38;
@@ -2298,7 +2421,8 @@
       /* 月の映り込みの柱は手前に来るほど広がる */
       var hwPx = (24 + sf * W * 0.13) * (1 + glowPulse * 0.25);
       var invHw = CELL / hwPx;
-      var wash = (0.075 * (1 - sf * 0.5) + glowPulse * 0.04) * moonLight();
+      var wash = (0.075 * (1 - sf * 0.5) + glowPulse * 0.04
+        + recordBreath * 0.028 * (1 - sf * 0.4)) * moonLight();
       /* 帯の道は通常の映り込みより手前まで減衰が緩いので、
          光の帯に合わせて月の道が伸びて見える */
       var invHwBeam = CELL / Math.max(18, beamGlowWidth * 0.75 + sf * W * 0.10);
@@ -2390,7 +2514,7 @@
     ctx.globalCompositeOperation = "lighter";
     var pool = ctx.createRadialGradient(moon.x, horizonY + depth * 0.16, 0,
       moon.x, horizonY + depth * 0.16, W * 0.42);
-    pool.addColorStop(0, rgba(moonCol, (0.10 + glowPulse * 0.10) * moonLight()));
+    pool.addColorStop(0, rgba(moonCol, (0.10 + glowPulse * 0.10 + recordBreath * 0.055) * moonLight()));
     pool.addColorStop(1, rgba(moonCol, 0));
     ctx.fillStyle = pool;
     ctx.fillRect(0, horizonY, W, depth);
@@ -3816,13 +3940,15 @@
     var idx = gy * GW + gx;
     var dX = hGlow[idx - 1] - hGlow[idx + 1];
     var dY = hGlow[idx - GW] - hGlow[idx + GW];
-    var slope = dX * 0.06;
+    var slope = dX * 0.085;
     var rawG = dX * 0.030 + dY * 0.017 + hGlow[idx] * 0.0050;
     var sG = rawG / (1 + Math.abs(rawG));
-    var breakup = clampV(Math.abs(slope) * 0.72 + Math.abs(dY) * 0.02, 0, 1);
+    var breakup = clampV(Math.abs(slope) * 0.85 + Math.abs(dY) * 0.028, 0, 1);
     return {
-      off: clampV(slope, -1.5, 1.5) * 12 * (reducedMotion ? 0.35 : 1),
-      bright: clampV(0.60 + sG * 0.9 + breakup * 0.6, 0.16, 1.7),
+      /* 波で崩す強さを上げ、輪郭が硬く読めないよう横ずれと
+         明暗の振れを大きくする */
+      off: clampV(slope, -1.8, 1.8) * 15 * (reducedMotion ? 0.35 : 1),
+      bright: clampV(0.52 + sG * 1.15 + breakup * 0.75, 0.10, 1.85),
       breakup: breakup
     };
   }
@@ -3836,7 +3962,7 @@
     var glowNorm = clampV(stackGlowLevel / 1.15, 0, 1);
     var warmth = clampV((stackAvgAmount - 1) / 2, 0, 1);
     var poolCol = mixC(mixC([255, 238, 205], [255, 186, 96], warmth), [255, 160, 130], warnMix);
-    var glowR = 96 + 46 * glowNorm;
+    var glowR = 112 + 54 * glowNorm;
     /* 束全体の浮遊に映り込みもそっと追従する */
     var floatX = reducedMotion ? 0 : Math.sin(t * Math.PI * 2 / 8.3 + 1.3) * 0.7;
     var floatY = reducedMotion ? 0 : Math.sin(t * Math.PI * 2 / 5.8) * 1.7;
@@ -3849,7 +3975,7 @@
     /* 映り込みの淡い光のたまり */
     var gy = horizonY + 17;
     var g = ctx.createRadialGradient(stackAnchorX, gy, 0, stackAnchorX, gy, glowR);
-    g.addColorStop(0, rgba(poolCol, 0.17 * stackGlowLevel * (1 + reliefPulse * 0.7)));
+    g.addColorStop(0, rgba(poolCol, 0.14 * stackGlowLevel * (1 + reliefPulse * 0.7) * (1 + recordBreath * 0.35)));
     g.addColorStop(1, rgba(poolCol, 0));
     ctx.fillStyle = g;
     ctx.save();
@@ -3863,8 +3989,9 @@
 
     /* 頁の積み上がりは水面では圧縮され、高い頁ほど手前（下）へ映る */
     var refStep = clampV(stackStep * 0.55, 2.2, 8);
-    var rows = n > 7 ? 6 : 8;
-    var edgeSegs = n > 7 ? 7 : 10;
+    var rows = n > 7 ? 7 : 11;
+    var faceSegs = n > 7 ? 3 : 5;
+    var edgeSegs = n > 7 ? 7 : 11;
 
     stackReflectionPages.forEach(function (page) {
       var amount = page.amount;
@@ -3895,22 +4022,29 @@
       ctx.globalCompositeOperation = "source-over";
       /* 菱形の面を横帯に切って描く。帯は左右3つに割り、それぞれ
          波の傾きでずれて明るさが変わるので、波が来ると面が崩れる */
-      var faceA = [0, 0.15, 0.22, 0.30][amount] * baseA;
+      var faceA = [0, 0.11, 0.17, 0.23][amount] * baseA;
       for (var row = 0; row < rows; row++) {
         var v = (row + 0.5) / rows * 2 - 1;
         var widthAt = halfW * (1 - Math.abs(v)) * 0.98;
         if (widthAt < 2.5) continue;
         var y = cy + v * halfH;
-        var rowH = halfH * 2 / rows * 1.18;
-        for (var seg = -1; seg <= 1; seg++) {
-          var segCx = cx + seg * widthAt * 0.66;
+        var rowH = halfH * 2 / rows * 1.35;
+        /* 上下の縁ほど薄く溶ける */
+        var rowTaper = 1 - Math.pow(Math.abs(v), 1.5) * 0.62;
+        for (var segI = 0; segI < faceSegs; segI++) {
+          var segU = faceSegs === 1 ? 0 : segI / (faceSegs - 1) * 2 - 1;
+          var segCx = cx + segU * widthAt * 0.82;
           var wave = waveAt(segCx, y);
-          var a = faceA * (1 - Math.abs(v) * 0.32) * wave.bright;
+          /* 左右の縁ほど薄く、波の強い所では明暗が大きく振れる */
+          var segTaper = 1 - Math.pow(Math.abs(segU), 1.6) * 0.55;
+          var a = faceA * rowTaper * segTaper * wave.bright;
           if (a <= 0.004) continue;
-          ctx.fillStyle = rgba(faceCol, Math.min(0.85, a));
+          ctx.fillStyle = rgba(faceCol, Math.min(0.8, a));
           ctx.beginPath();
-          ctx.ellipse(segCx + wave.off, y,
-            Math.max(1.2, widthAt * 0.36), Math.max(0.55, rowH / 2),
+          ctx.ellipse(segCx + wave.off,
+            y + (hash01(page.index * 57 + row * 13 + segI * 7) - 0.5) * 2.2 * wave.breakup,
+            Math.max(1.4, widthAt * (faceSegs > 3 ? 0.30 : 0.38)),
+            Math.max(0.6, rowH / 2),
             0, 0, Math.PI * 2);
           ctx.fill();
         }
@@ -3918,30 +4052,45 @@
 
       /* 縁の光。手前側の2辺を濃く、奥側を淡く。辺も小分けして
          波でずらすので、形は残りつつ水面らしく揺れる */
-      var edgeA = [0, 0.44, 0.56, 0.70][amount] * baseA;
+      var edgeA = [0, 0.34, 0.44, 0.55][amount] * baseA;
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
       var edges = [
         { x0: -halfW, y0: 0, x1: 0, y1: halfH, f: 1 },
         { x0: halfW, y0: 0, x1: 0, y1: halfH, f: 1 },
-        { x0: -halfW, y0: 0, x1: 0, y1: -halfH, f: 0.42 },
-        { x0: halfW, y0: 0, x1: 0, y1: -halfH, f: 0.42 }
+        { x0: -halfW, y0: 0, x1: 0, y1: -halfH, f: 0.34 },
+        { x0: halfW, y0: 0, x1: 0, y1: -halfH, f: 0.34 }
       ];
-      edges.forEach(function (e) {
-        ctx.lineWidth = amount === 3 ? 1.6 : 1.15;
+      edges.forEach(function (e, eIdx) {
         for (var sIdx = 0; sIdx < edgeSegs; sIdx++) {
           var p0 = sIdx / edgeSegs, p1 = (sIdx + 1) / edgeSegs;
-          var mx = cx + (e.x0 + (e.x1 - e.x0) * (p0 + p1) / 2);
-          var my = cy + (e.y0 + (e.y1 - e.y0) * (p0 + p1) / 2);
-          var wave = waveAt(mx, my);
-          var a = edgeA * e.f * wave.bright;
+          var x0 = cx + e.x0 + (e.x1 - e.x0) * p0;
+          var y0 = cy + e.y0 + (e.y1 - e.y0) * p0;
+          var x1 = cx + e.x0 + (e.x1 - e.x0) * p1;
+          var y1 = cy + e.y0 + (e.y1 - e.y0) * p1;
+          /* 両端が別々に波に乗るので、辺は一本の直線にならない */
+          var wave0 = waveAt(x0, y0), wave1 = waveAt(x1, y1);
+          var wave = waveAt((x0 + x1) / 2, (y0 + y1) / 2);
+          /* 角と頂点へ向かうほど薄く、途中で濃淡が途切れる */
+          var endTaper = 0.35 + 0.65 * Math.sin(Math.PI * clampV((p0 + p1) / 2, 0, 1));
+          var grain = 0.45 + 0.55 * hash01(page.index * 91 + eIdx * 37 + sIdx * 11);
+          var a = edgeA * e.f * wave.bright * endTaper * grain;
           if (a <= 0.004) continue;
-          ctx.strokeStyle = rgba(edgeCol, Math.min(0.9, a));
+          var j0 = (hash01(page.index * 43 + eIdx * 17 + sIdx * 5) - 0.5) * 2.6 * wave0.breakup;
+          var j1 = (hash01(page.index * 43 + eIdx * 17 + (sIdx + 1) * 5) - 0.5) * 2.6 * wave1.breakup;
+          /* 柔らかい下地の光を広く薄く敷き、芯は細く弱く残す。
+             菱形の輪郭として硬く読めないようにする */
+          ctx.strokeStyle = rgba(edgeCol, Math.min(0.5, a * 0.42));
+          ctx.lineWidth = amount === 3 ? 4.6 : 3.8;
           ctx.beginPath();
-          ctx.moveTo(cx + e.x0 + (e.x1 - e.x0) * p0 + wave.off,
-            cy + e.y0 + (e.y1 - e.y0) * p0);
-          ctx.lineTo(cx + e.x0 + (e.x1 - e.x0) * p1 + wave.off,
-            cy + e.y0 + (e.y1 - e.y0) * p1);
+          ctx.moveTo(x0 + wave0.off, y0 + j0);
+          ctx.lineTo(x1 + wave1.off, y1 + j1);
+          ctx.stroke();
+          ctx.strokeStyle = rgba(edgeCol, Math.min(0.85, a));
+          ctx.lineWidth = amount === 3 ? 1.35 : 1.0;
+          ctx.beginPath();
+          ctx.moveTo(x0 + wave0.off, y0 + j0);
+          ctx.lineTo(x1 + wave1.off, y1 + j1);
           ctx.stroke();
         }
       });
@@ -4588,6 +4737,124 @@
     ctx.restore();
   }
 
+  /* 流れ星。1〜3分に一度ほど、向き・長さ・明るさを変えて空を
+     横切り、水面にも細い光の筋が映って消える。警告の赤い場面と
+     パネル表示中は出さず、視差効果を減らす環境でも出さない */
+  var shootingStar = null;
+  var nextShootingIn = rand(28, 75);
+  function spawnShootingStar() {
+    var dir = Math.random() < 0.5 ? -1 : 1;
+    var ang = rand(0.28, 0.52); /* 水平から下への傾き */
+    var scale = clampV(W / 430, 0.75, 1.35);
+    var speed = rand(560, 860) * scale;
+    shootingStar = {
+      x: dir > 0 ? rand(W * 0.05, W * 0.52) : rand(W * 0.48, W * 0.95),
+      y: rand(H * 0.06, Math.max(H * 0.10, horizonY * 0.55)),
+      vx: Math.cos(ang) * speed * dir,
+      vy: Math.sin(ang) * speed,
+      life: rand(0.75, 1.15), elapsed: 0,
+      tail: rand(95, 185) * scale,
+      bright: rand(0.65, 1),
+      width: rand(1.4, 2.3),
+      seed: rand(0, 1000)
+    };
+  }
+  function updateShootingStar(dt) {
+    if (reducedMotion) { shootingStar = null; return; }
+    if (shootingStar) {
+      shootingStar.elapsed += dt;
+      shootingStar.x += shootingStar.vx * dt;
+      shootingStar.y += shootingStar.vy * dt;
+      if (shootingStar.elapsed >= shootingStar.life ||
+          shootingStar.y > horizonY - 8 ||
+          shootingStar.x < -60 || shootingStar.x > W + 60) {
+        shootingStar = null;
+        nextShootingIn = rand(60, 180);
+      }
+      return;
+    }
+    nextShootingIn -= dt;
+    if (nextShootingIn <= 0) {
+      var onWater = typeof screenOpacity === "undefined" || screenOpacity.water > 0.65;
+      if (onWater && warnMix < 0.6) spawnShootingStar();
+      else nextShootingIn = rand(18, 45); /* 条件が合わなければ少し待つ */
+    }
+  }
+  function shootingEnv() {
+    if (!shootingStar) return 0;
+    var p = clampV(shootingStar.elapsed / shootingStar.life, 0, 1);
+    return Math.pow(Math.sin(Math.PI * Math.pow(p, 0.8)), 1.2)
+      * shootingStar.bright * (1 - warnMix * 0.72);
+  }
+  function drawShootingStar() {
+    if (!shootingStar || reducedMotion) return;
+    var env = shootingEnv();
+    if (env <= 0.004) return;
+    var st = shootingStar;
+    var sp = Math.hypot(st.vx, st.vy) || 1;
+    var ux = st.vx / sp, uy = st.vy / sp;
+    var col = mixC([225, 240, 255], [255, 214, 170], warnMix);
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    ctx.lineCap = "round";
+    var segs = 18;
+    for (var i = 0; i < segs; i++) {
+      var u0 = i / segs, u1 = (i + 1) / segs;
+      var a = env * Math.pow(1 - u0, 1.7) * 0.55;
+      if (a <= 0.004) continue;
+      ctx.strokeStyle = rgba(col, a);
+      ctx.lineWidth = Math.max(0.4, st.width * (1 - u0) + 0.35);
+      ctx.beginPath();
+      ctx.moveTo(st.x - ux * st.tail * u0, st.y - uy * st.tail * u0);
+      ctx.lineTo(st.x - ux * st.tail * u1, st.y - uy * st.tail * u1);
+      ctx.stroke();
+    }
+    var hr = 6.5 * st.bright;
+    var hg = ctx.createRadialGradient(st.x, st.y, 0, st.x, st.y, hr);
+    hg.addColorStop(0, rgba([255, 252, 244], 0.62 * env));
+    hg.addColorStop(0.4, rgba(col, 0.30 * env));
+    hg.addColorStop(1, rgba(col, 0));
+    ctx.fillStyle = hg;
+    ctx.beginPath(); ctx.arc(st.x, st.y, hr, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  /* 水面の映り込み。水平線で折り返して圧縮し、波の傾きで
+     横へずれて途切れる細い筋にする */
+  function drawShootingStarReflection(t) {
+    if (!shootingStar || reducedMotion) return;
+    var env = shootingEnv();
+    if (env <= 0.004) return;
+    var st = shootingStar;
+    var sp = Math.hypot(st.vx, st.vy) || 1;
+    var ux = st.vx / sp, uy = st.vy / sp;
+    var col = mixC([210, 232, 255], [255, 205, 180], warnMix);
+    function reflect(x, y, i) {
+      var ry = horizonY + 6 + Math.max(0, horizonY - y) * 0.30;
+      var wave = waveAt(x, ry);
+      return { x: x + wave.off * 0.7 + Math.sin(t * 2.2 + st.seed + i) * 1.6, y: ry };
+    }
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    ctx.lineCap = "round";
+    var segs = 16;
+    for (var i = 0; i < segs; i++) {
+      var u0 = i / segs, u1 = (i + 1) / segs;
+      var grain = 0.40 + 0.60 * hash01(st.seed + i * 13.7);
+      var a = env * Math.pow(1 - u0, 1.6) * 0.30 * grain;
+      if (a <= 0.004) continue;
+      var p0 = reflect(st.x - ux * st.tail * u0, st.y - uy * st.tail * u0, i);
+      var p1 = reflect(st.x - ux * st.tail * u1, st.y - uy * st.tail * u1, i + 1);
+      if (p0.y > H - 4 && p1.y > H - 4) continue;
+      ctx.strokeStyle = rgba(col, a);
+      ctx.lineWidth = Math.max(0.4, st.width * 0.75 * (1 - u0) + 0.3);
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y);
+      ctx.lineTo(p1.x, p1.y);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   var lastFrame = 0;
   var ambientTimer = 0;
   function frame(now) {
@@ -4607,7 +4874,23 @@
     else moonPhase = moonPhaseTarget;
     glowPulse = Math.max(0, glowPulse - dt * 0.35);
     reliefPulse = Math.max(0, reliefPulse - dt * 0.42); /* 約2.4秒で落ち着く */
+    /* 実時刻の空は目標へゆっくり寄せる（開いた直後は即時） */
+    skyTime.bright += (skyTimeTarget.bright - skyTime.bright) * Math.min(1, dt / 12);
+    skyTime.warm += (skyTimeTarget.warm - skyTime.warm) * Math.min(1, dt / 12);
+    /* 記録の呼吸：約0.35秒で満ちて、約2秒で静かに戻る */
+    if (recordBreathStart) {
+      var breathP = (now - recordBreathStart) / 2100;
+      if (breathP >= 1) { recordBreath = 0; recordBreathStart = 0; }
+      else {
+        recordBreath = smooth01(breathP / 0.16)
+          * (1 - smooth01((breathP - 0.16) / 0.84));
+      }
+    }
+    /* パネル表示中は月の光を落とす。クロスフェードの濃さに連動 */
+    panelMoonDim = typeof screenOpacity === "undefined" ? 0
+      : clampV(1 - screenOpacity.water, 0, 1);
     updateMoonCloud(dt); /* 薄雲の出入りと、月明かりの弱まり具合 */
+    updateShootingStar(dt);
 
     /* 触れていなくても水面が生きているよう、時折小さな波紋が立つ */
     ambientTimer += dt;
@@ -4638,9 +4921,11 @@
     var starCol = mixC([220, 235, 255], [255, 205, 190], warnMix);
     stars.forEach(function (s) {
       var a = 0.35 + 0.45 * (0.5 + 0.5 * Math.sin(t * s.s + s.p));
-      ctx.fillStyle = rgba(starCol, Math.min(1, a * (1 - warnMix * 0.35) * (1.18 - 0.3 * moonPhase) * (1 + reliefPulse * 0.5)));
+      ctx.fillStyle = rgba(starCol, Math.min(1, a * (1 - warnMix * 0.35) * (1.18 - 0.3 * moonPhase) * (1 + reliefPulse * 0.5) * (1 - skyTime.bright * 0.38)));
       ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
     });
+
+    drawShootingStar();
 
     /* 月とその光。質感のある月（月の海の濃淡と明るい輪郭）で、警告までの
        日数に合わせて右側から影が進んで欠けていく。影の部分も地球照で
@@ -4649,9 +4934,14 @@
     var moon = moonPos();
     var moonX = moon.x, moonY = moon.y, moonR = Math.min(W, H) * 0.045 + 12;
     var moonCol = palColor("moon");
-    var dimF = 1 - 0.34 * cloudDim; /* 雲に覆われた分だけ月の明るさが引く */
-    var glowR = moonR * (2.6 + 2.6 * moonPhase) * (1 + 0.55 * cloudDim);
-    var glowA = (0.05 + 0.27 * moonPhase + reliefPulse * 0.14) * (1 - 0.38 * cloudDim);
+    /* 雲に覆われた分と、パネル表示中の分だけ月の明るさが引く。
+       パネルのタイトルや文字と競合しないよう、光のにじみは
+       月本体より強く落とす。水辺に戻れば元の明るさに戻る */
+    var dimF = (1 - 0.34 * cloudDim) * (1 - 0.36 * panelMoonDim);
+    var glowR = moonR * (2.6 + 2.6 * moonPhase) * (1 + 0.55 * cloudDim)
+      * (1 - 0.18 * panelMoonDim);
+    var glowA = (0.05 + 0.27 * moonPhase + reliefPulse * 0.14)
+      * (1 - 0.38 * cloudDim) * (1 - 0.58 * panelMoonDim);
     var moonGlow = ctx.createRadialGradient(moonX, moonY, 0, moonX, moonY, glowR);
     moonGlow.addColorStop(0, rgba(moonCol, glowA));
     moonGlow.addColorStop(0.38, rgba(moonCol, glowA * 0.42));
@@ -4780,6 +5070,7 @@
     drawMountains(t, moon);
     drawWater(t, moon);
     drawStarReflections(t);
+    drawShootingStarReflection(t);
     drawStackReflection(t);
     /* 月明かりの帯は稜線を越えて水面へ届くので、山と海の手前に */
     drawMoonBeam(t, moon, moonR);
@@ -5065,6 +5356,7 @@
     var powers = { 1: 105, 2: 150, 3: 205 };
     burst(c.x, c.y, counts[amount], powers[amount]);
     addRipple(c.x, c.y + 26, amount * 0.55);
+    triggerRecordBreath();
     if (!flyToStack(c, index, amount, ghostGen)) releaseGhost(ghostGen);
     if (wasWarned && amount >= 2) celebrateRelief(c.x, c.y);
     amountBell(amount, nth);
@@ -5201,19 +5493,20 @@
       html += '<p class="review-total"><strong>' + sum.total + "</strong>件 ・ " +
         days + "日のうち" + sum.litDays + "日に灯りました</p>";
       html += '<div class="review-stack-slot"></div>';
-      html += '<div class="review-breakdown">';
-      [1, 2, 3].forEach(function (amount) {
-        var share = Math.round(sum.counts[amount] / sum.total * 100);
-        html += '<div class="review-row">' +
-          '<span class="cal-dot a' + amount + '" aria-hidden="true"></span>' +
-          "<span>" + AMOUNT_NAMES[amount] + "</span>" +
-          '<span class="review-bar" aria-hidden="true"><i style="width:' + share + '%"></i></span>' +
-          '<span class="review-count">' + sum.counts[amount] + "件</span></div>";
-      });
-      html += "</div>";
     } else {
       html += '<p class="review-empty">この' + days + "日間は、まだ光が灯っていません。</p>";
     }
+    /* 量のバーは0件でも出す。下地の光で器の形が見える */
+    html += '<div class="review-breakdown">';
+    [1, 2, 3].forEach(function (amount) {
+      var share = sum.total ? Math.round(sum.counts[amount] / sum.total * 100) : 0;
+      html += '<div class="review-row">' +
+        '<span class="cal-dot a' + amount + '" aria-hidden="true"></span>' +
+        "<span>" + AMOUNT_NAMES[amount] + "</span>" +
+        '<span class="review-bar" aria-hidden="true"><i style="width:' + share + '%"></i></span>' +
+        '<span class="review-count">' + sum.counts[amount] + "件</span></div>";
+    });
+    html += "</div>";
 
     var maxDots = days === 7 ? 3 : 2;
     html += '<div class="review-days ' + (days === 7 ? "week" : "month") + '">';
@@ -5464,6 +5757,7 @@
     renderCalendar();
     checkUndoStillValid();
     amountBell(amount, isNew ? nth : 1);
+    triggerRecordBreath();
     burst(W / 2, H * 0.45, amount === 3 ? 70 : amount === 2 ? 44 : 22, 170);
     addRipple(W / 2, H * 0.58, amount * 0.6);
     if (wasWarned && !isWarnedNow()) celebrateRelief(W / 2, H * 0.45);
@@ -5916,6 +6210,7 @@
   /* 日付が変わったら表示を追随させる */
   var lastSeenDay = todayKey();
   setInterval(function () {
+    updateSkyTimeTarget(false); /* 実時刻の空を読み直す */
     var today = todayKey();
     if (today !== lastSeenDay) {
       var prevDay = lastSeenDay;
@@ -5928,6 +6223,7 @@
   }, 30000);
 
   /* ---------- 初期化 ---------- */
+  updateSkyTimeTarget(true); /* 開いた時刻の空で始める */
   loadState();
   applyMotionSetting();
   /* 記録された空の様子を復元する。帯が出ていたなら、その見た目の
