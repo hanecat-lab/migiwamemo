@@ -29,11 +29,22 @@
   main { position: fixed; inset: 0; }
   .screen { position: absolute; inset: 0; }
   .screen[hidden] { display: none; }
+  /* タブ切り替えのクロスフェード中だけ、画面側の操作を止める
+     （タブバーは画面の外なので連打しても受け付け、行き先を
+     差し替えるだけで表示は乱れない）。透明度とわずかな上下の
+     ずれはJSが毎フレーム補間する */
+  body.screen-switching .screen { will-change: opacity, transform, filter; }
+  body.screen-switching #scene { will-change: filter; }
+  body.screen-switching .screen,
+  body.screen-switching .screen * { pointer-events: none !important; }
 
   /* ---------- 水辺 ---------- */
   #screen-water[hidden] { display: none; }
   #screen-water { pointer-events: none; display: flex; flex-direction: column; align-items: center; }
   #screen-water button { pointer-events: auto; }
+  /* 横スワイプをブラウザの横スクロールに取られないよう、縦だけ
+     ネイティブに任せる（玉をずらして離す取り消しはそのまま） */
+  #screen-water button, #screen-water .page-hit { touch-action: pan-y; }
   .top-info {
     margin-top: max(env(safe-area-inset-top, 0px), 18px);
     text-align: center;
@@ -160,17 +171,9 @@
     pointer-events: none;
   }
   .page-sheet:active .page-visual, .page-sheet:focus-within .page-visual { opacity: .82; }
-  /* 日めくりの儀式でめくれる昨日の頁の、三日月のようにめくれ上がった
-     部分。束の頁そのものは平らな紙として積み上がる */
-  .page-curl {
-    transform-box: fill-box;
-    transform-origin: 50% 92%;
-    animation: curlBreathe 5.8s ease-in-out infinite;
-  }
-  @keyframes curlBreathe {
-    0%, 100% { transform: translateY(0) rotate(0deg); }
-    50% { transform: translateY(-1.6px) rotate(-1.1deg); }
-  }
+  /* 日めくりの頁は、束の頁と同じ形・同じ濃淡のまま右下の角から
+     めくれていく（makeTurnPageFace）。束の頁は平らな紙として
+     積み上がる */
   /* 光が束の頂上に着くまで、束の新しい頁は隠しておく */
   .page-sheet.awaiting { opacity: 0; }
   .page-sheet.awaiting .page-hit { pointer-events: none; }
@@ -254,19 +257,37 @@
       radial-gradient(circle, rgba(255, 248, 240, .95) 0%, rgba(255, 224, 204, .55) 26%, rgba(255, 190, 160, 0) 62%),
       radial-gradient(circle, rgba(255, 170, 140, .42) 0%, rgba(255, 140, 110, .18) 48%, rgba(255, 140, 110, 0) 74%);
   }
-  /* 日めくりの儀式でめくれる頁 */
-  .day-turn { position: fixed; inset: 0; z-index: 26; pointer-events: none; }
-  .turn-page {
-    position: fixed; z-index: 26; pointer-events: none;
-    will-change: left, top, transform, opacity;
+  /* 日めくりの儀式。全体は5秒で構成し、開いてすぐ頁が現れて少し
+     静止してから、右下の角が持ち上がってめくれの境目が左上へ
+     進み、紙は境目で丸く曲がって裏側が見える。裏側がこちらを
+     向く頃に頁はふわりと離れて上へゆっくり浮いていき、曲がりが
+     ほどけながら縁から粒子がこぼれて海に落ち、最後は粒子に
+     なって消え、水面の波紋の余韻で終わる。記録がなかった日の
+     空白の頁も、淡い光の広がりを背負ってはっきり見えるようにする */
+  .day-turn { position: fixed; inset: 0; z-index: 26; pointer-events: none; overflow: hidden; }
+  .turn-glow {
+    position: absolute; width: 360px; height: 200px;
+    margin: -100px 0 0 -180px; border-radius: 50%;
+    background: radial-gradient(ellipse at center, rgba(255, 216, 142, .34) 0%, rgba(255, 176, 84, .16) 42%, rgba(255, 176, 84, 0) 72%);
+    opacity: 0; pointer-events: none;
+    will-change: left, top, opacity;
   }
+  body.warned .turn-glow {
+    background: radial-gradient(ellipse at center, rgba(255, 196, 168, .34) 0%, rgba(255, 140, 110, .16) 42%, rgba(255, 140, 110, 0) 72%);
+  }
+  .turn-page {
+    position: absolute; pointer-events: none;
+    will-change: transform, opacity;
+  }
+  /* 日付は頁と一緒に飛ばず、束の場所に残ってめくり始めだけ見える */
   .turn-date {
-    position: absolute; left: 50%; top: 69%;
+    position: absolute;
     transform: translateX(-50%);
-    font-size: 10px; letter-spacing: .14em; white-space: nowrap;
-    color: rgba(255, 246, 224, .85);
-    text-shadow: 0 1px 6px rgba(2, 8, 24, .85);
-    pointer-events: none;
+    font-size: 12px; letter-spacing: .18em; text-indent: .18em; white-space: nowrap;
+    color: rgba(255, 248, 230, .95);
+    text-shadow: 0 1px 8px rgba(2, 8, 24, .9), 0 0 14px rgba(255, 205, 125, .55);
+    opacity: 0; pointer-events: none;
+    will-change: opacity;
   }
 
   .orbs {
@@ -343,6 +364,8 @@
   .panel-wrap {
     height: 100%;
     overflow-y: auto;
+    /* 縦スクロールはネイティブのまま、横スワイプだけJSで拾う */
+    touch-action: pan-y;
     -webkit-overflow-scrolling: touch;
     padding: calc(max(env(safe-area-inset-top, 0px), 16px)) 16px calc(104px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
     display: flex; justify-content: center; align-items: flex-start;
@@ -526,6 +549,14 @@
     border: 1px solid rgba(255, 220, 160, .38);
   }
   .file-btn:active { background: rgba(255, 214, 140, .24); }
+  .set-btn {
+    flex: none; padding: 11px 18px; border-radius: 999px;
+    font-size: 14px; letter-spacing: .08em; white-space: nowrap;
+    color: #fff3d6;
+    background: rgba(255, 214, 140, .12);
+    border: 1px solid rgba(255, 220, 160, .38);
+  }
+  .set-btn:active { background: rgba(255, 214, 140, .24); }
   .set-note { margin: 14px 2px 0; font-size: 12px; line-height: 1.8; color: rgba(202, 222, 252, .62); letter-spacing: .04em; }
   .set-summary { margin: 18px 0 0; text-align: center; font-size: 13px; letter-spacing: .1em; color: rgba(220, 234, 255, .8); }
 
@@ -550,6 +581,7 @@
     border-radius: 999px;
     font-size: 12px; letter-spacing: .14em; text-indent: .14em; white-space: nowrap; min-width: 74px;
     color: rgba(212, 228, 252, .72);
+    transition: color .35s ease, background .35s ease;
   }
   @media (max-width: 380px) {
     .tabbar { gap: 2px; padding: 5px; }
@@ -719,7 +751,8 @@
 
   /* その日の詳細・振り返りに置く、頁の束の小さな版。描画は今日の束と
      同じ .page-sheet / .page-visual / .page-time を使い、大きさと
-     積む間隔だけを小さくする */
+     積む間隔だけを小さくする。ぷかぷかと上下する浮遊は今日の束と
+     同じくJSの正弦で毎フレーム進める（updateMiniFloat） */
   .mini-stack {
     position: relative; width: 100%;
     margin: 4px auto 2px;
@@ -741,14 +774,13 @@
 
   @media (prefers-reduced-motion: reduce) {
     #statusLine.warn { animation: none; }
-    .sheet, .dialog, .page-sheet.appearing, .page-curl { animation: none; }
+    .sheet, .dialog, .page-sheet.appearing { animation: none; }
     #undoBtn { transition: none; }
     /* 設定で「アニメーションをいつも出す」を入れたときは、端末の設定に
        かかわらず動きを出す（JS側の reducedMotion も合わせて切る） */
     body.force-motion #statusLine.warn { animation: warnPulse 2.6s ease-in-out infinite; }
     body.force-motion .sheet { animation: sheetUp .38s cubic-bezier(.22, .9, .3, 1); }
     body.force-motion .dialog { animation: sheetUp .32s cubic-bezier(.22, .9, .3, 1); }
-    body.force-motion .page-curl { animation: curlBreathe 5.8s ease-in-out infinite; }
     body.force-motion #undoBtn { transition: opacity .35s ease, transform .35s ease, visibility .35s; }
   }
   @media (max-height: 620px) {
@@ -869,11 +901,18 @@
           </div>
           <button class="switch" id="motionSwitch" type="button" role="switch" aria-checked="false" aria-pressed="false" aria-label="アニメーションをいつも出すオン・オフ"></button>
         </div>
+        <div class="set-row">
+          <div>
+            <div class="set-label">日めくり</div>
+            <div class="set-sub">新しい日になったとき、昨日の頁が右下の角からめくれて裏側を見せながら上へ浮いていき、光の粒子が海に落ちる演出を、今ここで見られます</div>
+          </div>
+          <button class="set-btn" id="dayTurnPreviewBtn" type="button">日めくりを見る</button>
+        </div>
         <div class="file-btns">
           <button class="file-btn" id="exportBtn" type="button">JSONファイルに書き出す</button>
           <button class="file-btn" id="importBtn" type="button">JSONファイルから読み込む</button>
         </div>
-        <p class="set-note">書き出したファイルには、光の記録と設定が入ります。機種変更のときや、念のための控えにどうぞ。読み込むと、同じ光は重ならず、新しい光が加わります。</p>
+        <p class="set-note">書き出したファイルには、光の記録と設定、今の空の様子（雲と光の帯）が入ります。機種変更のときや、念のための控えにどうぞ。読み込むと、同じ光は重ならず、新しい光が加わります。</p>
         <p class="set-summary" id="setSummary"></p>
       </div>
     </div>
@@ -1102,7 +1141,84 @@
     };
   }
 
-  /* 読み込んだJSONを検証して {records, settings} に整える。不正なら null。
+  /* 停滞する雲と月明かりの帯の状態。帯が出ているかどうかと、角度・
+     位置・幅・濃さなどの見た目のパラメータを記録する。保存とJSONの
+     書き出し・読み込みで同じ形を使い、ここで検証して整える。
+     項目が欠けていれば既定値で補い、範囲外の値は収める。
+     帯の状態そのものが入っていない（旧形式）場合は null を返し、
+     読み込み側では今の状態を変えない */
+  function sanitizeMoonBeam(m) {
+    if (!m || typeof m !== "object" || Array.isArray(m)) return null;
+    function num(v, lo, hi, def) {
+      v = Number(v);
+      if (!isFinite(v)) return def;
+      return Math.round(Math.max(lo, Math.min(hi, v)) * 10000) / 10000;
+    }
+    var out = {
+      active: m.active === true,
+      lastReturnHadBeam: m.lastReturnHadBeam === true,
+      dur: num(m.dur, 8, 13, 10.2),
+      dir: Number(m.dir) < 0 ? -1 : 1,
+      lenR: num(m.lenR, 6, 12, 9),
+      centerOffR: num(m.centerOffR, -1.2, 1.2, 0),
+      yOffR: num(m.yOffR, -0.6, 0.9, 0.15),
+      density: num(m.density, 0.4, 1.1, 0.85),
+      wob: num(m.wob, 0, Math.PI * 2, 0),
+      srcOffX: num(m.srcOffX, -1.6, 1, -0.3),
+      srcOffY: num(m.srcOffY, 0, 1.4, 0.65),
+      tilt: num(m.tilt, -0.45, 0.2, -0.12),
+      landFrac: num(m.landFrac, 0.04, 0.35, 0.16),
+      topWR: num(m.topWR, 0.6, 2, 1.2),
+      spread: num(m.spread, 1.6, 4, 2.8),
+      phase: num(m.phase, 0, Math.PI * 2, 0)
+    };
+    var streaks = [];
+    if (Array.isArray(m.streaks)) {
+      m.streaks.slice(0, 4).forEach(function (s) {
+        if (!s || typeof s !== "object") return;
+        streaks.push({
+          off: num(s.off, -0.8, 0.8, 0.4),
+          w: num(s.w, 0.15, 0.8, 0.4),
+          a: num(s.a, 0.1, 1, 0.5),
+          len: num(s.len, 0.6, 1, 0.95)
+        });
+      });
+    }
+    out.streaks = streaks.length ? streaks : [
+      { off: -0.43, w: 0.42, a: 0.52, len: 0.95 },
+      { off: 0.43, w: 0.38, a: 0.47, len: 0.92 }
+    ];
+    if (Array.isArray(m.puffs) && m.puffs.length >= 8) {
+      var puffs = [];
+      m.puffs.slice(0, 48).forEach(function (pf) {
+        if (!pf || typeof pf !== "object") return;
+        puffs.push({
+          u: num(pf.u, -0.6, 0.6, 0),
+          y: num(pf.y, -1.2, 1.2, 0),
+          r: num(pf.r, 0.2, 1.8, 0.8),
+          a: num(pf.a, 0, 1, 0.6)
+        });
+      });
+      if (puffs.length >= 8) out.puffs = puffs;
+    }
+    if (Array.isArray(m.motes) && m.motes.length >= 4) {
+      var motes = [];
+      m.motes.slice(0, 40).forEach(function (mt) {
+        if (!mt || typeof mt !== "object") return;
+        motes.push({
+          u: num(mt.u, 0, 1, 0),
+          off: num(mt.off, -1, 1, 0),
+          speed: num(mt.speed, 0.005, 0.08, 0.028),
+          r: num(mt.r, 0.5, 3, 1.5),
+          ph: num(mt.ph, 0, Math.PI * 2, 0)
+        });
+      });
+      if (motes.length >= 4) out.motes = motes;
+    }
+    return out;
+  }
+
+  /* 読み込んだJSONを検証して {records, settings, moonBeam} に整える。不正なら null。
      version:1（日付→単一オブジェクト）と version:2（日付→記録リスト）の両方を受ける。
      time が欠けている・不正な記録は fallbackTime で補う（旧形式互換） */
   function validateImportData(data, fallbackTime) {
@@ -1121,7 +1237,11 @@
       if (list.length) out[k] = sortRecords(list);
     });
     if (!Object.keys(out).length && data.app !== "hikari-migiwa") return null;
-    return { records: out, settings: sanitizeSettings(data.settings) };
+    return {
+      records: out,
+      settings: sanitizeSettings(data.settings),
+      moonBeam: sanitizeMoonBeam(data.moonBeam)
+    };
   }
 
   /* 読み込んだ記録を既存へ統合する。「日付＋時刻＋量」が一致する記録は
@@ -1158,6 +1278,7 @@
       version: 2,
       exportedAt: exportedAt,
       settings: { warnDays: state.settings.warnDays, sound: state.settings.sound, forceMotion: !!state.settings.forceMotion },
+      moonBeam: sanitizeMoonBeam(state.moonBeam) || { active: false, lastReturnHadBeam: false },
       records: records
     };
   }
@@ -1172,7 +1293,11 @@
   var deviceReducedMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var reducedMotion = deviceReducedMotion;
 
-  var state = { records: {}, settings: { warnDays: 3, sound: true, forceMotion: false } };
+  var state = {
+    records: {},
+    settings: { warnDays: 3, sound: true, forceMotion: false },
+    moonBeam: { active: false, lastReturnHadBeam: false }
+  };
   function applyMotionSetting() {
     reducedMotion = deviceReducedMotion && !state.settings.forceMotion;
     document.body.classList.toggle("force-motion", !!state.settings.forceMotion);
@@ -1184,11 +1309,12 @@
       var data = JSON.parse(raw);
       if (data && typeof data === "object") {
         var checked = validateImportData(
-          { app: "hikari-migiwa", records: data.records || {}, settings: data.settings },
+          { app: "hikari-migiwa", records: data.records || {}, settings: data.settings, moonBeam: data.moonBeam },
           timeOf(new Date())
         );
         if (checked) {
           state.records = checked.records;
+          if (checked.moonBeam) state.moonBeam = checked.moonBeam;
           if (checked.settings) {
             if (checked.settings.warnDays) state.settings.warnDays = checked.settings.warnDays;
             if (typeof checked.settings.sound === "boolean") state.settings.sound = checked.settings.sound;
@@ -1506,8 +1632,471 @@
   function clampV(v, a, b) { return Math.max(a, Math.min(b, v)); }
   /* 月は件数・最新のピルに被らないよう、少し下げて置く */
   function moonPos() { return { x: W * 0.8, y: H * 0.18 }; }
-  /* 月明かりの強さ。月が欠けるほど、水面の映り込みや稜線の光も弱まる */
-  function moonLight() { return 0.16 + 0.84 * moonPhase; }
+  /* 月明かりの強さ。月が欠けるほど、水面の映り込みや稜線の光も弱まる。
+     薄雲がかかっている間（cloudDim）も同じように少し弱まる */
+  function moonLight() { return (0.16 + 0.84 * moonPhase) * (1 - 0.42 * cloudDim); }
+  /* 月の海（クレーターの濃淡）の斑。月半径を1とした相対座標で固定し、
+     欠けても模様の位置が動かないようにする */
+  var MOON_MARIA = [
+    [-0.38, -0.30, 0.34, 0.26, 0.36], [-0.04, -0.44, 0.30, 0.21, 0.30],
+    [0.30, -0.18, 0.25, 0.30, 0.28], [-0.18, 0.02, 0.38, 0.30, 0.32],
+    [0.18, 0.24, 0.30, 0.23, 0.26], [-0.44, 0.34, 0.23, 0.19, 0.23],
+    [0.02, 0.50, 0.26, 0.17, 0.17], [0.50, 0.40, 0.17, 0.15, 0.15]
+  ];
+  var MOON_HIGHLANDS = [
+    [-0.55, -0.52, 0.26, 0.18], [0.42, -0.52, 0.24, 0.17],
+    [-0.08, 0.16, 0.30, 0.22], [0.55, 0.10, 0.20, 0.26]
+  ];
+  var MOON_CRATERS = [
+    [-0.52, 0.08, 0.085], [-0.12, -0.20, 0.065], [0.36, -0.44, 0.075],
+    [0.10, 0.36, 0.055], [-0.32, 0.54, 0.065], [0.54, 0.02, 0.055]
+  ];
+  /* 時々月の前を横切る薄雲。常時ではなく、数十秒に一度、10秒前後かけて
+     通り過ぎる。濃さ・速さ・高さ・向きは毎回少し変える。
+     cloudDim は月が雲に覆われている度合い（0〜1）で、水面の映り込みと
+     稜線の光を連動して弱めるために使う */
+  var moonCloud = null, moonCloudTimer = 0, nextMoonCloudIn = rand(12, 22);
+  var cloudDim = 0;
+  function spawnMoonCloud() {
+    var puffs = [], n = 30;
+    for (var i = 0; i < n; i++) {
+      var u = i / (n - 1) - 0.5 + rand(-0.02, 0.02);
+      var v = (Math.random() + Math.random() + Math.random()) / 3 - 0.5;
+      puffs.push({
+        u: u,
+        y: v * 1.5,
+        r: rand(0.5, 1.25) * (1 - Math.abs(u) * 0.3),
+        a: rand(0.5, 1) * (0.35 + 0.65 * Math.cos(u * Math.PI * 0.9))
+      });
+    }
+    moonCloud = {
+      dir: Math.random() < 0.7 ? 1 : -1, /* 霧の流れに合わせて主に左から右へ */
+      p: 0,
+      dur: rand(11, 15),
+      lenR: rand(11, 15), /* 雲の帯の長さ（月半径の倍数） */
+      yOffR: rand(-0.38, 0.38),
+      density: rand(0.6, 0.95),
+      wob: rand(0, Math.PI * 2),
+      fade: 1, /* 光の帯の演出が始まったら、横切る雲はこちらで静かに引く */
+      puffs: puffs
+    };
+  }
+  function updateMoonCloud(dt) {
+    if (reducedMotion) {
+      /* 光の帯は表示しないが、記録された状態は消さない。
+         環境が戻れば、そのまま表示が再開する */
+      moonCloud = null; beamGlowStrength = 0;
+      cloudDim = 0; moonCloudTimer = 0; return;
+    }
+    /* 停滞する雲と月明かりの帯が主の間は、横切る雲は出さない。
+       すでに横切っていた雲は帯の雲へ譲って静かに消え、次に出る
+       までの間隔も帯が終わってから数え直す */
+    updateMoonBeam(dt);
+    if (moonBeam) {
+      if (moonCloud) {
+        moonCloud.fade = (moonCloud.fade == null ? 1 : moonCloud.fade) - dt / 0.8;
+        if (moonCloud.fade <= 0) {
+          moonCloud = null;
+          moonCloudTimer = 0;
+          nextMoonCloudIn = rand(26, 52);
+        }
+      }
+      return;
+    }
+    if (!moonCloud) {
+      cloudDim += (0 - cloudDim) * Math.min(1, dt / 0.8);
+      moonCloudTimer += dt;
+      if (moonCloudTimer >= nextMoonCloudIn) { moonCloudTimer = 0; spawnMoonCloud(); }
+      return;
+    }
+    var c = moonCloud;
+    c.p += dt / c.dur;
+    if (c.p >= 1) {
+      moonCloud = null;
+      moonCloudTimer = 0;
+      nextMoonCloudIn = rand(26, 52);
+      return;
+    }
+    var centerOff = c.dir * (-(c.lenR / 2 + 2.6) + c.p * (c.lenR + 5.2));
+    var overlap = clampV(1 - Math.abs(centerOff) / (c.lenR / 2 + 1), 0, 1);
+    overlap = overlap * overlap * (3 - 2 * overlap);
+    var target = overlap * c.density * (1 - Math.abs(c.yOffR) * 0.22);
+    cloudDim += (target - cloudDim) * Math.min(1, dt / 0.55);
+  }
+  function drawMoonCloud(t, moon, moonR) {
+    if (!moonCloud || reducedMotion) return;
+    var c = moonCloud;
+    var centerOff = c.dir * (-(c.lenR / 2 + 2.6) + c.p * (c.lenR + 5.2));
+    var fadeIn = clampV(c.p / 0.18, 0, 1), fadeOut = clampV((1 - c.p) / 0.18, 0, 1);
+    var env = fadeIn * fadeIn * (3 - 2 * fadeIn) * fadeOut * fadeOut * (3 - 2 * fadeOut)
+      * (c.fade == null ? 1 : clampV(c.fade, 0, 1));
+    if (env <= 0.003) return;
+    var moonCol = palColor("moon");
+    var cloudBase = mixC(palColor("mist"), palColor("skyMid"), 0.55);
+    c.puffs.forEach(function (pf) {
+      var px = moon.x + (centerOff + pf.u * c.lenR) * moonR;
+      var py = moon.y + (c.yOffR + pf.y + Math.sin(t * 0.11 + c.wob + pf.u * 3) * 0.05) * moonR;
+      var rx = pf.r * moonR * 1.9, ry = pf.r * moonR * 0.95;
+      if (px + rx < 0 || px - rx > W) return;
+      /* 月に近い雲ほど月明かりを受けて白く透け、遠い雲は夜空に沈む */
+      var ndx = (px - moon.x) / (moonR * 3.4), ndy = (py - moon.y) / (moonR * 2.2);
+      var near = Math.exp(-(ndx * ndx + ndy * ndy));
+      var col = mixC(cloudBase, moonCol, 0.12 + 0.45 * near);
+      var a = pf.a * c.density * env * (0.16 + 0.20 * near);
+      var g = ctx.createRadialGradient(px, py, 0, px, py, rx);
+      g.addColorStop(0, rgba(col, a));
+      g.addColorStop(0.62, rgba(col, a * 0.55));
+      g.addColorStop(1, rgba(col, 0));
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.scale(1, ry / rx);
+      ctx.translate(-px, -py);
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(px, py, rx, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    });
+    /* 雲に透けた月明かりのにじみ。覆われているほど広く柔らかく光る */
+    if (cloudDim > 0.02) {
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      var bleedR = moonR * (2.4 + 2.2 * cloudDim);
+      var bleed = ctx.createRadialGradient(moon.x, moon.y, 0, moon.x, moon.y, bleedR);
+      bleed.addColorStop(0, rgba(moonCol, 0.10 * cloudDim * env));
+      bleed.addColorStop(0.55, rgba(moonCol, 0.06 * cloudDim * env));
+      bleed.addColorStop(1, rgba(moonCol, 0));
+      ctx.fillStyle = bleed;
+      ctx.fillRect(moon.x - bleedR, moon.y - bleedR, bleedR * 2, bleedR * 2);
+      ctx.restore();
+    }
+  }
+  /* ---------- 停滞する雲と月明かりの帯 ----------
+     タブを切り替えて水辺へ戻ったとき、ランダムで（目安3〜4割、
+     直前の復帰で出たら次は出にくく）起こる場面。薄い雲の帯が月の
+     あたりに停滞してゆっくり漂い、月明かりが雲の薄い部分から
+     帯状に伸びて水面まで届く。帯が届いた水面では映り込みが
+     明るくなり、月の道が帯に合わせて手前へ伸びる。角度・位置・
+     幅・濃さは毎回少し変える。一度出たら時間では消えず、雲の
+     漂いと帯・映り込みの揺らめきを保ったまま、タブを切り替えて
+     水辺を離れるまで出続ける。出ている状態（パラメータと出て
+     いるかどうか）は記録し、開き直したときはその帯を復元する。
+     タブを切り替えて終わったことも記録し、次に開いたときは
+     帯なしから始まる。横切る通常の雲とは重ならない
+     （updateMoonCloud 側で譲らせる）。視差効果を減らす環境
+     （reducedMotion）では表示しないが、記録は消さない */
+  var moonBeam = null;
+  var beamGlowX = 0, beamGlowWidth = 0, beamGlowStrength = 0; /* 水面側が読む */
+  var lastReturnHadBeam = false; /* 連続で出ないよう、直前の復帰の結果を覚える */
+  function smooth01(x) { x = clampV(x, 0, 1); return x * x * (3 - 2 * x); }
+  function beamSprite() {
+    var col = mixC(palColor("moon"), palColor("glow"), 0.35);
+    return makeSoftSprite((col[0] | 0) + "," + (col[1] | 0) + "," + (col[2] | 0));
+  }
+  /* 帯の状態を記録する。出ている間はパラメータごと active で保存し、
+     終わったらパラメータは残したまま active を落として保存する */
+  function persistMoonBeamState(active) {
+    if (moonBeam) {
+      state.moonBeam = sanitizeMoonBeam({
+        active: active,
+        lastReturnHadBeam: true,
+        dur: moonBeam.dur, dir: moonBeam.dir, lenR: moonBeam.lenR,
+        centerOffR: moonBeam.centerOffR, yOffR: moonBeam.yOffR,
+        density: moonBeam.density, wob: moonBeam.wob,
+        srcOffX: moonBeam.srcOffX, srcOffY: moonBeam.srcOffY,
+        tilt: moonBeam.tilt, landFrac: moonBeam.landFrac,
+        topWR: moonBeam.topWR, spread: moonBeam.spread,
+        phase: moonBeam.phase, streaks: moonBeam.streaks,
+        puffs: moonBeam.puffs, motes: moonBeam.motes
+      });
+    } else {
+      if (!state.moonBeam) state.moonBeam = { active: false, lastReturnHadBeam: false };
+      state.moonBeam.active = active;
+      state.moonBeam.lastReturnHadBeam = true;
+    }
+    lastReturnHadBeam = true;
+    saveState();
+  }
+  /* saved（記録された状態）があればその見た目で復元し、なければ
+     毎回少し違うパラメータで新しく出す。restored のときは雲も帯も
+     すでに届いた状態から始める（出始めを繰り返さない） */
+  function spawnMoonBeam(saved, restored) {
+    var s = sanitizeMoonBeam(saved);
+    var puffs = s && s.puffs ? s.puffs : null;
+    if (!puffs) {
+      puffs = [];
+      var n = 32;
+      for (var i = 0; i < n; i++) {
+        var u = i / (n - 1) - 0.5 + rand(-0.02, 0.02);
+        var v = (Math.random() + Math.random() + Math.random()) / 3 - 0.5;
+        puffs.push({
+          u: u,
+          y: v * 1.6,
+          r: rand(0.5, 1.3) * (1 - Math.abs(u) * 0.28),
+          a: rand(0.5, 1) * (0.32 + 0.68 * Math.cos(u * Math.PI * 0.9))
+        });
+      }
+    }
+    var motesInBeam = s && s.motes ? s.motes : null;
+    if (!motesInBeam) {
+      motesInBeam = [];
+      for (var k = 0; k < 22; k++) {
+        motesInBeam.push({
+          u: Math.random(),
+          off: (Math.random() + Math.random() - 1) * 0.72,
+          speed: rand(0.016, 0.04), /* 帯の中をゆっくり降りる */
+          r: rand(0.9, 2.1),
+          ph: rand(0, Math.PI * 2)
+        });
+      }
+    }
+    var dur = s ? s.dur : rand(9.5, 11);
+    moonBeam = {
+      /* dur は出始め（雲が寄って帯が届くまで）の時間の目安。
+         届いた後は時間で消えず、タブを切り替えるまで出続ける */
+      elapsed: restored ? dur * 0.55 : 0,
+      dur: dur,
+      fade: 1, fading: false, /* タブを離れたら短く静かに引く */
+      dir: s ? s.dir : (Math.random() < 0.7 ? 1 : -1),
+      lenR: s ? s.lenR : rand(7.5, 10.5),
+      centerOffR: s ? s.centerOffR : rand(-0.6, 0.6),
+      yOffR: s ? s.yOffR : rand(-0.15, 0.45),
+      density: s ? s.density : rand(0.72, 1),
+      wob: s ? s.wob : rand(0, Math.PI * 2),
+      puffs: puffs,
+      /* 光の帯の出どころ（雲の薄い部分）と向き。月は右寄りなので、
+         帯は主に左下へ傾き、傾きと着地点は毎回少し変わる */
+      srcOffX: s ? s.srcOffX : rand(-1.1, 0.5),
+      srcOffY: s ? s.srcOffY : rand(0.35, 1.0),
+      tilt: s ? s.tilt : rand(-0.30, 0.05),
+      landFrac: s ? s.landFrac : rand(0.10, 0.22), /* 水面のどこへ届くか（水平線からの深さ） */
+      topWR: s ? s.topWR : rand(0.95, 1.5),     /* 帯の付け根の半分の幅（月半径の倍数） */
+      spread: s ? s.spread : rand(2.3, 3.3),     /* 水面へ届く頃の広がり */
+      phase: s ? s.phase : rand(0, Math.PI * 2),
+      streaks: s ? s.streaks : [
+        { off: rand(-0.52, -0.34), w: rand(0.34, 0.5), a: rand(0.4, 0.65), len: rand(0.9, 1) },
+        { off: rand(0.34, 0.52), w: rand(0.3, 0.46), a: rand(0.35, 0.6), len: rand(0.86, 0.98) }
+      ],
+      motes: motesInBeam,
+      sprite: beamSprite(),
+      spriteWarn: warnMix
+    };
+    persistMoonBeamState(true);
+  }
+  /* 水辺へ戻ったときの抽選。帯が出ている（記録から復元した分も
+     含む）場合は抽選せず、そのまま出続ける。離れてすぐ戻って
+     まだ引いている最中の場合も抽選せず、そのまま静かに終わらせる。
+     記録された帯がないときだけ、今までどおりランダムで抽選する */
+  function maybeStartMoonBeam() {
+    if (moonBeam) { lastReturnHadBeam = true; return; }
+    if (state.moonBeam && state.moonBeam.active) {
+      spawnMoonBeam(state.moonBeam, true);
+      return;
+    }
+    if (reducedMotion) return;
+    var hit = Math.random() < (lastReturnHadBeam ? 0.08 : 0.36);
+    lastReturnHadBeam = hit;
+    if (hit) {
+      spawnMoonBeam();
+    } else {
+      /* 出なかったことも記録し、開き直しても抽選の抑制が続く */
+      if (!state.moonBeam) state.moonBeam = { active: false, lastReturnHadBeam: false };
+      state.moonBeam.active = false;
+      state.moonBeam.lastReturnHadBeam = false;
+      saveState();
+    }
+  }
+  /* タブを切り替えて水辺を離れたら帯は終わる。終わった状態を
+     その場で記録するので、開き直しても帯は戻らない */
+  function endMoonBeam() {
+    var had = !!moonBeam || !!(state.moonBeam && state.moonBeam.active);
+    if (moonBeam) moonBeam.fading = true;
+    if (had) persistMoonBeamState(false);
+  }
+  /* 演出の進行から、雲の濃さ・帯の伸び・明るさ・着地点を導く。
+     出始めの割合 p で配分する：雲が寄って停滞（〜2割）→帯が
+     伸びて水面へ届く（1.5〜4.2割）。届いた後は p を留めて
+     そのまま出続け、雲の漂い・帯の揺らめき・粒の降下だけが
+     elapsed で動き続ける。引くのはタブを切り替えたときだけ */
+  function beamGeometry(b, moon, moonR) {
+    var p = Math.min(b.elapsed / b.dur, 0.55);
+    var extend = smooth01((p - 0.15) / 0.27);
+    var srcX = moon.x + (b.srcOffX + Math.sin(b.elapsed * 0.22 + b.phase) * 0.12) * moonR;
+    var srcY = moon.y + b.srcOffY * moonR;
+    var landY = horizonY + waterDepth() * b.landFrac;
+    var angle = b.tilt + Math.sin(b.elapsed * 0.30 + b.phase * 1.7) * 0.014;
+    var fullLen = Math.max(1, (landY - srcY) / Math.cos(angle));
+    var len = fullLen * (0.10 + 0.90 * extend);
+    var alpha = smooth01((p - 0.14) / 0.16)
+      * b.fade
+      * (0.35 + 0.65 * moonPhase) /* 欠けた月では帯も弱く */
+      * (0.93 + 0.07 * Math.sin(b.elapsed * 0.55 + b.phase));
+    return {
+      p: p,
+      cloudEnv: smooth01(p / 0.20) * b.fade,
+      extend: extend,
+      reach: smooth01((p - 0.30) / 0.12), /* 先端が水面へ届いた度合い */
+      srcX: srcX, srcY: srcY, landY: landY, angle: angle,
+      len: len, fullLen: fullLen,
+      footX: srcX + Math.tan(angle) * (landY - srcY),
+      tipX: srcX + Math.sin(angle) * len,
+      tipY: srcY + Math.cos(angle) * len,
+      alpha: alpha
+    };
+  }
+  function updateMoonBeam(dt) {
+    if (!moonBeam) { beamGlowStrength = 0; return; }
+    var b = moonBeam;
+    b.elapsed += dt;
+    if (b.fading) {
+      b.fade -= dt / 0.55;
+      if (b.fade <= 0) { moonBeam = null; beamGlowStrength = 0; return; }
+    }
+    /* 時間では終わらない。終わるのはタブを切り替えたとき（fading）だけ */
+    var moonR = Math.min(W, H) * 0.045 + 12;
+    var g = beamGeometry(b, moonPos(), moonR);
+    /* 停滞する雲に覆われた分、月明かり全体は少し引く（映り込みと
+       稜線の光は cloudDim 経由で連動する）。帯の届く水面だけは
+       beamGlowStrength で別に明るくなる */
+    var target = g.cloudEnv * b.density * 0.62;
+    cloudDim += (target - cloudDim) * Math.min(1, dt / 0.55);
+    beamGlowX = g.footX;
+    beamGlowWidth = b.topWR * moonR * b.spread;
+    beamGlowStrength = clampV(g.alpha, 0, 1) * g.reach;
+  }
+  /* 停滞する雲。寄ってきて月のあたりに留まり、ゆっくり漂い続ける。
+     月に近いほど月明かりに透けて、縁が明るく光る */
+  function drawMoonBeamCloud(t, moon, moonR) {
+    if (!moonBeam || reducedMotion) return;
+    var b = moonBeam;
+    var g = beamGeometry(b, moon, moonR);
+    var env = g.cloudEnv;
+    if (env <= 0.003) return;
+    var settle = smooth01(g.p / 0.22);
+    var centerOff = b.centerOffR
+      + b.dir * (-2.0 * (1 - settle))
+      + Math.sin(b.elapsed * 0.16 + b.wob) * 0.35;
+    var moonCol = palColor("moon");
+    var cloudBase = mixC(palColor("mist"), palColor("skyMid"), 0.55);
+    var placed = [];
+    b.puffs.forEach(function (pf) {
+      var px = moon.x + (centerOff + pf.u * b.lenR) * moonR;
+      var py = moon.y + (b.yOffR + pf.y
+        + Math.sin(t * 0.09 + b.wob + pf.u * 3) * 0.06) * moonR;
+      var rx = pf.r * moonR * 1.9, ry = pf.r * moonR * 0.95;
+      if (px + rx < 0 || px - rx > W) return;
+      var ndx = (px - moon.x) / (moonR * 3.4), ndy = (py - moon.y) / (moonR * 2.2);
+      var near = Math.exp(-(ndx * ndx + ndy * ndy));
+      placed.push({ px: px, py: py, rx: rx, ry: ry, near: near, a: pf.a });
+      var col = mixC(cloudBase, moonCol, 0.14 + 0.38 * near);
+      var a = pf.a * b.density * env * (0.13 + 0.16 * near);
+      var grad = ctx.createRadialGradient(px, py, 0, px, py, rx);
+      grad.addColorStop(0, rgba(col, a));
+      grad.addColorStop(0.62, rgba(col, a * 0.55));
+      grad.addColorStop(1, rgba(col, 0));
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.scale(1, ry / rx);
+      ctx.translate(-px, -py);
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(px, py, rx, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    });
+    /* 雲の縁の光と、透けた月明かりのにじみ。中心が白く潰れない
+       よう、どれも淡く重ねる */
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    placed.forEach(function (pf) {
+      if (pf.near < 0.08) return;
+      var hx = pf.px + (moon.x - pf.px) * 0.12;
+      var hy = pf.py + (moon.y - pf.py) * 0.12;
+      var hrx = pf.rx * 0.72, hry = pf.ry * 0.72;
+      var ha = pf.a * b.density * env * 0.07 * pf.near;
+      var hg = ctx.createRadialGradient(hx, hy, 0, hx, hy, hrx);
+      hg.addColorStop(0, rgba(mixC(moonCol, [255, 255, 248], 0.25), ha));
+      hg.addColorStop(1, rgba(moonCol, 0));
+      ctx.save();
+      ctx.translate(hx, hy);
+      ctx.scale(1, hry / hrx);
+      ctx.translate(-hx, -hy);
+      ctx.fillStyle = hg;
+      ctx.beginPath(); ctx.arc(hx, hy, hrx, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    });
+    var bleedR = moonR * (2.4 + 1.8 * env);
+    var bleed = ctx.createRadialGradient(moon.x, moon.y, 0, moon.x, moon.y, bleedR);
+    bleed.addColorStop(0, rgba(moonCol, 0.07 * env * b.density));
+    bleed.addColorStop(0.55, rgba(moonCol, 0.04 * env * b.density));
+    bleed.addColorStop(1, rgba(moonCol, 0));
+    ctx.fillStyle = bleed;
+    ctx.fillRect(moon.x - bleedR, moon.y - bleedR, bleedR * 2, bleedR * 2);
+    ctx.restore();
+  }
+  /* 月明かりの帯。柔らかい光の楕円を少しずつずらして重ねるので、
+     縁も先端も硬くならず、中心も白く潰れない。山と海の手前に
+     描く（光が稜線を越えて水面へ届くため） */
+  function drawMoonBeam(t, moon, moonR) {
+    if (!moonBeam || reducedMotion) return;
+    var b = moonBeam;
+    var g = beamGeometry(b, moon, moonR);
+    if (g.alpha <= 0.003) return;
+    if (Math.abs(warnMix - b.spriteWarn) > 0.15) {
+      b.sprite = beamSprite();
+      b.spriteWarn = warnMix;
+    }
+    var topW = b.topWR * moonR;
+    var botW = topW * b.spread;
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    ctx.translate(g.srcX, g.srcY);
+    ctx.rotate(-g.angle);
+    var layers = [
+      { off: 0, w: 1.6, a: 0.022, len: 1, n: 14 },  /* 広い淡い halo */
+      { off: 0, w: 1, a: 0.070, len: 1, n: 26 }     /* 帯の本体 */
+    ].concat(b.streaks.map(function (s) {
+      return { off: s.off, w: s.w, a: 0.045 * s.a / 0.5, len: s.len, n: 18 };
+    }));
+    layers.forEach(function (layer) {
+      var len = g.len * layer.len;
+      var spacing = len / layer.n;
+      for (var i = 0; i < layer.n; i++) {
+        var u = (i + 0.5) / layer.n;
+        var along = smooth01(u / 0.16) * (1 - 0.55 * u)
+          * (1 - smooth01((u - 0.90) / 0.10) * 0.75); /* 先端は柔らかく消える */
+        var w = (topW + (botW - topW) * Math.pow(u, 0.85)) * layer.w;
+        var ox = layer.off * (topW + (botW - topW) * u);
+        var ry = spacing * 1.35;
+        ctx.globalAlpha = clampV(layer.a * along * g.alpha, 0, 1);
+        ctx.drawImage(b.sprite, ox - w, u * len - ry, w * 2, ry * 2);
+      }
+    });
+    /* 帯の中をゆっくり降りる光の粒 */
+    var moonCol = palColor("moon");
+    b.motes.forEach(function (m) {
+      var u = (m.u + b.elapsed * m.speed) % 1;
+      if (u * g.fullLen > g.len) return; /* まだ帯が届いていない所には出さない */
+      var w = topW + (botW - topW) * Math.pow(u, 0.85);
+      var tw = 0.55 + 0.45 * Math.sin(t * 1.3 + m.ph);
+      ctx.globalAlpha = clampV(0.34 * Math.sin(Math.PI * u) * tw * g.alpha, 0, 1);
+      ctx.fillStyle = rgba(mixC(moonCol, [255, 252, 240], 0.3), 1);
+      ctx.beginPath();
+      ctx.arc(m.off * w * 0.8, u * g.fullLen, m.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.restore();
+    /* 帯が届いた水面の光のたまり。映り込みの明るさ自体は
+       drawWater 側でも帯に合わせて上がる */
+    if (g.reach > 0.01) {
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      var gw = botW * 2.7, gh = botW * 0.62;
+      ctx.globalAlpha = clampV(0.15 * g.alpha * g.reach, 0, 1);
+      ctx.drawImage(b.sprite, g.footX - gw, g.landY - gh, gw * 2, gh * 2);
+      ctx.globalAlpha = clampV(0.10 * g.alpha * g.reach, 0, 1);
+      ctx.drawImage(b.sprite, g.footX - gw * 0.55, g.landY - gh * 0.55,
+        gw * 1.1, gh * 1.1);
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+  }
   var glowPulse = 0; /* 光を灯した直後、水面と稜線の月明かりがわずかに満ちる */
   var reliefPulse = 0; /* 赤い光が解けた瞬間、水辺全体が一斉に少し明るくなる */
   var rings = []; /* 光が着いた場所に落とす、広がって消える波紋の輪 */
@@ -1679,6 +2268,10 @@
     var glitB = crest[2] * 0.5 + glowCol[2] * 0.5;
     var midCol = mixC(waterTop, waterBot, 0.55);
     var gxMoon = moon.x / CELL;
+    /* 月明かりの帯が届いている間、その着地点の下の映り込みが
+       明るくなり、月の道が手前まで伸びる */
+    var gxBeam = beamGlowX / CELL;
+    var beamS = beamGlowStrength;
 
     for (var fy = 0; fy < GH; fy++) {
       var v = fy / Math.max(GH - 1, 1);
@@ -1703,9 +2296,13 @@
         bb += (skyLow[2] - bb) * skyK;
       }
       /* 月の映り込みの柱は手前に来るほど広がる */
-      var hwPx = (30 + sf * W * 0.15) * (1 + glowPulse * 0.25);
+      var hwPx = (24 + sf * W * 0.13) * (1 + glowPulse * 0.25);
       var invHw = CELL / hwPx;
-      var wash = (0.06 * (1 - sf * 0.5) + glowPulse * 0.04) * moonLight();
+      var wash = (0.075 * (1 - sf * 0.5) + glowPulse * 0.04) * moonLight();
+      /* 帯の道は通常の映り込みより手前まで減衰が緩いので、
+         光の帯に合わせて月の道が伸びて見える */
+      var invHwBeam = CELL / Math.max(18, beamGlowWidth * 0.75 + sf * W * 0.10);
+      var washBeam = 0.11 * beamS * (1 - sf * 0.30);
       var rowOff = fy * GW;
       for (var fx = 0; fx < GW; fx++) {
         var i2 = rowOff + fx;
@@ -1746,13 +2343,24 @@
           var sp = (sG - 0.46) * 0.35;
           rC += sp * glitR * 0.16; gC += sp * glitG * 0.16; bC += sp * glitB * 0.16;
         }
+        var glint = Math.max(0, sG - 0.08) + Math.max(0, -sG - 0.26) * 0.5;
+        var add = 0;
         var dx = (fx - gxMoon) * invHw;
         if (dx > -1 && dx < 1) {
           var fall = 1 - dx * dx;
           fall *= fall;
-          var glint = Math.max(0, sG - 0.08) + Math.max(0, -sG - 0.26) * 0.5;
-          var add = fall * (wash + glint * (0.45 + glowPulse * 0.45) * moonLight());
-          if (add > 0.30) add = 0.30;
+          add += fall * (wash + glint * (0.55 + glowPulse * 0.45) * moonLight());
+        }
+        if (beamS > 0.01) {
+          var dxB = (fx - gxBeam) * invHwBeam;
+          if (dxB > -1 && dxB < 1) {
+            var fallB = 1 - dxB * dxB;
+            fallB *= fallB;
+            add += fallB * (washBeam + glint * 0.35 * beamS);
+          }
+        }
+        if (add > 0) {
+          if (add > 0.40) add = 0.40; /* 帯と重なっても白く潰れない上限 */
           rC += moonCol[0] * add;
           gC += moonCol[1] * add;
           bC += moonCol[2] * add;
@@ -1782,10 +2390,20 @@
     ctx.globalCompositeOperation = "lighter";
     var pool = ctx.createRadialGradient(moon.x, horizonY + depth * 0.16, 0,
       moon.x, horizonY + depth * 0.16, W * 0.42);
-    pool.addColorStop(0, rgba(moonCol, (0.08 + glowPulse * 0.10) * moonLight()));
+    pool.addColorStop(0, rgba(moonCol, (0.10 + glowPulse * 0.10) * moonLight()));
     pool.addColorStop(1, rgba(moonCol, 0));
     ctx.fillStyle = pool;
     ctx.fillRect(0, horizonY, W, depth);
+    /* 帯の着地点にも光のたまりが休む */
+    if (beamGlowStrength > 0.01) {
+      var beamPoolY = horizonY + depth * 0.20;
+      var beamPool = ctx.createRadialGradient(beamGlowX, beamPoolY, 0,
+        beamGlowX, beamPoolY, W * 0.34);
+      beamPool.addColorStop(0, rgba(moonCol, 0.13 * beamGlowStrength));
+      beamPool.addColorStop(1, rgba(moonCol, 0));
+      ctx.fillStyle = beamPool;
+      ctx.fillRect(0, horizonY, W, depth);
+    }
     ctx.restore();
 
     /* 海と空の境の霞。水平線が溶ける */
@@ -1921,7 +2539,7 @@
       ctx.globalAlpha = 1;
       /* 月明かりが斜面へ回り込む */
       var wrap = ctx.createRadialGradient(moon.x, moon.y, 0, moon.x, moon.y, W * 0.62);
-      wrap.addColorStop(0, rgba(glowCol, (0.13 + glowPulse * 0.10) * d.rim * (0.35 + 0.65 * moonPhase)));
+      wrap.addColorStop(0, rgba(glowCol, (0.13 + glowPulse * 0.10) * d.rim * (0.35 + 0.65 * moonPhase) * (1 - 0.38 * cloudDim)));
       wrap.addColorStop(1, rgba(glowCol, 0));
       ctx.globalCompositeOperation = "lighter";
       ctx.fillStyle = wrap;
@@ -1948,8 +2566,8 @@
       };
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
-      rimStroke(6, (0.13 + glowPulse * 0.14) * d.rim * (0.35 + 0.65 * moonPhase));
-      rimStroke(1.5, (0.22 + glowPulse * 0.16) * d.rim * (0.35 + 0.65 * moonPhase));
+      rimStroke(6, (0.13 + glowPulse * 0.14) * d.rim * (0.35 + 0.65 * moonPhase) * (1 - 0.38 * cloudDim));
+      rimStroke(1.5, (0.22 + glowPulse * 0.16) * d.rim * (0.35 + 0.65 * moonPhase) * (1 - 0.38 * cloudDim));
       ctx.restore();
 
       /* この層の前を漂う霧。麓を溶かす */
@@ -2009,7 +2627,9 @@
       ctx.restore();
     }
   }
-  function burst(x, y, count, power) {
+  /* amount を渡すと、弾けた粒はその頁の縁の色を帯びる
+     （日めくりの頁からこぼれる粒用。省略時は従来の暖色・涼色） */
+  function burst(x, y, count, power, amount) {
     if (reducedMotion) count = Math.max(4, Math.round(count / 4));
     for (var i = 0; i < count; i++) {
       var ang = Math.random() * Math.PI * 2;
@@ -2020,7 +2640,8 @@
         vy: Math.sin(ang) * sp - power * 0.35,
         r: rand(1.2, 3.2),
         life: 0, maxLife: rand(0.9, 2.1),
-        warm: Math.random() < 0.72
+        warm: Math.random() < 0.72,
+        amount: amount == null ? null : clampV(amount, 0, 3)
       });
     }
     if (sparks.length > 700) sparks.splice(0, sparks.length - 700);
@@ -2226,8 +2847,8 @@
      （場所の高さだけ保ち、1件目が入ったときに同じ位置へ現れる） */
   var pageFaceSeq = 0;
   /* 薄い紙1枚の絵。斜め上から見た平らな菱形の紙で、中心ほど明るく
-     縁が金色に光る。withCurl は日めくりの儀式でめくれる昨日の頁だけに
-     使い、束の頁（記録時に浮いて現れる頁も同じ）は平らな形で描く。
+     縁が金色に光る。束の頁（記録時に浮いて現れる頁も同じ）は平らな
+     形で描き、日めくりの頁だけ makeTurnPageFace でめくっていく。
      色と不透明度は量と警告状態から具体的な値にしてSVGの属性に直接書く。
      CSS変数・calc() をSVGの塗りに使う書き方や、createElementNSしたSVGへの
      innerHTML は iOS Safari で頁が描かれないことがあるため、通常のHTMLとして
@@ -2235,7 +2856,9 @@
   /* 量ごとの頁の大きさ。束の中で段々が一目で分かる差にする */
   var PAGE_SCALE = { 0: 1, 1: 0.78, 2: 1, 3: 1.22 };
   var PAGE_STYLES = {
-    0: { pa: .31, pb: .20, glow: .22, edge: .54, thick: 1.2, edgeCol: "255,216,142", edgeColWarn: "255,205,180" },
+    /* 空白の頁（記録がなかった日）。淡い新しい頁として、めくれる姿が
+       はっきり分かる明るさにする */
+    0: { pa: .37, pb: .25, glow: .34, edge: .70, thick: 1.4, edgeCol: "255,216,142", edgeColWarn: "255,205,180" },
     /* ほのか：淡い白金色の縁 */
     1: { pa: .27, pb: .17, glow: .22, edge: .58, thick: 1.2, edgeCol: "255,242,220", edgeColWarn: "255,236,226" },
     /* ともしび：金色の縁 */
@@ -2243,7 +2866,7 @@
     /* かがりび：深い琥珀色の縁 */
     3: { pa: .58, pb: .40, glow: .54, edge: .92, thick: 3.2, edgeCol: "255,166,66", edgeColWarn: "255,138,96" }
   };
-  function makePageFace(withCurl, amount) {
+  function makePageFace(amount) {
     var st = PAGE_STYLES[amount] || PAGE_STYLES[0];
     var warned = document.body.classList.contains("warned");
     var page = warned ? "255,224,204" : "255,216,142";
@@ -2252,16 +2875,6 @@
     var edgeCol = warned ? st.edgeColWarn : st.edgeCol;
     function col(rgb, a) { return "rgba(" + rgb + "," + Math.min(1, a).toFixed(3) + ")"; }
     var uid = "pf" + (++pageFaceSeq);
-    var curl = "";
-    if (withCurl) {
-      curl =
-        '<g class="page-curl"><g transform="translate(10 8) scale(0.94)">' +
-          '<path fill="url(#' + uid + 'c)" stroke="' + col(edgeCol, st.edge * 1.1) + '" stroke-width="1.1" stroke-linejoin="round" d="M52 44 C84 30 120 16 152 6 C172 0 188 0 196 3 C192 24 176 38 150 44 C116 52 76 52 52 44 Z"/>' +
-          '<path fill="' + col("255,236,190", st.pa * .8) + '" stroke="' + col("255,240,205", st.edge * .75) + '" stroke-width="0.8" stroke-linejoin="round" d="M124 14 C134 26 132 38 122 47 C152 44 182 28 196 3 C172 5 146 9 124 14 Z"/>' +
-          '<path fill="none" stroke="' + col("255,246,220", st.edge * .95) + '" stroke-width="1" stroke-linecap="round" d="M124 14 C134 26 132 38 122 47"/>' +
-          '<circle fill="rgba(255,252,240,0.5)" cx="88" cy="30" r="0.9"/><circle fill="rgba(255,252,240,0.5)" cx="156" cy="18" r="0.7"/><circle fill="rgba(255,252,240,0.5)" cx="184" cy="10" r="0.6"/>' +
-        '</g></g>';
-    }
     var holder = document.createElement("div");
     holder.innerHTML =
       '<svg class="page-face" viewBox="0 0 268 92" aria-hidden="true" focusable="false">' +
@@ -2292,7 +2905,6 @@
       /* 板の周りの光の広がりと、下に落ちる柔らかい影 */
       '<ellipse cx="134" cy="58" rx="104" ry="40" fill="url(#' + uid + 'h)"/>' +
       '<ellipse cx="134" cy="90" rx="86" ry="13" fill="url(#' + uid + 's)"/>' +
-      curl +
       '<polygon fill="' + col(page2, st.pb * 1.2) + '" stroke="' + col(edgeCol, st.edge * .65) + '" stroke-width="0.7" stroke-linejoin="round" points="59,62 134,88 134,91 59,65"/>' +
       '<polygon fill="' + col(page2, st.pb * 1.2) + '" stroke="' + col(edgeCol, st.edge * .65) + '" stroke-width="0.7" stroke-linejoin="round" points="134,88 209,62 209,65 134,91"/>' +
       '<polygon fill="url(#' + uid + 'p)" stroke="' + col(edgeCol, st.edge) + '" stroke-width="1.4" stroke-linejoin="round" points="59,62 134,36 209,62 134,88"/>' +
@@ -2309,6 +2921,277 @@
       '<circle fill="rgba(255,252,240,0.5)" cx="172" cy="56" r="0.8"/><circle fill="rgba(255,252,240,0.5)" cx="124" cy="52" r="0.6"/>' +
       '</svg>';
     return holder.firstChild;
+  }
+
+  /* 日めくり専用の頁。束の頁と同じ形・同じ濃淡の平らな菱形の紙が、
+     右下の角から持ち上がり、めくれの境目が左上へ斜めに進んでいく。
+     境目で紙は丸く曲がり、曲がった部分は裏側が見える。裏側は表より
+     少し柔らかく薄い色合いで、曲がりの谷には影、山には光が付く。
+     めくれていない部分は平らなまま残り、束の頁と同じ絵を
+     めくれの境目で切り抜いて描くので、濃淡はそのまま維持される。
+     めくれが進んで裏側がこちらを向く頃、頁はふわりと離れて上へ
+     浮いていき、曲がりは少しずつほどけていく（浮遊と粒子は
+     playDayTurnPages が担う）。
+     色と不透明度は束の頁と同じくSVGの属性に具体的な値を直接書き、
+     毎フレーム書き換えるのは path の d・opacity・グラデーションの
+     座標だけにする（iOS Safari で描けない書き方を避けるため） */
+  /* めくれの幾何。頁は中心(134,62)の菱形で、角は左(59,62)・
+     上(134,36)・右(209,62)・手前(134,88)。右下の辺（右の角と
+     手前の角の間）からめくれ始め、境目は左上へ進む。
+     PEEL_D が境目の進む向き、s はその向きの座標で、境目の位置 f が
+     s の小さい側（右下）から大きい側（左上）へ進むにつれて
+     紙がめくれていく */
+  var PEEL_ORIGIN = [178, 73];
+  var PEEL_D = [-0.93, -0.367];
+  var PEEL_N = [0.367, -0.93];
+  var PEEL_S_MIN = -26;
+  var PEEL_S_MAX = 117;
+  function peelS(x, y) {
+    return (x - PEEL_ORIGIN[0]) * PEEL_D[0] + (y - PEEL_ORIGIN[1]) * PEEL_D[1];
+  }
+  /* 菱形の輪郭を細かく刻んだ点列。めくれた部分の輪郭はこの点列を
+     曲がりの変換に通して描く */
+  function sampleDiamond(corners, per) {
+    var pts = [];
+    for (var e = 0; e < 4; e++) {
+      var a = corners[e], b = corners[(e + 1) % 4];
+      for (var k = 0; k < per; k++) {
+        var t = k / per;
+        var x = a[0] + (b[0] - a[0]) * t;
+        var y = a[1] + (b[1] - a[1]) * t;
+        pts.push({ x: x, y: y, s: peelS(x, y) });
+      }
+    }
+    return pts;
+  }
+  var TURN_BOUNDARY = sampleDiamond([[59,62],[134,36],[209,62],[134,88]], 30);
+  var TURN_INNER = sampleDiamond([[84,62],[134,46],[184,62],[134,78]], 18);
+  /* 平らな部分の切り抜きに使う頁のシルエット（紙の厚みの分だけ
+     下へ少し広げた輪郭） */
+  var TURN_SILHOUETTE = [[59,62],[134,36],[209,62],[209,65],[134,91],[59,65]];
+  function makeTurnPageFace(amount) {
+    var st = PAGE_STYLES[amount] || PAGE_STYLES[0];
+    var warned = document.body.classList.contains("warned");
+    var page = warned ? "255,224,204" : "255,216,142";
+    var page2 = warned ? "255,150,118" : "255,176,84";
+    var edgeCol = warned ? st.edgeColWarn : st.edgeCol;
+    /* 裏側は表より少し柔らかく薄い色合い。量が多いほど少し濃い */
+    var backA = 0.38 + st.pa * 0.58;
+    function col(rgb, a) { return "rgba(" + rgb + "," + Math.min(1, a).toFixed(3) + ")"; }
+    var uid = "tf" + (++pageFaceSeq);
+    var holder = document.createElement("div");
+    holder.innerHTML =
+      '<svg class="page-face" viewBox="0 0 268 92" aria-hidden="true" focusable="false">' +
+      '<defs>' +
+        '<linearGradient id="' + uid + 'p" x1="0" y1="0" x2="1" y2="1">' +
+          '<stop offset="0" stop-color="rgb(' + page + ')" stop-opacity="' + (st.pa * 1.35).toFixed(3) + '"/>' +
+          '<stop offset="0.55" stop-color="rgb(' + page2 + ')" stop-opacity="' + (st.pb * 1.4).toFixed(3) + '"/>' +
+          '<stop offset="1" stop-color="rgb(190,214,255)" stop-opacity="' + (st.pb * .5).toFixed(3) + '"/>' +
+        '</linearGradient>' +
+        '<radialGradient id="' + uid + 'g" cx="0.5" cy="0.5" r="0.5">' +
+          '<stop offset="0" stop-color="rgb(255,232,180)" stop-opacity="' + (st.pa * .9).toFixed(3) + '"/>' +
+          '<stop offset="1" stop-color="rgb(255,246,220)" stop-opacity="0"/>' +
+        '</radialGradient>' +
+        '<radialGradient id="' + uid + 'h" cx="0.5" cy="0.5" r="0.5">' +
+          '<stop offset="0" stop-color="rgb(' + page2 + ')" stop-opacity="' + (st.glow * .55).toFixed(3) + '"/>' +
+          '<stop offset="1" stop-color="rgb(' + page2 + ')" stop-opacity="0"/>' +
+        '</radialGradient>' +
+        '<radialGradient id="' + uid + 's" cx="0.5" cy="0.5" r="0.5">' +
+          '<stop offset="0" stop-color="rgb(2,10,30)" stop-opacity="0.34"/>' +
+          '<stop offset="1" stop-color="rgb(2,10,30)" stop-opacity="0"/>' +
+        '</radialGradient>' +
+        /* 裏側の陰影。境目（谷）ははっきり沈み、曲がりの山で明るく
+           光って、山を越えると一度柔らかく陰り、角へ向かって落ち着く。
+           谷と山の差で紙が丸く曲がる立体感を出すが、山の中心が
+           白く潰れるほどは強くしない。向きは毎フレーム境目に合わせる */
+        '<linearGradient id="' + uid + 'b" gradientUnits="userSpaceOnUse" x1="190" y1="68" x2="114" y2="42">' +
+          '<stop offset="0" stop-color="rgb(184,142,94)" stop-opacity="' + (backA * .96).toFixed(3) + '"/>' +
+          '<stop offset="0.13" stop-color="rgb(255,250,232)" stop-opacity="' + Math.min(1, backA * 1.08).toFixed(3) + '"/>' +
+          '<stop offset="0.34" stop-color="rgb(246,222,178)" stop-opacity="' + (backA * .88).toFixed(3) + '"/>' +
+          '<stop offset="0.62" stop-color="rgb(255,238,204)" stop-opacity="' + (backA * .94).toFixed(3) + '"/>' +
+          '<stop offset="1" stop-color="rgb(240,208,152)" stop-opacity="' + (backA * .86).toFixed(3) + '"/>' +
+        '</linearGradient>' +
+        '<clipPath id="' + uid + 'fc"><path class="tf-front-clip" d="M 59 62 L 134 36 L 209 62 L 209 65 L 134 91 L 59 65 Z"/></clipPath>' +
+        '<clipPath id="' + uid + 'bc"><path class="tf-back-clip" d="M -10 -10 L -9 -10 L -9 -9 Z"/></clipPath>' +
+      '</defs>' +
+      /* 板の周りの光の広がりと、下に落ちる柔らかい影。頁が浮くと薄れる */
+      '<ellipse class="tf-glow" cx="134" cy="58" rx="104" ry="40" fill="url(#' + uid + 'h)"/>' +
+      '<ellipse class="tf-shadow" cx="134" cy="90" rx="86" ry="13" fill="url(#' + uid + 's)"/>' +
+      /* 平らなまま残る部分。束の頁とまったく同じ絵を、めくれの境目で
+         切り抜いて描く */
+      '<g clip-path="url(#' + uid + 'fc)">' +
+        '<polygon fill="' + col(page2, st.pb * 1.2) + '" stroke="' + col(edgeCol, st.edge * .65) + '" stroke-width="0.7" stroke-linejoin="round" points="59,62 134,88 134,91 59,65"/>' +
+        '<polygon fill="' + col(page2, st.pb * 1.2) + '" stroke="' + col(edgeCol, st.edge * .65) + '" stroke-width="0.7" stroke-linejoin="round" points="134,88 209,62 209,65 134,91"/>' +
+        '<polygon fill="url(#' + uid + 'p)" stroke="' + col(edgeCol, st.edge) + '" stroke-width="1.4" stroke-linejoin="round" points="59,62 134,36 209,62 134,88"/>' +
+        '<ellipse cx="134" cy="62" rx="58" ry="17" fill="url(#' + uid + 'g)"/>' +
+        '<polygon fill="' + col(page2, st.pb * .85) + '" points="59,62 209,62 134,88"/>' +
+        '<polygon fill="' + col("255,228,172", st.pa * .62) + '" stroke="' + col("255,240,205", st.edge * .5) + '" stroke-width="0.8" stroke-linejoin="round" points="84,62 134,46 184,62 134,78"/>' +
+        '<polyline fill="none" stroke="' + col("255,240,205", st.edge * .30) + '" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" points="71,62 134,41.5 197,62"/>' +
+        '<polyline fill="none" stroke="' + col("255,240,205", st.edge * .18) + '" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" points="97,62 134,50.5 171,62"/>' +
+        '<polyline fill="none" stroke="' + col("255,205,125", st.edge * .42) + '" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" points="63,66 134,91.5 205,66"/>' +
+        '<polyline fill="none" stroke="' + col(edgeCol, st.edge * .8) + '" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" points="59,62 134,36 209,62"/>' +
+        '<polyline fill="none" stroke="' + col(edgeCol, st.edge * 1.05) + '" stroke-width="' + st.thick + '" stroke-linecap="round" stroke-linejoin="round" points="59,62 134,88 209,62"/>' +
+        '<circle fill="rgba(255,252,240,0.5)" cx="104" cy="58" r="0.9"/><circle fill="rgba(255,252,240,0.5)" cx="150" cy="68" r="0.7"/>' +
+        '<circle fill="rgba(255,252,240,0.5)" cx="172" cy="56" r="0.8"/><circle fill="rgba(255,252,240,0.5)" cx="124" cy="52" r="0.6"/>' +
+      '</g>' +
+      /* めくれた部分が平らな部分へ落とす影。曲がった部分が浮き上がって
+         見えるよう、少し濃く落とす */
+      '<path class="tf-cast" clip-path="url(#' + uid + 'fc)" fill="rgba(6,12,34,0.30)" opacity="0"/>' +
+      /* 境目の谷の影。平らな部分の境目寄りに沿って沈む帯で、
+         曲がりの始まりをはっきりさせる */
+      '<path class="tf-valley" clip-path="url(#' + uid + 'fc)" fill="none"' +
+        ' stroke="rgba(10,18,44,0.40)" stroke-width="5.5" stroke-linecap="round" opacity="0"/>' +
+      /* めくれて裏側が見える部分 */
+      '<path class="tf-back" fill="url(#' + uid + 'b)" stroke="' + col(edgeCol, st.edge * .9) +
+        '" stroke-width="' + (st.thick * .8).toFixed(2) + '" stroke-linejoin="round" opacity="0"/>' +
+      /* 裏側に透けて見える内側の菱形の線 */
+      '<path class="tf-back-inner" clip-path="url(#' + uid + 'bc)" fill="none" stroke="' +
+        col(edgeCol, st.edge * .34) + '" stroke-width="0.8" stroke-linejoin="round" opacity="0"/>' +
+      /* 曲がりの山に沿う光。淡い広がりの上に細い芯を重ねて、
+         山の稜線が光って見えるようにする */
+      '<path class="tf-crease-soft" fill="none" stroke="rgba(255,240,205,0.30)"' +
+        ' stroke-width="6" stroke-linecap="round" opacity="0"/>' +
+      '<path class="tf-crease" fill="none" stroke="rgba(255,252,240,0.85)"' +
+        ' stroke-width="2.2" stroke-linecap="round" opacity="0"/>' +
+      '</svg>';
+    var svg = holder.firstChild;
+    var glowEl = svg.querySelector(".tf-glow");
+    var shadowEl = svg.querySelector(".tf-shadow");
+    var frontClipEl = svg.querySelector(".tf-front-clip");
+    var backClipEl = svg.querySelector(".tf-back-clip");
+    var castEl = svg.querySelector(".tf-cast");
+    var valleyEl = svg.querySelector(".tf-valley");
+    var backEl = svg.querySelector(".tf-back");
+    var innerEl = svg.querySelector(".tf-back-inner");
+    var creaseSoftEl = svg.querySelector(".tf-crease-soft");
+    var creaseEl = svg.querySelector(".tf-crease");
+    var backGradEl = svg.querySelector("#" + uid + "b");
+    var lastPts = { r: [209, 62], b: [134, 88] };
+    function pt(p) { return p[0].toFixed(1) + " " + p[1].toFixed(1); }
+    /* peel: 0=平ら、1=左上までめくれ切った状態。
+       lift: 0=束の上、1=浮いて曲がりがほどけた状態 */
+    function update(peel, lift) {
+      var pc = clampV(peel, 0, 1);
+      var lc = clampV(lift, 0, 1);
+      var f = PEEL_S_MIN + pc * (PEEL_S_MAX - PEEL_S_MIN);
+      /* 曲がりの半径。めくれる間は柔らかく丸く曲がり、浮くにつれて
+         大きくなって曲がりがほどけていく */
+      var radius = 38 + pc * 6 + lc * 46;
+      glowEl.setAttribute("opacity", (1 - lc * 0.45).toFixed(3));
+      shadowEl.setAttribute("opacity", (1 - lc * 0.88).toFixed(3));
+      /* 紙の一点を、境目 f で丸く曲げた位置へ移す。境目より右下
+         （s < f）の部分は円筒に巻くように曲がり、裏側がこちらを
+         向く。持ち上がった分だけ画面では上へ寄せ、少し大きく見せる */
+      function bend(x, y) {
+        var s = peelS(x, y);
+        if (s >= f) return [x, y];
+        var q = (x - PEEL_ORIGIN[0]) * PEEL_N[0] + (y - PEEL_ORIGIN[1]) * PEEL_N[1];
+        var w = f - s;
+        var ang = w / radius;
+        var cap = Math.min(ang, 2.75);
+        var along = radius * Math.sin(cap) + (w - radius * cap) * Math.cos(cap);
+        var rise = radius * (1 - Math.cos(cap)) + (w - radius * cap) * Math.sin(cap);
+        var s2 = f + along;
+        var bx = PEEL_ORIGIN[0] + PEEL_D[0] * s2 + PEEL_N[0] * q;
+        var by = PEEL_ORIGIN[1] + PEEL_D[1] * s2 + PEEL_N[1] * q - rise * 0.34;
+        var k = 1 + rise * 0.0011;
+        return [134 + (bx - 134) * k, 62 + (by - 62) * k];
+      }
+      lastPts.r = bend(209, 62);
+      lastPts.b = bend(134, 88);
+      /* 平らな部分の切り抜き。シルエットを境目の半平面で切る
+         （境目の下に少しだけ重ねて、継ぎ目が見えないようにする） */
+      var clipPts = [];
+      var sil = TURN_SILHOUETTE;
+      for (var i = 0; i < sil.length; i++) {
+        var a = sil[i], b = sil[(i + 1) % sil.length];
+        var sa = peelS(a[0], a[1]) - (f - 1.5);
+        var sb = peelS(b[0], b[1]) - (f - 1.5);
+        if (sa >= 0) clipPts.push(a);
+        if ((sa >= 0) !== (sb >= 0)) {
+          var t = sa / (sa - sb);
+          clipPts.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+        }
+      }
+      frontClipEl.setAttribute("d", clipPts.length >= 3
+        ? "M " + clipPts.map(pt).join(" L ") + " Z"
+        : "M -10 -10 L -9 -10 L -9 -9 Z");
+      if (pc <= 0.002) {
+        backEl.setAttribute("opacity", "0");
+        castEl.setAttribute("opacity", "0");
+        valleyEl.setAttribute("opacity", "0");
+        innerEl.setAttribute("opacity", "0");
+        creaseSoftEl.setAttribute("opacity", "0");
+        creaseEl.setAttribute("opacity", "0");
+        backClipEl.setAttribute("d", "M -10 -10 L -9 -10 L -9 -9 Z");
+        return;
+      }
+      /* めくれた部分の輪郭。輪郭の点列のうち境目より右下の区間を
+         曲げて描き、境目の両端を曲がりの山の膨らみでつなぐ */
+      var n = TURN_BOUNDARY.length;
+      var start = -1;
+      for (var i2 = 0; i2 < n; i2++) {
+        if (TURN_BOUNDARY[i2].s >= f && TURN_BOUNDARY[(i2 + 1) % n].s < f) { start = i2; break; }
+      }
+      var backD, foldA = null, foldB = null;
+      if (start < 0) {
+        /* めくれ切った状態。頁全体が裏側を向いて曲がっている */
+        backD = "M " + TURN_BOUNDARY.map(function (p) { return pt(bend(p.x, p.y)); }).join(" L ") + " Z";
+      } else {
+        function crossing(p, q2) {
+          var t = (f - p.s) / (q2.s - p.s);
+          return [p.x + (q2.x - p.x) * t, p.y + (q2.y - p.y) * t];
+        }
+        foldA = crossing(TURN_BOUNDARY[start], TURN_BOUNDARY[(start + 1) % n]);
+        var run = [];
+        var idx = (start + 1) % n;
+        while (TURN_BOUNDARY[idx].s < f) {
+          run.push(TURN_BOUNDARY[idx]);
+          idx = (idx + 1) % n;
+        }
+        foldB = crossing(TURN_BOUNDARY[(idx + n - 1) % n], TURN_BOUNDARY[idx]);
+        var mid = [(foldA[0] + foldB[0]) / 2, (foldA[1] + foldB[1]) / 2];
+        var crest = [mid[0] + PEEL_D[0] * 7, mid[1] + PEEL_D[1] * 7 - 3];
+        backD = "M " + pt(foldA) +
+          run.map(function (p) { return " L " + pt(bend(p.x, p.y)); }).join("") +
+          " L " + pt(foldB) + " Q " + pt(crest) + " " + pt(foldA) + " Z";
+        /* 裏側の陰影の向きを境目に合わせる */
+        backGradEl.setAttribute("x1", (mid[0] - PEEL_D[0] * 2).toFixed(1));
+        backGradEl.setAttribute("y1", (mid[1] - PEEL_D[1] * 2).toFixed(1));
+        backGradEl.setAttribute("x2", (mid[0] + PEEL_D[0] * 82).toFixed(1));
+        backGradEl.setAttribute("y2", (mid[1] + PEEL_D[1] * 82).toFixed(1));
+        /* 境目の谷の影。境目そのものより平らな側へ少し寄せて沿わせる */
+        var vA = [foldA[0] + PEEL_D[0] * 1.5, foldA[1] + PEEL_D[1] * 1.5 + 0.5];
+        var vB = [foldB[0] + PEEL_D[0] * 1.5, foldB[1] + PEEL_D[1] * 1.5 + 0.5];
+        var vM = [mid[0] + PEEL_D[0] * 6, mid[1] + PEEL_D[1] * 6 + 0.5];
+        valleyEl.setAttribute("d", "M " + pt(vA) + " Q " + pt(vM) + " " + pt(vB));
+        /* 曲がりの山の光。境目の両端では弱く、真ん中で膨らむ */
+        var cA = [foldA[0] + PEEL_D[0] * 4, foldA[1] + PEEL_D[1] * 4 - 1.5];
+        var cB = [foldB[0] + PEEL_D[0] * 4, foldB[1] + PEEL_D[1] * 4 - 1.5];
+        var cM = [mid[0] + PEEL_D[0] * 14, mid[1] + PEEL_D[1] * 14 - 5];
+        var creaseD = "M " + pt(cA) + " Q " + pt(cM) + " " + pt(cB);
+        creaseSoftEl.setAttribute("d", creaseD);
+        creaseEl.setAttribute("d", creaseD);
+      }
+      backEl.setAttribute("d", backD);
+      backEl.setAttribute("opacity", "1");
+      backClipEl.setAttribute("d", backD);
+      castEl.setAttribute("d", backD);
+      castEl.setAttribute("transform",
+        "translate(" + (5 + lc * 7).toFixed(1) + " " + (9 + lc * 11).toFixed(1) + ")");
+      castEl.setAttribute("opacity", (0.98 * (1 - lc * 0.60)).toFixed(3));
+      valleyEl.setAttribute("opacity",
+        foldA ? (0.92 * (1 - lc * 0.62) * clampV(pc * 5, 0, 1)).toFixed(3) : "0");
+      innerEl.setAttribute("d",
+        "M " + TURN_INNER.map(function (p) { return pt(bend(p.x, p.y)); }).join(" L ") + " Z");
+      innerEl.setAttribute("opacity", clampV(pc * 3, 0, 1).toFixed(3));
+      var creaseA = foldA
+        ? (0.95 * (1 - lc * 0.50) * clampV(pc * 5, 0, 1)) : 0;
+      creaseSoftEl.setAttribute("opacity", (creaseA * 0.9).toFixed(3));
+      creaseEl.setAttribute("opacity", creaseA.toFixed(3));
+    }
+    update(0, 0);
+    return { el: svg, update: update, pts: function () { return lastPts; } };
   }
   /* 束の下の水面への映り込みの強さと、束の中心位置（描画側が使う）。
      映り込みは各頁の量の合計感で決まり、かがりびが多い日ほど
@@ -2385,6 +3268,55 @@
       opacity: fade
     };
   }
+  /* 暦のその日の束と振り返りのミニ束の浮遊。今日の束と同じくJSの
+     正弦で毎フレーム進め、頁ごとに位相をずらして束全体が波打つように
+     ぷかぷかと上下させる。位相は絶対時刻から決まるので、画面を
+     切り替えても束を描き直しても頁は跳ねない。振幅は今日の束
+     （1.7px）に頁の大きさの比で合わせ、ミニ束では控えめにする。
+     暦の束は浮遊中も頁タップで編集できる（タップ範囲は頁と一緒に
+     動き、振幅も押しにくくならない範囲） */
+  var miniFloatStacks = [];
+  var miniFloatAmp = reducedMotion ? 0 : 1;
+  var miniFloatLast = 0;
+  function miniFloatTransform(sheet, t) {
+    var w = t * Math.PI * 2 / sheet.period + sheet.phase;
+    var fy = Math.sin(w) * sheet.amp * miniFloatAmp;
+    var fx = Math.sin(w * 0.7 + 1.3) * sheet.amp * 0.4 * miniFloatAmp;
+    var fr = Math.sin(w * 0.82 + 0.6) * 0.1 * miniFloatAmp;
+    return "translate3d(" + (sheet.dx + fx).toFixed(2) + "px," +
+      (sheet.dy + fy).toFixed(2) + "px,0) rotate(" +
+      (sheet.rot + fr).toFixed(3) + "deg)";
+  }
+  function updateMiniFloat(now) {
+    var t = now / 1000;
+    var dt = miniFloatLast ? Math.min((now - miniFloatLast) / 1000, 0.05) : 0.016;
+    miniFloatLast = now;
+    /* 視差効果を減らす扱いでは今日の束と同じく浮遊を止める
+       （「アニメーションをいつも出す」オンでは reducedMotion が
+       切れるので常に出る）。切替の瞬間に跳ねないよう、振幅は
+       約0.8秒かけて寄せる */
+    var target = reducedMotion ? 0 : 1;
+    if (miniFloatAmp !== target) {
+      var step = dt / 0.8;
+      miniFloatAmp = target > miniFloatAmp
+        ? Math.min(target, miniFloatAmp + step)
+        : Math.max(target, miniFloatAmp - step);
+    }
+    for (var s = miniFloatStacks.length - 1; s >= 0; s--) {
+      var stack = miniFloatStacks[s];
+      if (!stack.box.isConnected) { miniFloatStacks.splice(s, 1); continue; }
+      if (!stack.box.getClientRects().length) continue; /* 隠れている画面の束は動かさない */
+      if (miniFloatAmp === 0) {
+        stack.sheets.forEach(function (sheet) {
+          if (sheet.el.style.transform) sheet.el.style.transform = "";
+        });
+        continue;
+      }
+      stack.sheets.forEach(function (sheet) {
+        sheet.el.style.transform = miniFloatTransform(sheet, t);
+      });
+    }
+  }
   /* 束全体の常時の浮遊と、各頁の出現・置き場所の移行を毎フレーム進める。
      浮遊は正弦なので、端でも速度が連続して段階的に見えない */
   function updatePageMotion(now) {
@@ -2424,6 +3356,8 @@
       if (appearing) wrap.style.opacity = pose.opacity.toFixed(3);
       else if (wrap.style.opacity && !wrap.classList.contains("awaiting")) wrap.style.opacity = "";
     });
+    /* 暦と振り返りのミニ束も同じコマで浮遊させる */
+    updateMiniFloat(now);
   }
   function renderStack() {
     var list = dayRecords(state.records, todayKey());
@@ -2515,7 +3449,7 @@
         var visual = document.createElement("span");
         visual.className = "page-visual";
         visual.setAttribute("aria-hidden", "true");
-        visual.appendChild(makePageFace(false, rec.amount));
+        visual.appendChild(makePageFace(rec.amount));
         wrap.appendChild(visual);
         var btn = document.createElement("button");
         btn.type = "button";
@@ -2550,7 +3484,9 @@
   /* 頁の束の小さな版。その日の詳細（暦から開く）と振り返りで使う。
      今日の束と同じ規則で描く：量で大きさ（0.78／1.0／1.22倍）と
      縁色・明るさが変わり、時刻の帯は左右交互に伸びる。件数が多いときは
-     積む間隔を詰めて決まった高さに収める。
+     積む間隔を詰めて決まった高さに収める。頁は今日の束と同じ周期で
+     ぷかぷかと上下し、位相を頁ごとにずらして波打たせる
+     （updateMiniFloat が毎フレーム進める）。
      opts: baseW（ともしびの頁の幅）, outerWidth（収める横幅）,
      extra（積み上がりに使える高さ）, maxStep（間隔の上限）,
      interactive（頁タップで onTap(index)）, showTimes, ariaLabel, labelFor */
@@ -2567,6 +3503,7 @@
     var baseH = baseW * 92 / 268;
     var step = n > 1 ? Math.min(opts.maxStep, opts.extra / (n - 1)) : 0;
     box.style.height = Math.round(baseH * PAGE_SCALE[3] + 8 + (n - 1) * step) + "px";
+    var floatSheets = [];
     list.forEach(function (rec, i) {
       var isTop = i === n - 1;
       var fromTop = n - 1 - i;
@@ -2589,10 +3526,22 @@
       wrap.style.setProperty("--dy", dy.toFixed(1) + "px");
       wrap.style.setProperty("--rot", rot.toFixed(2) + "deg");
       wrap.style.zIndex = String(i + 1);
+      /* 浮遊の登録。振幅は今日の束（基準幅268pxで1.7px）に頁の
+         大きさの比で合わせ、周期は今日の束と同じ5.8秒を頁ごとに
+         少しだけずらす。位相は上から順にずらして波が束を伝わるように
+         し、描き直した直後の1コマも浮遊の途中位置で描く */
+      var floatSheet = {
+        el: wrap, dx: dx, dy: dy, rot: rot,
+        amp: Math.max(1.05, 1.7 * baseW / 268),
+        phase: fromTop * 0.62 + (((i * 53) % 7) - 3) * 0.05,
+        period: 5.8 * (1 + (((i * 37) % 5) - 2) * 0.025)
+      };
+      floatSheets.push(floatSheet);
+      wrap.style.transform = miniFloatTransform(floatSheet, performance.now() / 1000);
       var visual = document.createElement("span");
       visual.className = "page-visual";
       visual.setAttribute("aria-hidden", "true");
-      visual.appendChild(makePageFace(false, rec.amount));
+      visual.appendChild(makePageFace(rec.amount));
       wrap.appendChild(visual);
       if (opts.interactive) {
         var btn = document.createElement("button");
@@ -2621,6 +3570,9 @@
       }
       box.appendChild(wrap);
     });
+    /* 浮遊の対象として登録する。束が画面から外れたら
+       updateMiniFloat が登録を掃除する */
+    miniFloatStacks.push({ box: box, sheets: floatSheets });
     return box;
   }
   /* 一番上の頁の中心。光が昇る先や波紋の起点に使う。
@@ -2670,7 +3622,7 @@
       if (gs.amount && gs.mode !== "off") gs.scaleCur *= oldScale / newScale;
       gs.faceKey = faceKey;
       gs.el.innerHTML = "";
-      gs.el.appendChild(makePageFace(false, amount));
+      gs.el.appendChild(makePageFace(amount));
       var w = stackBoxW * newScale, h = stackBoxH * newScale;
       gs.el.style.width = w.toFixed(1) + "px";
       gs.el.style.height = h.toFixed(1) + "px";
@@ -2776,19 +3728,31 @@
   }
 
   /* 頁の縁から光の粒がこぼれて、水面へ落ちて弱い波紋を残す。
-     strength は量（1〜3）で、粒の大きさと着水の波紋の強さに効く */
-  function spillFromPoint(x, y, count, spreadX, strength) {
+     strength は量（0〜3、0は空白の頁）で、粒の大きさと着水の
+     波紋の強さに効く。opts.below のときは、粒は出た場所の真下の
+     水面へ落ちるよう着水位置を真下あたりに定めて寄せていき、
+     着水の波紋はその頁の縁の色を帯びる（tinted） */
+  function spillFromPoint(x, y, count, spreadX, strength, opts) {
     if (reducedMotion) return;
-    var amt = clampV(strength || 2, 1, 3);
+    var amt = clampV(strength == null ? 2 : strength, 0, 3);
+    var below = !!(opts && opts.below);
     for (var i = 0; i < count; i++) {
+      var sx = x + rand(-spreadX, spreadX);
       pageDrops.push({
-        x: x + rand(-spreadX, spreadX),
+        x: sx,
         y: y + rand(-6, 8),
-        vx: rand(-7, 7),
+        vx: below ? rand(-3, 3) : rand(-7, 7),
         vy: rand(4, 18),
         r: rand(0.8, 1.5) + amt * 0.32,
         strength: amt,
-        targetY: horizonY + waterDepth() * rand(0.05, 0.22),
+        amount: amt,
+        tinted: below,
+        /* 真下へ落とすときは、着水位置を出た場所の真下あたりに
+           定め、落ちる間にそこへ寄せる（更新側） */
+        targetX: below
+          ? clampV(x + rand(-spreadX, spreadX) * 0.45, 24, Math.max(24, W - 24))
+          : null,
+        targetY: horizonY + waterDepth() * (below ? rand(0.05, 0.15) : rand(0.05, 0.22)),
         sway: rand(0, Math.PI * 2),
         life: 0
       });
@@ -2826,8 +3790,19 @@
      頁が出現・移動している間は補間の途中位置と透明度から描くので、
      映り込みも滑らかに追従する。0件の日は出さない */
   var PAGE_EDGE_RGB = {
+    /* 0 は空白の頁の淡い光、1 ほのか＝白金、2 ともしび＝金、
+       3 かがりび＝深い琥珀 */
+    0: [255, 224, 176],
     1: [255, 242, 220], 2: [255, 216, 142], 3: [255, 166, 66]
   };
+  /* 量から縁の色を引く。量が小数のとき（束の平均など）は隣の量の
+     色と混ぜ、警告の赤みにも warnMix でそっと寄せる */
+  function pageEdgeRGB(amount) {
+    var a = clampV(amount == null ? 2 : amount, 0, 3);
+    var lo = Math.floor(a), hi = Math.min(3, lo + 1);
+    var col = mixC(PAGE_EDGE_RGB[lo], PAGE_EDGE_RGB[hi], a - lo);
+    return mixC(col, [255, 150, 118], warnMix);
+  }
   function hash01(n) {
     var x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
     return x - Math.floor(x);
@@ -3158,19 +4133,75 @@
     return true;
   }
 
-  /* ---------- 日めくりの儀式 ----------
-     前回開いた日付を保存しておき、新しい日になって最初に開いたときだけ、
-     過ぎた日数ぶん頁がめくれて破れ、光の粒子になって水面へ降りていく。
-     めくり終わったあとは、今日の記録があればその束が、なければ何もない
-     状態が残る。タップでスキップでき、
-     玉などのボタンは演出中もそのまま操作できる */
+  /* 日めくりの儀式。新しい日に最初に開いたとき、前日に開いた日から
+     今日までの頁が1日1枚ずつめくれる。記録された頁と同じ形・同じ
+     濃淡の頁が右下の角から持ち上がり、めくれの境目が左上へ斜めに
+     進んで紙は境目で丸く曲がり、曲がった部分は少し柔らかい色合いの
+     裏側が見える。めくれが進んで裏側がこちらを向く頃、頁はふわりと
+     離れて上へゆっくり浮いていき、少し回転しながら月の方へ漂い、
+     曲がりは少しずつほどけていく。浮いていく頁の縁から光の粒子が
+     こぼれて海に落ち、波紋が広がる。頁は薄くなりながら粒子になって
+     消え、波紋の余韻で終わる。記録がなかった日も空白の頁として
+     めくるので、めくれる頁がなくて何も起きないことはない。めくり
+     終わったあとは、今日の記録があればその束が、なければ何もない
+     状態が残る。タップでスキップでき、玉などのボタンは演出中も
+     そのまま操作できる。
+
+     演出は全体で5秒に構成する。開いてすぐ頁が現れて約0.4秒静止し
+     （見逃し防止の「間」）、頁がめくれて浮いていき、粒子が海へ
+     落ちて波紋が広がる余韻で終わる。枚数が少ないときは1枚を
+     ゆっくりめくって余韻を長くし、枚数が多いときは頁が少しずつ
+     ずれて次々にめくれるよう配分するので、空いた日数にかかわらず
+     全体は約5秒に収まる */
   var LAST_DAY_KEY = "hikari-migiwa-last-day";
+  var DAY_TURN_TOTAL_MS = 5000;
   var dayTurnState = null;
   function storedLastDay() {
     try { return window.localStorage.getItem(LAST_DAY_KEY); } catch (e) { return null; }
   }
   function saveLastDay(key) {
     try { window.localStorage.setItem(LAST_DAY_KEY, key); } catch (e) {}
+  }
+  /* 5秒の配分。静止0.4秒は固定し、余韻は1枚で2.0秒、枚数が増えるほど
+     短くして（下限1.1秒）、残りをめくりに充てる */
+  function dayTurnTiming(days) {
+    var hold = 400;
+    var after = days <= 1 ? 2000 : Math.max(1100, 2000 - (days - 1) * 200);
+    var flip = DAY_TURN_TOTAL_MS - hold - after;
+    return { hold: hold, flip: flip, per: flip / days, after: after, total: DAY_TURN_TOTAL_MS };
+  }
+  /* めくれの緩急。p は1枚のめくり時間の進み具合（0〜1）で、
+     戻り値がめくれ具合（0=平ら、1=めくれ切り）。めくれはじめは
+     ゆっくりだが、速度が0に張り付く停滞は作らず、最初から境目が
+     少しずつ連続して進み続ける。2/3めくれるまでは速度がなめらかに
+     増しながらゆっくり進み（2/3に達するのはめくり時間の約65%）、
+     2/3を超えたらすっと速くめくれて奥を向き、最後は止まらずに
+     浮く動きへつながる。以前は2つの緩急の合成で、3/5ほど
+     めくれたあたりで速度がほぼ0まで落ちて引っかかって見えたため、
+     速度が単調に増える1本の曲線（制御点を通る3次エルミート）に
+     置き換えた。全体5秒の配分は変えず、めくりの中の速さだけに
+     緩急を付ける */
+  /* 制御点は [p, めくれ具合, その点での速度] */
+  var PEEL_CURVE = [
+    [0.00, 0.000, 0.45],
+    [0.33, 0.250, 0.90],
+    [0.66, 0.667, 1.70],
+    [0.84, 1.000, 0.95]
+  ];
+  function peelProgress(p) {
+    var pts = PEEL_CURVE;
+    if (p <= 0) return 0;
+    if (p >= pts[pts.length - 1][0]) return 1;
+    for (var i = 0; i < pts.length - 1; i++) {
+      var a = pts[i], b = pts[i + 1];
+      if (p < a[0] || p > b[0]) continue;
+      var h = b[0] - a[0], t = (p - a[0]) / h, t2 = t * t, t3 = t2 * t;
+      return (2 * t3 - 3 * t2 + 1) * a[1] +
+        (t3 - 2 * t2 + t) * h * a[2] +
+        (-2 * t3 + 3 * t2) * b[1] +
+        (t3 - t2) * h * b[2];
+    }
+    return 1;
   }
   function finishDayTurn(skipped) {
     if (!dayTurnState) return;
@@ -3179,33 +4210,106 @@
     cancelAnimationFrame(st.raf);
     document.removeEventListener("pointerdown", st.onSkip);
     st.overlay.remove();
-    if (!skipped && !$("screen-water").hidden) {
-      var c = stackTopCenter();
-      burst(c.x, c.y, 22, 110);
-      rings.push({ x: c.x, y: c.y, life: 0, maxLife: 1.05, amount: 2, delay: 0 });
-      addRipple(c.x, horizonY + waterDepth() * 0.10, 0.4);
-    }
   }
-  function playDayTurn(fromKey, today) {
-    var days = dayTurnDays(fromKey, today);
-    if (!days || reducedMotion || $("screen-water").hidden) return;
+  /* pages は [{key, amount}, ...]。amount 0 は記録がなかった日の空白の頁。
+     本番（日付が替わった最初の表示）と設定の「日めくりを見る」の
+     両方がここを通る。記録データと最後に開いた日の保存には触れない */
+  /* 頁が多いときは、描く頁を最大16枚にまとめる（何十日も空いたときに
+     SVGの更新で動きが重くならないため）。日付は束ねた最後の日、
+     量は束ねた中の最大のものを代表にする */
+  function visualDayTurnPages(pages) {
+    if (pages.length <= 16) return pages.slice();
+    /* 16枚に均等に束ねる（17日で急に枚数が減らないように） */
+    var groups = 16;
+    var base = Math.floor(pages.length / groups);
+    var rest = pages.length % groups;
+    var out = [];
+    var at = 0;
+    for (var g = 0; g < groups; g++) {
+      var size = base + (g < rest ? 1 : 0);
+      var group = pages.slice(at, at + size);
+      at += size;
+      var amount = 0;
+      group.forEach(function (pg) { amount = Math.max(amount, pg.amount || 0); });
+      out.push({ key: group[group.length - 1].key, amount: amount });
+    }
+    return out;
+  }
+  function playDayTurnPages(pages) {
+    if (!pages.length || reducedMotion || $("screen-water").hidden) return false;
     finishDayTurn(true);
     var center = stackTopCenter();
+    var timing = dayTurnTiming(pages.length);
+    var visual = visualDayTurnPages(pages);
+    var moon = moonPos();
+    /* 1枚のめくり時間と、次がめくれ始めるまでのずれ。最後の頁が
+       静止＋めくりの終わりに消えるよう配分し、全体は5秒に収める */
+    var m = visual.length;
+    var factor = m === 1 ? 1 : m === 2 ? 0.74 : m <= 4 ? 0.66 : m <= 7 ? 0.56 : 0.44;
+    var pageDuration = m === 1 ? timing.flip
+      : Math.min(timing.flip, Math.max(780, Math.round(timing.flip * factor)));
+    var stagger = m > 1 ? (timing.flip - pageDuration) / (m - 1) : 0;
     var overlay = document.createElement("div");
     overlay.className = "day-turn";
     overlay.setAttribute("aria-hidden", "true");
-    var page = document.createElement("div");
-    page.className = "turn-page";
-    page.style.left = center.x + "px";
-    page.style.top = center.y + "px";
-    overlay.appendChild(page);
+    var glow = document.createElement("div");
+    glow.className = "turn-glow";
+    glow.style.left = center.x + "px";
+    glow.style.top = center.y + "px";
+    overlay.appendChild(glow);
+    var items = visual.map(function (pg, idx) {
+      var el = document.createElement("div");
+      el.className = "turn-page" + (pg.amount ? "" : " blank");
+      el.setAttribute("data-amount", String(pg.amount || 1));
+      el.style.left = center.x + "px";
+      el.style.top = center.y + "px";
+      el.style.opacity = "0";
+      /* 古い日が一番上にあり、めくれるたびに次の日が現れる */
+      el.style.zIndex = String(30 - idx);
+      var face = makeTurnPageFace(pg.amount);
+      el.appendChild(face.el);
+      overlay.appendChild(el);
+      /* 浮く方向・回転・揺れは頁ごとに少し変え、機械的な一様さを避ける。
+         乱数ではなく頁の順番と量から決まる値を使うので、同じ条件では
+         同じ軌道になる */
+      var seed = (idx + 1) * 19.37 + pages.length * 3.11 + (pg.amount || 0) * 7.73;
+      var h1 = hash01(seed), h2 = hash01(seed + 41.7);
+      var h3 = hash01(seed + 83.3), h4 = hash01(seed + 127.9);
+      return {
+        index: idx, key: pg.key, amount: pg.amount || 0,
+        el: el, face: face,
+        start: idx * stagger, duration: pageDuration,
+        baseScale: PAGE_SCALE[pg.amount] || 1,
+        dx0: idx === 0 ? 0 : (idx % 2 ? -1 : 1) * Math.min(idx * 1.1, 7),
+        dy0: Math.min(idx * 3.6, 27),
+        rot0: (h4 - 0.5) * 2.4 + (idx === 0 ? 0 : (idx % 2 ? 0.5 : -0.5)),
+        targetDX: clampV(moon.x - center.x, 96, 215) * (0.9 + h1 * 0.2),
+        targetDY: clampV(moon.y - center.y, -250, -125) * (0.88 + h2 * 0.24),
+        /* 回転は緩やかにし、浮遊感は左右の揺れで出す */
+        rotEnd: -(5 + h3 * 6),
+        arc: 10 + h3 * 14,
+        swayAmp: 10 + h4 * 9,
+        phase: h1 * Math.PI * 2,
+        p: 0, x: 0, y: 0, rot: 0, scale: PAGE_SCALE[pg.amount] || 1, flight: 0,
+        emitted: 0, done: false
+      };
+    });
+    var date = document.createElement("span");
+    date.className = "turn-date";
+    date.style.left = center.x + "px";
+    date.style.top = (center.y + 36) + "px";
+    date.style.zIndex = "40";
+    overlay.appendChild(date);
     document.body.appendChild(overlay);
-    /* 1枚約0.5秒、空いた日数が多くても合計3秒以内に収める */
-    var per = Math.min(520, 2700 / days);
     var st = {
-      overlay: overlay, page: page, raf: 0,
-      days: days, per: per, start: performance.now(),
-      cx: center.x, cy: center.y, lastIndex: -1, particleIndex: -1,
+      overlay: overlay, glow: glow, date: date, items: items, raf: 0,
+      pages: pages, timing: timing,
+      /* 経過はコマごとの差分を積み上げる。開いた直後に描画が止まって
+         いても、再開したときに演出が終わったことにならず続きから
+         見える（1コマで進むのは最大0.12秒まで） */
+      elapsed: 0, lastNow: 0,
+      cx: center.x, cy: center.y,
+      dateIndex: -1, afterStep: -1,
       onSkip: function (e) {
         if (e.target && e.target.closest && e.target.closest("button, input, textarea, select, a")) return;
         finishDayTurn(true);
@@ -3213,53 +4317,220 @@
     };
     dayTurnState = st;
     document.addEventListener("pointerdown", st.onSkip);
-    function setupPage(idx) {
-      var key = addDaysKey(fromKey, idx);
-      var list = dayRecords(state.records, key);
-      var amount = list.length ? list[list.length - 1].amount : 0;
-      page.className = "turn-page" + (amount ? "" : " blank");
-      page.setAttribute("data-amount", String(amount || 1));
-      page.innerHTML = "";
-      page.appendChild(makePageFace(true, amount));
-      var d = keyToDate(key);
-      var date = document.createElement("span");
-      date.className = "turn-date";
-      date.textContent = (d.getMonth() + 1) + "月" + d.getDate() + "日";
-      page.appendChild(date);
+    /* 頁の縁から粒子がこぼれる時点。角が持ち上がる頃に少し、
+       浮いていくにつれて多くこぼれ、頁が薄くなっていく。
+       こぼれる場所は、曲がった頁の右の角と手前の角の実際の位置 */
+    var emitAt = [0.20, 0.42, 0.56, 0.69, 0.81, 0.91];
+    function emitTrail(item, stepIdx) {
+      var pts = item.face.pts();
+      var local = stepIdx % 2 ? pts.b : pts.r;
+      var ang = item.rot * Math.PI / 180;
+      var lx = (local[0] - 134) * item.scale, ly = (local[1] - 62) * item.scale;
+      var ex = st.cx + item.x + lx * Math.cos(ang) - ly * Math.sin(ang);
+      var ey = st.cy + item.y + lx * Math.sin(ang) + ly * Math.cos(ang);
+      var spillCounts = m === 1 ? [1, 2, 3, 4, 5, 7]
+        : m <= 4 ? [1, 1, 2, 2, 3, 4] : [0, 1, 1, 2, 2, 3];
+      var burstCounts = m === 1 ? [2, 2, 3, 4, 5, 8]
+        : m <= 4 ? [1, 1, 2, 3, 3, 5] : [1, 1, 2, 2, 2, 3];
+      /* こぼれた粒は頁の現在の位置の真下の水面へ落ちて、その頁の
+         縁の色を帯びた波紋を残す。弾けた粒も縁の色で軌跡に残る */
+      if (spillCounts[stepIdx]) {
+        spillFromPoint(ex, ey, spillCounts[stepIdx], 15 + stepIdx * 3,
+          item.amount, { below: true });
+      }
+      burst(ex, ey, burstCounts[stepIdx], 38 + stepIdx * 8, item.amount);
+    }
+    var lastItem = items[items.length - 1];
+    var waterY = horizonY + waterDepth() * 0.10;
+    /* 余韻の波紋は、最後の頁が飛んだ軌跡の真下の水面に出る */
+    var waterX = clampV(st.cx + lastItem.targetDX, 44, Math.max(44, W - 44));
+    function emitAfterglow(step) {
+      var amt = lastItem.amount;
+      if (step === 0) {
+        /* 最後の頁が粒子になって消えた場所から、粒が真下の海へ落ち始める */
+        var ex = st.cx + lastItem.targetDX, ey = st.cy + lastItem.targetDY;
+        spillFromPoint(ex, ey, 10, 46, amt, { below: true });
+        burst(ex, ey, 16, 92, amt);
+        addRipple(waterX, waterY, 0.34 + amt * 0.06);
+        rings.push({ x: waterX, y: waterY, life: 0, maxLife: 1.05, amount: amt, tinted: true, delay: 0 });
+      } else if (step === 1) {
+        var x1 = clampV(waterX - 30, 36, Math.max(36, W - 36));
+        addRipple(x1, waterY + waterDepth() * 0.05, 0.26 + amt * 0.04);
+        rings.push({ x: x1, y: waterY + waterDepth() * 0.05, life: 0, maxLife: 0.95, amount: amt, tinted: true, delay: 0 });
+      } else {
+        var x2 = clampV(waterX + 32, 36, Math.max(36, W - 36));
+        addRipple(x2, waterY + waterDepth() * 0.09, 0.20 + amt * 0.04);
+        rings.push({ x: x2, y: waterY + waterDepth() * 0.09, life: 0, maxLife: 0.85, amount: amt, tinted: true, delay: 0 });
+      }
     }
     function stepTurn(now) {
       if (dayTurnState !== st) return;
-      var elapsed = now - st.start;
-      if (elapsed >= st.per * st.days) { finishDayTurn(false); return; }
-      var idx = Math.min(st.days - 1, Math.floor(elapsed / st.per));
-      if (idx !== st.lastIndex) { st.lastIndex = idx; setupPage(idx); }
-      var p = (elapsed - idx * st.per) / st.per;
-      var ease = p * p * (3 - 2 * p);
-      var x = ease * 48;
-      var y = -ease * 36 - Math.sin(Math.PI * p) * 12;
-      var rot = -ease * 17;
-      var flip = 1 - ease * 0.84; /* めくれながら細くなって破れる */
-      page.style.transform = "translate(" + x.toFixed(1) + "px, " + y.toFixed(1) + "px) rotate(" +
-        rot.toFixed(2) + "deg) scale(" + flip.toFixed(3) + ", " + (1 - ease * 0.12).toFixed(3) + ")";
-      page.style.opacity = String(1 - Math.max(0, p - 0.70) / 0.30);
-      if (p > 0.45 && st.particleIndex !== idx) {
-        st.particleIndex = idx;
-        var many = st.days > 7;
-        spillFromPoint(st.cx + 18, st.cy - 6, many ? 5 : 15, 42);
-        burst(st.cx + 18, st.cy - 6, many ? 5 : 15, 72);
+      if (st.lastNow) st.elapsed += Math.min(now - st.lastNow, 120);
+      st.lastNow = now;
+      var t = st.elapsed;
+      var tm = st.timing;
+      if (t >= tm.total) { finishDayTurn(false); return; }
+      var holdFade = t < tm.hold ? smootherStep(t / tm.hold) : 1;
+      var latestStarted = null;
+      var glowX = 0, glowY = 0, glowWeight = 0;
+      items.forEach(function (item) {
+        var local = t - tm.hold - item.start;
+        if (local >= 0) latestStarted = item;
+        if (item.done) return;
+        var p = clampV(local / item.duration, 0, 1);
+        item.p = p;
+        if (local < 0) {
+          /* めくれる直前の頁は、右下の角がほんの少し持ち上がり始める */
+          var pre = smootherStep((local + 240) / 240);
+          item.x = item.dx0;
+          item.y = item.dy0 - pre * 3 + (1 - holdFade) * 7;
+          item.rot = item.rot0 - pre * 1.5;
+          item.scale = item.baseScale;
+          item.flight = 0;
+          item.el.style.opacity = String(holdFade * (1 - Math.min(item.index, 8) * 0.025));
+          item.el.style.transform = "translate(" + item.x.toFixed(1) + "px, " +
+            item.y.toFixed(1) + "px) rotate(" + item.rot.toFixed(2) +
+            "deg) scale(" + item.scale.toFixed(3) + ")";
+          if (pre > 0) item.face.update(pre * 0.04, 0);
+          return;
+        }
+        if (p >= 1) {
+          item.done = true;
+          item.el.style.opacity = "0";
+          item.el.style.visibility = "hidden";
+          item.face.update(1, 1);
+          return;
+        }
+        /* めくれと浮遊の配分。まず右下の角が持ち上がり、めくれの
+           境目が左上へ進んで裏側が見えてくる。めくれの進み方には
+           peelProgress で緩急を付け、はじめは停滞せずゆっくり
+           進み続け、2/3めくれたらすっと速く奥を向く。めくれる
+           直前に角が持ち上がった分（0.04）からそのまま続けて
+           めくれるよう、開始位置をずらしてつなぐ。浮き上がりは
+           2/3めくれる頃までは控えめで、すっとめくれるのに
+           合わせて頁がふわりと離れて上へ浮いていき、風に揺れる
+           ように左右へ小さく揺れながら月の方へ漂い、回転は
+           緩やかに、曲がりは少しずつほどけていく。後半は全体が
+           薄くなり、縁から粒子がこぼれて粒子になって消える */
+        var peel = 0.04 + 0.96 * peelProgress(p);
+        var lift = Math.pow(
+          smootherStep(clampV((p - 0.47) / 0.53, 0, 1)), 1.35);
+        var flight = lift;
+        /* 浮くときの揺れ。主の揺れに弱い倍の揺れを重ねた連続した
+           正弦の動きで、浮き始めと消え際では包絡で静まるので
+           段階的には見えない。上下の小さな浮き沈みと傾きも同じ
+           位相にそろえ、風に乗って揺れる一つの動きにする */
+        var swayEnv = Math.pow(Math.sin(Math.PI * lift), 0.8);
+        var swayPhase = lift * Math.PI * 2 * 1.15 + item.phase;
+        var sway = (Math.sin(swayPhase) +
+          0.35 * Math.sin(swayPhase * 2 + item.phase * 0.7)) *
+          item.swayAmp * swayEnv;
+        item.x = item.dx0 * (1 - lift) + item.targetDX * lift + sway;
+        item.y = item.dy0 * (1 - lift) + item.targetDY * lift -
+          Math.sin(Math.PI * lift) * item.arc +
+          Math.cos(swayPhase) * 3.0 * swayEnv +
+          (1 - holdFade) * 7;
+        item.rot = item.rot0 + (item.rotEnd - item.rot0) * lift -
+          peel * 3 * (1 - lift) +
+          Math.sin(swayPhase) * 2.0 * swayEnv;
+        var shrink = smootherStep(clampV((p - 0.60) / 0.40, 0, 1));
+        item.scale = item.baseScale * (1 + 0.05 * Math.sin(Math.PI * lift)) *
+          (1 - 0.30 * shrink);
+        item.flight = flight;
+        var flutter = Math.sin(swayPhase + 0.6);
+        var scaleX = item.scale * (1 + flutter * 0.016 * swayEnv);
+        var scaleY = item.scale * (1 - flutter * 0.011 * swayEnv);
+        item.el.style.visibility = "visible";
+        item.el.style.opacity =
+          String(1 - smootherStep(clampV((p - 0.74) / 0.26, 0, 1)));
+        item.el.style.transform = "translate(" + item.x.toFixed(1) + "px, " +
+          item.y.toFixed(1) + "px) rotate(" + item.rot.toFixed(2) +
+          "deg) scale(" + scaleX.toFixed(3) + ", " + scaleY.toFixed(3) + ")";
+        item.face.update(peel, lift);
+        while (item.emitted < emitAt.length && p >= emitAt[item.emitted]) {
+          emitTrail(item, item.emitted);
+          item.emitted++;
+        }
+        var w = 0.35 + flight;
+        glowX += (st.cx + item.x) * w;
+        glowY += (st.cy + item.y - 8) * w;
+        glowWeight += w;
+      });
+      if (t < tm.hold + tm.flip) {
+        /* 光の広がりは飛ぶ頁について行き、日付はめくり始めだけ見える */
+        if (glowWeight > 0) {
+          glow.style.left = (glowX / glowWeight).toFixed(1) + "px";
+          glow.style.top = (glowY / glowWeight).toFixed(1) + "px";
+        } else {
+          glow.style.left = st.cx + "px";
+          glow.style.top = st.cy + "px";
+        }
+        glow.style.opacity = String(holdFade *
+          (latestStarted ? 0.88 - 0.34 * latestStarted.flight : 0.9));
+        var dateItem = t < tm.hold ? items[0] : latestStarted;
+        if (dateItem) {
+          if (st.dateIndex !== dateItem.index) {
+            st.dateIndex = dateItem.index;
+            var d = keyToDate(dateItem.key);
+            date.textContent = (d.getMonth() + 1) + "月" + d.getDate() + "日";
+          }
+          var dop = t < tm.hold ? holdFade
+            : (dateItem.index === 0 ? 1 : smootherStep(dateItem.p / 0.07)) *
+              (1 - smootherStep(clampV((dateItem.p - 0.24) / 0.20, 0, 1)));
+          date.style.opacity = String(clampV(dop, 0, 1));
+        } else {
+          date.style.opacity = "0";
+        }
+      } else {
+        /* 余韻。頁は粒子になって消え、粒が海へ落ちて波紋が広がり、
+           光の広がりも水面の方へ降りて静まる */
+        date.style.opacity = "0";
+        var ap = clampV((t - tm.hold - tm.flip) / tm.after, 0, 1);
+        var apEase = smootherStep(ap);
+        var endX = st.cx + lastItem.targetDX, endY = st.cy + lastItem.targetDY;
+        glow.style.left = (endX + (waterX - endX) * apEase).toFixed(1) + "px";
+        glow.style.top = (endY + (waterY - endY) * apEase).toFixed(1) + "px";
+        glow.style.opacity = String(0.54 * (1 - apEase));
+        var stepIdx = ap < 0.34 ? 0 : ap < 0.68 ? 1 : 2;
+        while (st.afterStep < stepIdx) { st.afterStep++; emitAfterglow(st.afterStep); }
       }
       st.raf = requestAnimationFrame(stepTurn);
     }
     st.raf = requestAnimationFrame(stepTurn);
+    return true;
+  }
+  function playDayTurn(fromKey, today) {
+    var days = dayTurnDays(fromKey, today);
+    if (!days) return false;
+    var pages = [];
+    for (var i = 0; i < days; i++) {
+      var key = addDaysKey(fromKey, i);
+      var list = dayRecords(state.records, key);
+      /* 記録がなかった日は空白の頁（amount 0）としてめくる */
+      pages.push({ key: key, amount: list.length ? list[list.length - 1].amount : 0 });
+    }
+    return playDayTurnPages(pages);
+  }
+  /* 設定の「日めくりを見る」。今日の束があればその頁が、なければ
+     空白の頁が角からめくれて浮いていく同じ5秒の演出を再生する。記録と
+     最後に開いた日の保存は変えないので、本番の発火には影響しない */
+  function playDayTurnPreview() {
+    var today = todayKey();
+    var list = dayRecords(state.records, today);
+    return playDayTurnPages([{
+      key: today,
+      amount: list.length ? list[list.length - 1].amount : 0
+    }]);
   }
   /* 開いたときの日めくり確認。同じ日に再読み込みしても繰り返さないよう、
-     演出の前に今日の日付を保存する */
+     演出の前に今日の日付を保存する。待ち時間は演出の中の静止0.4秒が
+     担うので、ここでは遅らせずに始める */
   function checkDayTurnOnOpen() {
     var today = todayKey();
     var last = storedLastDay();
     saveLastDay(today);
     if (dayTurnDays(last, today) > 0 && !reducedMotion) {
-      setTimeout(function () { playDayTurn(last, today); }, 450);
+      playDayTurn(last, today);
     }
   }
 
@@ -3336,6 +4607,7 @@
     else moonPhase = moonPhaseTarget;
     glowPulse = Math.max(0, glowPulse - dt * 0.35);
     reliefPulse = Math.max(0, reliefPulse - dt * 0.42); /* 約2.4秒で落ち着く */
+    updateMoonCloud(dt); /* 薄雲の出入りと、月明かりの弱まり具合 */
 
     /* 触れていなくても水面が生きているよう、時折小さな波紋が立つ */
     ambientTimer += dt;
@@ -3370,21 +4642,26 @@
       ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
     });
 
-    /* 月とその光。警告までの日数に合わせて、右側から影が進んで欠けていく。
-       影の部分も地球照でうっすら見えるので、細くなっても月の形は残る */
+    /* 月とその光。質感のある月（月の海の濃淡と明るい輪郭）で、警告までの
+       日数に合わせて右側から影が進んで欠けていく。影の部分も地球照で
+       うっすら見えるので、細くなっても月の形は残る。薄雲がかかっている
+       間は明るさが少し引いて、光のにじみが広がる */
     var moon = moonPos();
     var moonX = moon.x, moonY = moon.y, moonR = Math.min(W, H) * 0.045 + 12;
     var moonCol = palColor("moon");
-    var glowR = moonR * (2.6 + 2.6 * moonPhase);
+    var dimF = 1 - 0.34 * cloudDim; /* 雲に覆われた分だけ月の明るさが引く */
+    var glowR = moonR * (2.6 + 2.6 * moonPhase) * (1 + 0.55 * cloudDim);
+    var glowA = (0.05 + 0.27 * moonPhase + reliefPulse * 0.14) * (1 - 0.38 * cloudDim);
     var moonGlow = ctx.createRadialGradient(moonX, moonY, 0, moonX, moonY, glowR);
-    moonGlow.addColorStop(0, rgba(moonCol, 0.05 + 0.27 * moonPhase + reliefPulse * 0.14));
+    moonGlow.addColorStop(0, rgba(moonCol, glowA));
+    moonGlow.addColorStop(0.38, rgba(moonCol, glowA * 0.42));
     moonGlow.addColorStop(1, rgba(moonCol, 0));
     ctx.fillStyle = moonGlow;
     ctx.fillRect(moonX - glowR, moonY - glowR, glowR * 2, glowR * 2);
     /* 影の部分（地球照） */
-    ctx.fillStyle = rgba(moonCol, 0.07 + 0.06 * (1 - moonPhase));
+    ctx.fillStyle = rgba(moonCol, (0.07 + 0.06 * (1 - moonPhase)) * dimF);
     ctx.beginPath(); ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = rgba(moonCol, 0.16);
+    ctx.strokeStyle = rgba(moonCol, 0.16 * dimF);
     ctx.lineWidth = 1;
     ctx.beginPath(); ctx.arc(moonX, moonY, moonR - 0.5, 0, Math.PI * 2); ctx.stroke();
     /* 光っている部分：左の外周と、明暗境界の楕円で囲む */
@@ -3404,14 +4681,15 @@
       }
       ctx.closePath();
     };
+    /* 中心が白く潰れないよう、白への寄せは控えめにして模様を残す */
     var litGrad = ctx.createRadialGradient(
       moonX - moonR * 0.4, moonY - moonR * 0.35, moonR * 0.1,
       moonX, moonY, moonR * 1.55);
-    litGrad.addColorStop(0, rgba(mixC(moonCol, [255, 255, 250], 0.35), 0.98));
-    litGrad.addColorStop(0.65, rgba(moonCol, 0.94));
-    litGrad.addColorStop(1, rgba(mixC(moonCol, palColor("skyMid"), 0.28), 0.9));
+    litGrad.addColorStop(0, rgba(mixC(moonCol, [255, 255, 250], 0.15), 0.96 * dimF));
+    litGrad.addColorStop(0.65, rgba(mixC(moonCol, palColor("skyMid"), 0.06), 0.94 * dimF));
+    litGrad.addColorStop(1, rgba(mixC(moonCol, palColor("skyMid"), 0.20), 0.92 * dimF));
     ctx.save();
-    ctx.shadowColor = rgba(moonCol, 0.5 * moonPhase);
+    ctx.shadowColor = rgba(moonCol, 0.5 * moonPhase * dimF);
     ctx.shadowBlur = 6 + 14 * moonPhase;
     litPath();
     ctx.fillStyle = litGrad;
@@ -3419,19 +4697,92 @@
     ctx.shadowBlur = 0;
     litPath();
     ctx.fill();
-    /* 模様は光っている部分にだけ */
+    /* 質感は光っている部分にだけ。月の海の柔らかい濃淡、高地の明るい斑、
+       小さなクレーターを重ねる */
     litPath();
     ctx.clip();
-    ctx.fillStyle = rgba(palColor("skyMid"), 0.07);
-    ctx.beginPath(); ctx.arc(moonX - moonR * 0.34, moonY - moonR * 0.18, moonR * 0.16, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(moonX + moonR * 0.3, moonY + moonR * 0.34, moonR * 0.11, 0, Math.PI * 2); ctx.fill();
+    var mariaCol = mixC(mixC(moonCol, palColor("skyMid"), 0.52), palColor("mist"), 0.15);
+    MOON_MARIA.forEach(function (m) {
+      var mx = moonX + m[0] * moonR, my = moonY + m[1] * moonR;
+      var mrx = m[2] * moonR * 1.35, mry = m[3] * moonR * 1.35;
+      var mg = ctx.createRadialGradient(mx, my, 0, mx, my, mrx);
+      var ma = m[4] * (1 - 0.3 * cloudDim);
+      mg.addColorStop(0, rgba(mariaCol, ma));
+      mg.addColorStop(0.55, rgba(mariaCol, ma * 0.62));
+      mg.addColorStop(1, rgba(mariaCol, 0));
+      ctx.save();
+      ctx.translate(mx, my);
+      ctx.scale(1, mry / mrx);
+      ctx.translate(-mx, -my);
+      ctx.fillStyle = mg;
+      ctx.beginPath(); ctx.arc(mx, my, mrx, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    });
+    MOON_HIGHLANDS.forEach(function (m) {
+      var hx = moonX + m[0] * moonR, hy = moonY + m[1] * moonR;
+      var hrx = m[2] * moonR * 1.5, hry = m[3] * moonR * 1.5;
+      var hg = ctx.createRadialGradient(hx, hy, 0, hx, hy, hrx);
+      hg.addColorStop(0, rgba([255, 255, 248], 0.10 * dimF));
+      hg.addColorStop(1, rgba([255, 255, 248], 0));
+      ctx.save();
+      ctx.translate(hx, hy);
+      ctx.scale(1, hry / hrx);
+      ctx.translate(-hx, -hy);
+      ctx.fillStyle = hg;
+      ctx.beginPath(); ctx.arc(hx, hy, hrx, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    });
+    MOON_CRATERS.forEach(function (cr) {
+      var cx = moonX + cr[0] * moonR, cy = moonY + cr[1] * moonR, crad = cr[2] * moonR;
+      var cg = ctx.createRadialGradient(cx, cy, 0, cx, cy, crad * 1.5);
+      cg.addColorStop(0, rgba(mariaCol, 0.20 * dimF));
+      cg.addColorStop(0.65, rgba(mariaCol, 0.10 * dimF));
+      cg.addColorStop(1, rgba(mariaCol, 0));
+      ctx.fillStyle = cg;
+      ctx.beginPath(); ctx.arc(cx, cy, crad * 1.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = rgba([255, 255, 248], 0.20 * dimF);
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(cx, cy, crad, Math.PI * 0.85, Math.PI * 1.75); ctx.stroke();
+    });
+    /* 明暗境界へ向かって静かに沈む陰影。満月では右の縁の球面感になり、
+       欠けるほど境目の柔らかさになる */
+    var termX = moonX + termK * moonR;
+    var termGrad = ctx.createLinearGradient(termX - moonR * 0.75, 0, termX + moonR * 0.15, 0);
+    termGrad.addColorStop(0, rgba(palColor("skyMid"), 0));
+    termGrad.addColorStop(1, rgba(palColor("skyMid"), (0.10 + 0.14 * (1 - moonPhase)) * dimF));
+    ctx.fillStyle = termGrad;
+    ctx.fillRect(moonX - moonR, moonY - moonR, moonR * 2, moonR * 2);
+    /* 縁の内側に休む明るい輪（リムライト） */
+    var rimGrad = ctx.createRadialGradient(moonX, moonY, moonR * 0.8, moonX, moonY, moonR);
+    rimGrad.addColorStop(0, rgba([255, 255, 248], 0));
+    rimGrad.addColorStop(0.82, rgba(mixC(moonCol, [255, 255, 248], 0.5), 0.20 * dimF));
+    rimGrad.addColorStop(1, rgba([255, 255, 248], 0.34 * dimF));
+    ctx.fillStyle = rimGrad;
+    ctx.beginPath(); ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
+    /* 輪郭そのものの光る縁。光っている側（左の外周）を強く、
+       満月では全体がほのかに光る */
+    ctx.save();
+    ctx.strokeStyle = rgba(mixC(moonCol, [255, 255, 248], 0.45), (0.10 + 0.22 * moonPhase) * dimF);
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(moonX, moonY, moonR - 0.6, 0, Math.PI * 2); ctx.stroke();
+    ctx.shadowColor = rgba(moonCol, 0.65 * dimF);
+    ctx.shadowBlur = 5 + 7 * moonPhase;
+    ctx.strokeStyle = rgba([255, 255, 248], 0.62 * dimF);
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(moonX, moonY, moonR - 0.8, Math.PI * 0.5, Math.PI * 1.5); ctx.stroke();
+    ctx.restore();
+    /* 薄雲は月の手前を横切る。停滞する雲も月の手前に留まる */
+    drawMoonCloud(t, moon, moonR);
+    drawMoonBeamCloud(t, moon, moonR);
 
     /* 山と海 */
     drawMountains(t, moon);
     drawWater(t, moon);
     drawStarReflections(t);
     drawStackReflection(t);
+    /* 月明かりの帯は稜線を越えて水面へ届くので、山と海の手前に */
+    drawMoonBeam(t, moon, moonR);
 
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
@@ -3446,12 +4797,21 @@
       var p = r.life / r.maxLife;
       var ease = 1 - Math.pow(1 - p, 3);
       var rad = 6 + ease * (30 + r.amount * 11);
-      ctx.strokeStyle = rgba(palColor("glow"), (1 - p) * 0.34);
+      /* 日めくりの波紋は、その頁の縁の色を水面に溶ける程度に帯びる。
+         量が多い頁ほど少し濃く、空白の頁は淡く */
+      var ringCol = palColor("glow"), ringA = 0.34, innerCol = [255, 252, 240];
+      if (r.tinted) {
+        var edge = pageEdgeRGB(r.amount);
+        ringCol = mixC(edge, palColor("glow"), 0.32);
+        innerCol = mixC(edge, [255, 252, 240], 0.45);
+        ringA = 0.30 + clampV(r.amount, 0, 3) * 0.045;
+      }
+      ctx.strokeStyle = rgba(ringCol, (1 - p) * ringA);
       ctx.lineWidth = 1.3;
       ctx.beginPath();
       ctx.ellipse(r.x, r.y, rad, rad * 0.5, 0, 0, Math.PI * 2);
       ctx.stroke();
-      ctx.strokeStyle = rgba([255, 252, 240], (1 - p) * 0.17);
+      ctx.strokeStyle = rgba(innerCol, (1 - p) * (r.tinted ? 0.20 : 0.17));
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.ellipse(r.x, r.y, rad * 0.68, rad * 0.68 * 0.5, 0, 0, Math.PI * 2);
@@ -3475,9 +4835,15 @@
       p.vx *= (1 - 0.7 * dt); p.vy *= (1 - 0.35 * dt);
       p.x += p.vx * dt; p.y += p.vy * dt;
       var fade = 1 - p.life / p.maxLife;
-      var col = p.warm ? palColor("glow") : palColor("accent");
+      /* 日めくりの粒は頁の縁の色を帯びる */
+      var col = p.amount != null
+        ? mixC(pageEdgeRGB(p.amount), palColor("glow"), 0.25)
+        : (p.warm ? palColor("glow") : palColor("accent"));
+      var core = p.amount != null
+        ? mixC(pageEdgeRGB(p.amount), [255, 252, 240], 0.55)
+        : [255, 252, 240];
       var g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 3.4);
-      g.addColorStop(0, rgba([255, 252, 240], 0.9 * fade));
+      g.addColorStop(0, rgba(core, 0.9 * fade));
       g.addColorStop(0.35, rgba(col, 0.65 * fade));
       g.addColorStop(1, rgba(col, 0));
       ctx.fillStyle = g;
@@ -3488,22 +4854,38 @@
     pageDrops = pageDrops.filter(function (d) {
       d.life += dt;
       d.vy += 92 * dt;
-      d.x += (d.vx + Math.sin(t * 2.1 + d.sway) * 7) * dt;
+      if (d.targetX != null) {
+        /* 日めくりの粒は、出た場所の真下の着水位置へ寄りながら落ちる。
+           横の揺れも弱めて、軌跡の真下に落ちることが分かるようにする */
+        d.x += (d.targetX - d.x) * Math.min(1, dt * 2.2) +
+          Math.sin(t * 2.1 + d.sway) * 2.5 * dt;
+      } else {
+        d.x += (d.vx + Math.sin(t * 2.1 + d.sway) * 7) * dt;
+      }
       d.y += d.vy * dt;
       if (d.y >= d.targetY) {
-        /* 着水の波紋は量が大きい頁の粒ほど強い */
-        addRipple(d.x, d.targetY, 0.08 + (d.strength || 2) * 0.07);
-        rings.push({ x: d.x, y: d.targetY, life: 0, maxLife: 0.8, amount: d.strength || 1, delay: 0 });
+        /* 着水の波紋は量が大きい頁の粒ほど強い。日めくりの粒は
+           その頁の縁の色を帯びた輪を残す */
+        var dAmt = d.amount != null ? d.amount : (d.strength == null ? 2 : d.strength);
+        addRipple(d.x, d.targetY, 0.08 + dAmt * 0.07);
+        rings.push({ x: d.x, y: d.targetY, life: 0, maxLife: 0.8,
+          amount: dAmt, tinted: !!d.tinted, delay: 0 });
         return false;
       }
       return d.life < 4;
     });
     pageDrops.forEach(function (d) {
       var fade = Math.min(1, d.life * 5);
+      var dropCol = d.tinted
+        ? mixC(pageEdgeRGB(d.amount), palColor("glow"), 0.25)
+        : palColor("glow");
+      var dropCore = d.tinted
+        ? mixC(pageEdgeRGB(d.amount), [255, 252, 240], 0.55)
+        : [255, 252, 240];
       var g = ctx.createRadialGradient(d.x, d.y, 0, d.x, d.y, d.r * 3.6);
-      g.addColorStop(0, rgba([255, 252, 240], 0.85 * fade));
-      g.addColorStop(0.4, rgba(palColor("glow"), 0.55 * fade));
-      g.addColorStop(1, rgba(palColor("glow"), 0));
+      g.addColorStop(0, rgba(dropCore, 0.85 * fade));
+      g.addColorStop(0.4, rgba(dropCol, 0.55 * fade));
+      g.addColorStop(1, rgba(dropCol, 0));
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.ellipse(d.x, d.y, d.r * 2.4, d.r * 3.6, 0, 0, Math.PI * 2);
@@ -4192,6 +5574,19 @@
       if (typeof pendingImport.settings.forceMotion === "boolean") state.settings.forceMotion = pendingImport.settings.forceMotion;
     }
     applyMotionSetting();
+    /* 空の様子（雲と光の帯）も引き継ぐ。帯が出ている状態なら
+       その見た目で復元し、水辺へ戻ったときに出続ける。帯の状態が
+       入っていない旧形式のファイルでは、今の状態を変えない */
+    if (pendingImport.moonBeam) {
+      state.moonBeam = pendingImport.moonBeam;
+      lastReturnHadBeam = !!state.moonBeam.lastReturnHadBeam;
+      if (state.moonBeam.active) {
+        spawnMoonBeam(state.moonBeam, true);
+      } else {
+        moonBeam = null;
+        beamGlowStrength = 0;
+      }
+    }
     pendingImport = null;
     els.confirmBackdrop.hidden = true;
     saveState();
@@ -4215,18 +5610,306 @@
     }
   });
 
-  /* ---------- 画面切り替え ---------- */
+  /* ---------- 画面切り替え ----------
+     タブを切り替えると、今の画面がふわっと消えながら次の画面が
+     ふわっと現れるクロスフェード（合計約0.8秒）にする。消える
+     画面は透明になるにつれて少しずつぼやけ、現れる画面は
+     ぼやけた状態から少しずつはっきりする。背景の水辺の情景
+     （canvas、月・星・山・海）は全画面共通なので、水辺から
+     パネル画面（暦・振り返り・設定）へ移るほど背景も少しずつ
+     ぼやけて静かに引き、水辺へ戻るとぼやけた状態から少しずつ
+     はっきり現れる。月がパネルに急に被さってベタっと消える
+     感じを無くすためで、ぼかしは最大でも数pxに留め、切り替えが
+     終われば画面側のぼかしは完全に消える。透明度をJSで補間し、
+     ぼかしも透明度から毎フレーム導出するので、切り替えの途中で
+     別のタブを押しても、その瞬間の濃さとぼやけから新しい
+     行き先へ滑らかに差し替わり、表示は乱れない。タブバーは
+     そのまま残る。「アニメーションをいつも出す」オフ＋視差効果を
+     減らす環境（reducedMotion）ではフェードを省略して即時
+     切り替えにする */
+  var SCREEN_ORDER = ["water", "calendar", "review", "settings"];
+  var SCREEN_FADE_MS = 800;
+  var SCREEN_BLUR_PX = 5; /* 画面側のぼかしの最大（数px程度） */
+  var SCENE_BLUR_PX = 6;  /* 背景側のぼかしの最大（パネル画面で静かに引く） */
+  var currentScreen = "water";
+  var screenOpacity = { water: 1, calendar: 0, review: 0, settings: 0 };
+  var screenFade = null; /* { to, from, start, raf, onDone } */
+
+  function anySheetOpen() {
+    return !els.sheetBackdrop.hidden || !els.dayBackdrop.hidden ||
+      !els.confirmBackdrop.hidden;
+  }
+  /* 背景（月・星・山・海）のぼやけと引き具合。水辺の画面が
+     どれだけ残っているかから導出するので、パネル画面にいる間は
+     ぼやけて静かに引いたままになり、水辺へ戻る切り替えで
+     少しずつはっきり戻る。パネルのすりガラスが効き始める
+     瞬間にも、背後の月はすでにぼやけているので段階的には
+     変わらない。ぼかしの縁で画面端が透けないよう、ほんの
+     わずかだけ拡大して縁を外へ逃がす */
+  var sceneFilterCache = "";
+  function applySceneSoftness() {
+    var panelAmount = 1 - screenOpacity.water; /* 水辺で0、パネル画面で1 */
+    var next = panelAmount <= 0.001 ? "" :
+      "blur(" + (panelAmount * SCENE_BLUR_PX).toFixed(2) + "px) " +
+      "brightness(" + (1 - panelAmount * 0.16).toFixed(3) + ") " +
+      "saturate(" + (1 - panelAmount * 0.10).toFixed(3) + ")";
+    if (next !== sceneFilterCache) {
+      sceneFilterCache = next;
+      canvas.style.filter = next;
+      canvas.style.transform = panelAmount <= 0.001 ? "" :
+        "scale(" + (1 + panelAmount * 0.012).toFixed(4) + ")";
+    }
+  }
+  function applyScreenOpacity() {
+    SCREEN_ORDER.forEach(function (n) {
+      var el = $("screen-" + n);
+      var o = screenOpacity[n];
+      if (o <= 0.001 && n !== currentScreen) {
+        el.hidden = true;
+        el.style.opacity = "";
+        el.style.transform = "";
+        el.style.filter = "";
+        el.style.zIndex = "";
+      } else {
+        el.hidden = false;
+        el.style.opacity = o.toFixed(3);
+        /* 現れる画面は少し下から浮き上がり、消える画面は少し
+           上へ抜けていく。どちらも数pxだけの、ふわりとしたずれ */
+        el.style.transform = o >= 0.999 ? "" :
+          "translate3d(0," +
+          ((n === currentScreen ? (1 - o) * 8 : -(1 - o) * 4)).toFixed(2) +
+          "px,0)";
+        /* 透明なほどぼやけ、はっきりするほどぼかしが解ける。
+           終わりきれば filter を外すので文字の読みやすさに
+           影響しない */
+        el.style.filter = o >= 0.999 ? "" :
+          "blur(" + ((1 - o) * SCREEN_BLUR_PX).toFixed(2) + "px)";
+        el.style.zIndex = n === currentScreen ? "2" : "1";
+      }
+    });
+    applySceneSoftness();
+  }
+  function settleScreen() {
+    if (screenFade && screenFade.raf) cancelAnimationFrame(screenFade.raf);
+    screenFade = null;
+    document.body.classList.remove("screen-switching");
+    SCREEN_ORDER.forEach(function (n) {
+      var el = $("screen-" + n);
+      screenOpacity[n] = n === currentScreen ? 1 : 0;
+      el.hidden = n !== currentScreen;
+      el.style.opacity = "";
+      el.style.transform = "";
+      el.style.filter = "";
+      el.style.zIndex = "";
+      if (n === currentScreen) el.removeAttribute("aria-hidden");
+      else el.setAttribute("aria-hidden", "true");
+    });
+    /* 背景は行き先に応じたぼやけで確定させる（水辺なら完全に戻り、
+       パネル画面ならぼやけて引いたまま）。即時切り替えのときも同じ */
+    applySceneSoftness();
+  }
+  function prepareScreen(name) {
+    if (name === "calendar") renderCalendar();
+    if (name === "review") renderReview();
+    if (name === "water") refresh();
+  }
+  function showScreen(name, opts) {
+    opts = opts || {};
+    if (SCREEN_ORDER.indexOf(name) < 0) return;
+    if (name === currentScreen) {
+      /* すでにその画面（へ向かっている途中）なら何もしない。
+         向かっている途中の場合は、終わったときの用事だけ引き継ぐ */
+      if (screenFade && screenFade.to === name && opts.onDone) {
+        screenFade.onDone = opts.onDone;
+      } else if (!screenFade && opts.onDone) {
+        opts.onDone();
+      }
+      return;
+    }
+    if (name !== "water") { finishDayTurn(true); hideUndo(); }
+    var prevScreen = currentScreen;
+    currentScreen = name;
+    /* 停滞する雲と月明かりの帯：水辺を離れたら終わらせてその
+       状態を記録し、水辺へ戻ったときは記録された帯があれば
+       出続け、なければランダムで抽選する。日めくりの試し再生
+       （onDone 付き）の復帰では抽選せず、演出同士を重ねない */
+    if (name !== "water" && prevScreen === "water") endMoonBeam();
+    if (name === "water" && prevScreen !== "water" && !opts.onDone) {
+      maybeStartMoonBeam();
+    }
+    tabButtons.forEach(function (b) {
+      b.setAttribute("aria-selected", b.getAttribute("data-screen") === name ? "true" : "false");
+    });
+    SCREEN_ORDER.forEach(function (n) {
+      var el = $("screen-" + n);
+      if (n === name) el.removeAttribute("aria-hidden");
+      else el.setAttribute("aria-hidden", "true");
+    });
+    /* 消える画面の中にフォーカスが残らないようにする */
+    var active = document.activeElement;
+    if (active && active !== document.body &&
+        $("screen-" + prevScreen).contains(active)) active.blur();
+    /* 行き先を先に見える状態にしてから中身を描く（頁の束や
+       振り返りのミニ束の寸法計測が、隠れた状態だと狂うため） */
+    $("screen-" + name).hidden = false;
+    applyScreenOpacity();
+    prepareScreen(name);
+    if (reducedMotion || opts.instant) {
+      settleScreen();
+      if (opts.onDone) opts.onDone();
+      return;
+    }
+    if (screenFade && screenFade.raf) cancelAnimationFrame(screenFade.raf);
+    var from = {};
+    SCREEN_ORDER.forEach(function (n) { from[n] = screenOpacity[n]; });
+    var fade = {
+      to: name, from: from, start: performance.now(),
+      raf: 0, onDone: opts.onDone || null
+    };
+    screenFade = fade;
+    document.body.classList.add("screen-switching");
+    var step = function (now) {
+      if (screenFade !== fade) return; /* 別の行き先に差し替わった */
+      var t = Math.min(1, (now - fade.start) / SCREEN_FADE_MS);
+      var e = 0.5 - 0.5 * Math.cos(Math.PI * t); /* ゆっくり出てゆっくり収まる */
+      SCREEN_ORDER.forEach(function (n) {
+        var goal = n === fade.to ? 1 : 0;
+        screenOpacity[n] = fade.from[n] + (goal - fade.from[n]) * e;
+      });
+      applyScreenOpacity();
+      if (t < 1) {
+        fade.raf = requestAnimationFrame(step);
+      } else {
+        var done = fade.onDone;
+        settleScreen();
+        if (done) done();
+      }
+    };
+    fade.raf = requestAnimationFrame(step);
+  }
   tabButtons.forEach(function (btn) {
     btn.addEventListener("click", function () {
-      var name = btn.getAttribute("data-screen");
-      if (name !== "water") { finishDayTurn(true); hideUndo(); }
-      tabButtons.forEach(function (b) { b.setAttribute("aria-selected", b === btn ? "true" : "false"); });
-      ["water", "calendar", "review", "settings"].forEach(function (n) {
-        $("screen-" + n).hidden = n !== name;
-      });
-      if (name === "calendar") renderCalendar();
-      if (name === "review") renderReview();
-      if (name === "water") refresh();
+      if (anySheetOpen()) return; /* シート表示中は切り替えない */
+      showScreen(btn.getAttribute("data-screen"));
+    });
+  });
+
+  /* ---------- 左右スワイプでタブ切り替え ----------
+     左へスワイプで次のタブ、右へスワイプで前のタブ。端のタブでは
+     それ以上進まない（循環しない）。横の動きが縦より明確に大きく、
+     60px以上進んだときだけ切り替えるので、暦・振り返り・設定の
+     縦スクロールは妨げない（touch-action: pan-y で縦はブラウザに
+     任せ、横だけここで拾う）。
+     水辺ではタップの波紋・かき混ぜ・玉の押し続けと競合しないよう、
+     画面の左右の端（24px以内）から始まるスワイプか、横へ強く速い
+     フリックのときだけ切り替える。玉の上で始まったタッチと、
+     シートや編集画面が開いている間は切り替えない */
+  var swipeTrack = null;
+  var suppressClickTarget = null, suppressClickUntil = 0;
+  /* スワイプの終わりに付いてくる click で、暦の日や設定のスイッチが
+     誤って押されないようにする。スワイプを始めた要素に関わる
+     click だけを一度だけ止めるので、直後の別のタップは効く */
+  document.addEventListener("click", function (e) {
+    if (!suppressClickTarget) return;
+    var target = suppressClickTarget;
+    suppressClickTarget = null;
+    if (performance.now() > suppressClickUntil) return;
+    if (e.target === target || target.contains(e.target) ||
+        (e.target.contains && e.target.contains(target))) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
+
+  function swipeStartExcluded(target) {
+    if (!target || !target.closest) return true;
+    return !!target.closest(
+      ".tabbar, .backdrop, .orb, #undoBtn, input, textarea, select, [contenteditable]");
+  }
+  document.addEventListener("pointerdown", function (e) {
+    if (swipeTrack) { swipeTrack = null; return; } /* 2本目の指で中止 */
+    if (!e.isPrimary) return;
+    if (e.pointerType !== "touch" && e.pointerType !== "pen") return;
+    if (anySheetOpen()) return;
+    if (swipeStartExcluded(e.target)) return;
+    swipeTrack = {
+      id: e.pointerId,
+      x: e.clientX, y: e.clientY, t: performance.now(),
+      screen: currentScreen,
+      target: e.target,
+      edge: e.clientX <= 24 || e.clientX >= window.innerWidth - 24
+    };
+  }, { passive: true });
+  document.addEventListener("pointerup", function (e) {
+    if (!swipeTrack || e.pointerId !== swipeTrack.id) return;
+    var track = swipeTrack;
+    swipeTrack = null;
+    if (anySheetOpen()) return;
+    if (track.screen !== currentScreen) return; /* 途中で切り替わった */
+    var dx = e.clientX - track.x;
+    var dy = e.clientY - track.y;
+    var adx = Math.abs(dx), ady = Math.abs(dy);
+    var dt = Math.max(1, performance.now() - track.t);
+    var qualifies;
+    if (track.screen === "water") {
+      var edgeSwipe = track.edge && adx >= 60 && adx >= ady * 1.6;
+      var strongFlick = adx >= 110 && adx >= ady * 2.2 &&
+        dt <= 350 && adx / dt >= 0.65;
+      qualifies = edgeSwipe || strongFlick;
+    } else {
+      qualifies = adx >= 60 && adx >= ady * 1.6;
+    }
+    if (!qualifies) return;
+    /* スワイプとして扱った以上、付随する click は止める
+       （端のタブで進めないときも、ボタン誤押しを防ぐ） */
+    suppressClickTarget = track.target;
+    suppressClickUntil = performance.now() + 500;
+    var idx = SCREEN_ORDER.indexOf(currentScreen);
+    var next = idx + (dx < 0 ? 1 : -1); /* 左へで次、右へで前 */
+    if (next < 0 || next >= SCREEN_ORDER.length) return;
+    showScreen(SCREEN_ORDER[next]);
+  }, { passive: true });
+  document.addEventListener("pointercancel", function (e) {
+    if (swipeTrack && e.pointerId === swipeTrack.id) swipeTrack = null;
+  }, { passive: true });
+
+  /* トラックパッドやマウスの横スクロールでも切り替えられるように。
+     横の成分が縦より明確に大きい分だけを貯め、一定量で1タブ進む。
+     切り替えた直後はしばらく受け付けず、慣性で2タブ進まないようにする */
+  var wheelAccum = 0, wheelLastAt = 0, wheelLockUntil = 0;
+  document.addEventListener("wheel", function (e) {
+    if (anySheetOpen()) return;
+    if (swipeStartExcluded(e.target)) return;
+    var now = performance.now();
+    if (now < wheelLockUntil) return;
+    if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) * 1.6) return;
+    if (now - wheelLastAt > 250) wheelAccum = 0;
+    wheelLastAt = now;
+    wheelAccum += e.deltaX;
+    if (Math.abs(wheelAccum) < 70) return;
+    var dir = wheelAccum > 0 ? 1 : -1; /* 右へスクロールで次のタブ */
+    wheelAccum = 0;
+    wheelLockUntil = now + 700;
+    var idx = SCREEN_ORDER.indexOf(currentScreen);
+    var next = idx + dir;
+    if (next < 0 || next >= SCREEN_ORDER.length) return;
+    showScreen(SCREEN_ORDER[next]);
+  }, { passive: true });
+
+  /* 設定の「日めくりを見る」。水辺へ移って同じ5秒の演出を再生する。
+     視差効果を減らす環境（アニメーションをいつも出すオフ）では
+     本番と同じく省略し、その旨だけ伝える */
+  $("dayTurnPreviewBtn").addEventListener("click", function () {
+    if (reducedMotion) {
+      toast("視差効果を減らす設定のため、日めくりは省略されます");
+      return;
+    }
+    /* 水辺がふわっと現れきってから始める（5秒の演出が
+       フェードに食われないように。途中で別のタブへ移ったら出さない） */
+    showScreen("water", {
+      onDone: function () {
+        if (currentScreen === "water") playDayTurnPreview();
+      }
     });
   });
 
@@ -4247,6 +5930,11 @@
   /* ---------- 初期化 ---------- */
   loadState();
   applyMotionSetting();
+  /* 記録された空の様子を復元する。帯が出ていたなら、その見た目の
+     まま水辺で出続け、タブを切り替えるまで終わらない。視差効果を
+     減らす環境では表示されないが、記録はそのまま残る */
+  lastReturnHadBeam = !!(state.moonBeam && state.moonBeam.lastReturnHadBeam);
+  if (state.moonBeam && state.moonBeam.active) spawnMoonBeam(state.moonBeam, true);
   refresh();
   renderCalendar();
   if (state.settings.sound) fetchBell(); /* 最初のタップに間に合うよう先に読み込む */
