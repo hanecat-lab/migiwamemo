@@ -1,0 +1,1305 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>光の奇跡</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    overflow: hidden;
+    background: #071426;
+    color: #f4f0e4;
+    font-family: "Zen Kaku Gothic New", system-ui, -apple-system, "Hiragino Kaku Gothic ProN", sans-serif;
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+  }
+  #stage {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+    cursor: pointer;
+  }
+  .caption {
+    position: fixed;
+    top: max(22px, env(safe-area-inset-top, 0px));
+    left: 0; right: 0;
+    text-align: center;
+    pointer-events: none;
+    padding: 0 20px;
+  }
+  .caption h1 {
+    margin: 0;
+    font-family: "Shippori Mincho", "Hiragino Mincho ProN", serif;
+    font-weight: 700;
+    font-size: clamp(26px, 5.4vw, 44px);
+    letter-spacing: 0.34em;
+    text-indent: 0.34em;
+    color: rgba(250, 246, 231, 0.96);
+    text-shadow: 0 0 26px rgba(255, 214, 140, 0.45), 0 2px 18px rgba(0,0,0,0.45);
+  }
+  .caption p {
+    margin: 10px 0 0;
+    font-size: clamp(12px, 2.6vw, 14px);
+    letter-spacing: 0.18em;
+    color: rgba(238, 240, 248, 0.78);
+    text-shadow: 0 1px 12px rgba(0,0,0,0.6);
+    transition: opacity 1.2s ease;
+  }
+  .caption p.faded { opacity: 0.35; }
+
+  .controls {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(18px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: calc(100vw - 24px);
+    padding: 8px;
+    border-radius: 999px;
+    background: rgba(10, 18, 38, 0.42);
+    border: 1px solid rgba(255, 236, 196, 0.22);
+    backdrop-filter: blur(14px) saturate(1.25);
+    -webkit-backdrop-filter: blur(14px) saturate(1.25);
+    box-shadow: 0 12px 40px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.12);
+  }
+  .seg {
+    flex: none;
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.07);
+  }
+  button {
+    white-space: nowrap;
+    flex: none;
+    appearance: none;
+    border: 0;
+    font: inherit;
+    cursor: pointer;
+    min-height: 42px;
+    border-radius: 999px;
+    color: rgba(240, 242, 250, 0.85);
+    background: transparent;
+    transition: background 0.25s ease, color 0.25s ease, transform 0.15s ease;
+  }
+  button:active { transform: scale(0.97); }
+  button:focus-visible { outline: 2px solid rgba(255, 222, 160, 0.9); outline-offset: 2px; }
+  .seg button {
+    padding: 0 16px;
+    font-size: 14px;
+    letter-spacing: 0.12em;
+  }
+  .seg button[aria-pressed="true"] {
+    background: linear-gradient(180deg, rgba(255, 226, 168, 0.92), rgba(255, 196, 116, 0.88));
+    color: #3a2a12;
+    font-weight: 700;
+    box-shadow: 0 0 18px rgba(255, 205, 130, 0.45);
+  }
+  .miracle-btn {
+    padding: 0 20px;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: #fff8e8;
+    background: radial-gradient(120% 160% at 50% 0%, rgba(255,214,150,0.55), rgba(255,160,90,0.28) 55%, rgba(140,110,255,0.25));
+    border: 1px solid rgba(255, 226, 170, 0.55);
+    box-shadow: 0 0 22px rgba(255, 190, 110, 0.35), inset 0 1px 0 rgba(255,255,255,0.35);
+  }
+  .sound-btn {
+    padding: 0 14px;
+    font-size: 13px;
+    letter-spacing: 0.1em;
+    background: rgba(255,255,255,0.07);
+  }
+  .sound-btn[aria-pressed="false"] { opacity: 0.55; }
+
+  @media (max-width: 560px) {
+    .controls { flex-wrap: nowrap; border-radius: 999px; padding: 6px; gap: 6px; bottom: calc(12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+    .seg { padding: 2px; }
+    .seg button { padding: 0 10px; font-size: 13px; min-height: 38px; }
+    .miracle-btn { padding: 0 13px; font-size: 13px; min-height: 40px; white-space: nowrap; }
+    .sound-btn { padding: 0 10px; font-size: 12px; min-height: 40px; white-space: nowrap; }
+  }
+</style>
+</head>
+<body>
+<canvas id="stage" aria-label="光の水面。触れると光が生まれ、長押しして離すと大きく弾けます。"></canvas>
+
+<header class="caption">
+  <h1>光の奇跡</h1>
+  <p id="hint">水面に触れてみて　—　長く押して、そっと離すと</p>
+</header>
+
+<nav class="controls" aria-label="場面と音の切り替え">
+  <div class="seg" role="group" aria-label="時間帯">
+    <button type="button" data-mode="dusk" aria-pressed="false">宵</button>
+    <button type="button" data-mode="night" aria-pressed="true">夜</button>
+    <button type="button" data-mode="dawn" aria-pressed="false">明け方</button>
+  </div>
+  <button type="button" class="miracle-btn" id="miracleBtn">奇跡を起こす</button>
+  <button type="button" class="sound-btn" id="soundBtn" aria-pressed="true">音あり</button>
+</nav>
+
+<script>
+(function () {
+  "use strict";
+
+  var canvas = document.getElementById("stage");
+  var ctx = canvas.getContext("2d");
+  var hint = document.getElementById("hint");
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  var W = 0, H = 0, DPR = 1, horizonY = 0;
+
+  /* ---------- palettes ---------- */
+  // each colour: [r,g,b]
+  var PALETTES = {
+    dusk: {
+      skyTop: [38, 30, 82], skyMid: [110, 62, 118], skyLow: [246, 150, 96],
+      waterTop: [196, 110, 104], waterDeep: [26, 30, 74],
+      orb: [248, 138, 72], orbCore: [255, 226, 168],
+      hillFar: [74, 52, 104], hillMid: [52, 42, 88], hillNear: [34, 30, 70],
+      crest: [248, 205, 180], trough: [150, 122, 172], deep: [40, 44, 96],
+      mist: [246, 170, 140],
+      glow: [255, 178, 110], spark: [255, 214, 150], cool: [170, 190, 255],
+      starAlpha: 0.35
+    },
+    night: {
+      skyTop: [4, 12, 38], skyMid: [12, 38, 82], skyLow: [38, 96, 128],
+      waterTop: [30, 92, 122], waterDeep: [4, 20, 46],
+      orb: [250, 168, 84], orbCore: [255, 222, 158],
+      hillFar: [16, 42, 78], hillMid: [11, 33, 66], hillNear: [7, 24, 52],
+      crest: [168, 220, 248], trough: [46, 110, 163], deep: [11, 58, 95],
+      mist: [120, 170, 200],
+      glow: [255, 214, 140], spark: [255, 230, 170], cool: [140, 220, 255],
+      starAlpha: 1
+    },
+    dawn: {
+      skyTop: [52, 74, 128], skyMid: [150, 140, 176], skyLow: [255, 196, 150],
+      waterTop: [222, 168, 150], waterDeep: [30, 62, 96],
+      orb: [250, 166, 96], orbCore: [255, 232, 188],
+      hillFar: [92, 96, 138], hillMid: [66, 78, 116], hillNear: [42, 58, 96],
+      crest: [250, 226, 198], trough: [140, 170, 200], deep: [36, 74, 110],
+      mist: [255, 214, 190],
+      glow: [255, 206, 150], spark: [255, 232, 190], cool: [170, 225, 235],
+      starAlpha: 0.12
+    }
+  };
+  var mode = "night";
+  var pal = clonePalette(PALETTES.night);
+  var palTarget = PALETTES.night;
+
+  function clonePalette(p) {
+    var o = {};
+    for (var k in p) o[k] = Array.isArray(p[k]) ? p[k].slice() : p[k];
+    return o;
+  }
+  function rgba(c, a) { return "rgba(" + (c[0]|0) + "," + (c[1]|0) + "," + (c[2]|0) + "," + a + ")"; }
+  function mix(a, b, t) { return [a[0] + (b[0]-a[0])*t, a[1] + (b[1]-a[1])*t, a[2] + (b[2]-a[2])*t]; }
+  function easePalette(dt) {
+    var t = Math.min(1, dt * 1.6);
+    for (var k in palTarget) {
+      if (Array.isArray(palTarget[k])) pal[k] = mix(pal[k], palTarget[k], t);
+      else pal[k] += (palTarget[k] - pal[k]) * t;
+    }
+  }
+
+  /* ---------- helpers ---------- */
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+  /* ---------- scene state ---------- */
+  var stars = [], motes = [], sparks = [], blooms = [], trails = [];
+  var pointer = { down: false, x: 0, y: 0, downAt: 0, charge: 0, moved: 0, id: null };
+  var orbPulse = 0;          // extra glow energy 0..1
+  var miracleUntil = 0;      // timestamp
+  var lastMiracleSpawn = 0;
+  var touched = false;
+  var startTime = performance.now();
+
+  function resize() {
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    horizonY = H * 0.58;
+    seedStars();
+    initField();
+    seedMountains();
+  }
+
+  function seedStars() {
+    stars = [];
+    var n = Math.round(clamp(W * H / 9000, 70, 220));
+    for (var i = 0; i < n; i++) {
+      stars.push({
+        x: Math.random() * W,
+        y: Math.pow(Math.random(), 1.4) * horizonY * 0.92,
+        r: rand(0.5, 1.7),
+        ph: rand(0, Math.PI * 2),
+        sp: rand(0.4, 1.6)
+      });
+    }
+  }
+  /* ---------- sea: wave-equation height field ----------
+     The same system as migiwamemo's water: every tap, stir and
+     ambient drop injects a round bump into a height field, the
+     wave equation carries it outward as a real circular ripple,
+     and the shading blends colours (never multiplies down), so
+     crests catch pale light and troughs sink into deep azure
+     instead of crushing to black. The field lives in water-plane
+     coordinates: rows near the horizon are compressed on screen
+     (PERSP), so ripples flatten with distance like a real sea
+     while staying round in the foreground. */
+  var CELL = 3, baseCELL = 3, GW = 0, GH = 0;
+  var hCur = null, hPrev = null, hNext = null, hGlow = null;
+  var fieldCanvas = document.createElement("canvas");
+  var fieldCtx = fieldCanvas.getContext("2d");
+  var fieldImg = null;
+  var FIELD_DAMP = 0.975;
+  var PERSP = 1.5;
+  var pendingDrops = [];
+
+  function waterDepth() { return Math.max(1, H - horizonY); }
+
+  function initField() {
+    baseCELL = Math.max(3, Math.ceil(Math.max(W, H) / 620));
+    if (CELL < baseCELL) CELL = baseCELL;
+    GW = Math.ceil(W / CELL) + 2;
+    GH = Math.ceil(waterDepth() * PERSP / CELL) + 2;
+    hCur = new Float32Array(GW * GH);
+    hPrev = new Float32Array(GW * GH);
+    hNext = new Float32Array(GW * GH);
+    hGlow = new Float32Array(GW * GH);
+    fieldCanvas.width = GW;
+    fieldCanvas.height = GH;
+    fieldImg = fieldCtx.createImageData(GW, GH);
+    for (var i = 3; i < fieldImg.data.length; i += 4) fieldImg.data[i] = 255;
+    pendingDrops = [];
+  }
+
+  /* screen y -> fractional field row (inverse of the PERSP mapping) */
+  function planeRow(py) {
+    var sf = clamp((py - horizonY) / waterDepth(), 0, 1);
+    return Math.pow(sf, 1 / PERSP) * (GH - 1);
+  }
+
+  function dropAt(px, py, radiusPx, strength) {
+    if (!hCur) return;
+    var gx = px / CELL, gy = planeRow(py);
+    var r = Math.max(2, radiusPx / CELL);
+    var x0 = Math.max(1, Math.floor(gx - r)), x1 = Math.min(GW - 2, Math.ceil(gx + r));
+    var y0 = Math.max(1, Math.floor(gy - r)), y1 = Math.min(GH - 2, Math.ceil(gy + r));
+    for (var y = y0; y <= y1; y++) {
+      for (var x = x0; x <= x1; x++) {
+        var dx = x - gx, dy = y - gy;
+        var d2 = (dx * dx + dy * dy) / (r * r);
+        if (d2 < 1) hCur[y * GW + x] += strength * 0.5 * (1 + Math.cos(Math.PI * Math.sqrt(d2)));
+      }
+    }
+  }
+
+  function scheduleDrop(delayMs, x, y, radiusPx, strength) {
+    if (delayMs <= 0) { dropAt(x, y, radiusPx, strength); return; }
+    pendingDrops.push({ due: performance.now() + delayMs, x: x, y: y, r: radiusPx, s: strength });
+    if (pendingDrops.length > 260) pendingDrops.splice(0, pendingDrops.length - 260);
+  }
+  function flushDrops(nowMs) {
+    if (!pendingDrops.length) return;
+    var keep = [];
+    for (var i = 0; i < pendingDrops.length; i++) {
+      var p = pendingDrops[i];
+      if (p.due <= nowMs) dropAt(p.x, p.y, p.r, p.s); else keep.push(p);
+    }
+    pendingDrops = keep;
+  }
+
+  function stepField() {
+    for (var y = 1; y < GH - 1; y++) {
+      var row = y * GW;
+      for (var x = 1; x < GW - 1; x++) {
+        var i = row + x;
+        hNext[i] = ((hCur[i - 1] + hCur[i + 1] + hCur[i - GW] + hCur[i + GW]) * 0.5 - hPrev[i]) * FIELD_DAMP;
+      }
+    }
+    var tmp = hPrev; hPrev = hCur; hCur = hNext; hNext = tmp;
+    /* sponge band at the banks (horizon, shore, sides) so rings
+       are absorbed instead of bouncing back as directionless churn */
+    var band = 5, ex, eb, ef, ey, eb2, ef2;
+    for (ex = 0; ex < GW; ex++) {
+      for (eb = 0; eb < band; eb++) {
+        ef = 0.45 + eb * 0.11;
+        hCur[eb * GW + ex] *= ef;
+        hCur[(GH - 1 - eb) * GW + ex] *= ef;
+      }
+    }
+    for (ey = 0; ey < GH; ey++) {
+      for (eb2 = 0; eb2 < band; eb2++) {
+        ef2 = 0.45 + eb2 * 0.11;
+        hCur[ey * GW + eb2] *= ef2;
+        hCur[ey * GW + (GW - 1 - eb2)] *= ef2;
+      }
+    }
+  }
+
+  /* adaptive quality: if frames run long, coarsen the field a
+     step (and refine again when there is headroom) */
+  var perfEMA = 16, perfFrames = 0;
+  function perfTick(dtMs) {
+    perfEMA += (dtMs - perfEMA) * 0.05;
+    if (++perfFrames < 240) return;
+    perfFrames = 0;
+    if (perfEMA > 26 && CELL < 6) { CELL++; initField(); }
+    else if (perfEMA < 12.5 && CELL > baseCELL) { CELL--; initField(); }
+  }
+
+  /* ---------- mountains: layered ridges in air and light ----------
+     Not flat silhouettes: three ridges with irregular multi-scale
+     noise profiles, atmospheric perspective (far layers dissolve
+     toward the sky colour), an internal light gradient, soft
+     blotch texture, a rim of the orb's light along each crest,
+     and mist bands drifting between the layers. */
+  var ridgeLayers = [];
+  var softWhite = null, softBlack = null;
+
+  function makeSoftSprite(rgb) {
+    var c = document.createElement("canvas");
+    c.width = c.height = 128;
+    var g = c.getContext("2d");
+    var grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    grad.addColorStop(0, "rgba(" + rgb + ",1)");
+    grad.addColorStop(0.55, "rgba(" + rgb + ",0.45)");
+    grad.addColorStop(1, "rgba(" + rgb + ",0)");
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 128, 128);
+    return c;
+  }
+  function lattice(i, seed) {
+    var n = Math.sin(i * 127.1 + seed * 311.7) * 43758.5453;
+    return n - Math.floor(n);
+  }
+  function vnoise(u, seed) {
+    var i = Math.floor(u), f = u - i;
+    var sm = f * f * (3 - 2 * f);
+    return lattice(i, seed) * (1 - sm) + lattice(i + 1, seed) * sm;
+  }
+  function fbm(u, seed) {
+    return vnoise(u * 3.1, seed) * 0.52
+         + vnoise(u * 6.7, seed + 7) * 0.26
+         + vnoise(u * 13.9, seed + 13) * 0.14
+         + vnoise(u * 29.3, seed + 29) * 0.08;
+  }
+
+  function seedMountains() {
+    if (!softWhite) { softWhite = makeSoftSprite("255,250,240"); softBlack = makeSoftSprite("4,8,20"); }
+    var defs = [
+      { seed: 11, amp: 0.160, envBase: 0.50, envPow: 1.2, colKey: "hillFar",  skyMix: 0.42, rim: 0.50, mist: 0.24 },
+      { seed: 23, amp: 0.120, envBase: 0.34, envPow: 1.4, colKey: "hillMid",  skyMix: 0.24, rim: 0.75, mist: 0.20 },
+      { seed: 37, amp: 0.085, envBase: 0.10, envPow: 1.7, colKey: "hillNear", skyMix: 0.10, rim: 1.00, mist: 0.22 }
+    ];
+    ridgeLayers = defs.map(function (d) {
+      var N = 240, pts = [];
+      for (var i = 0; i <= N; i++) {
+        var u = i / N;
+        var edge = Math.pow(Math.abs(u - 0.5) * 2, d.envPow);
+        var env = d.envBase + (1 - d.envBase) * edge;
+        var n = fbm(u * clamp(W / 520, 1, 2.6), d.seed);
+        var h = env * (0.24 + 0.85 * Math.pow(n, 1.35) + 0.60 * Math.pow(n, 3.2));
+        pts.push(Math.min(1.12, h));
+      }
+      /* soft internal texture: seeded blotches, light and shade */
+      var s = (d.seed * 2654435761) >>> 0;
+      function rnd() { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }
+      var blotches = [];
+      for (var b = 0; b < 26; b++) {
+        blotches.push({
+          u: rnd(), v: 0.15 + rnd() * 0.8,
+          rx: 0.05 + rnd() * 0.11, ry: 0.25 + rnd() * 0.5,
+          dark: rnd() < 0.55, a: 0.07 + rnd() * 0.09
+        });
+      }
+      return {
+        def: d, pts: pts, blotches: blotches,
+        ampPx: Math.min(H * d.amp, 175)
+      };
+    });
+  }
+
+  function ridgeY(layer, u) {
+    var pts = layer.pts;
+    var f = clamp(u, 0, 1) * (pts.length - 1);
+    var i = Math.floor(f), t = f - i;
+    var h = pts[i] * (1 - t) + pts[Math.min(i + 1, pts.length - 1)] * t;
+    return horizonY + 3 - h * layer.ampPx;
+  }
+
+  function seedMotes() {
+    motes = [];
+    var n = reduced ? 14 : 46;
+    for (var i = 0; i < n; i++) motes.push(newMote(true));
+  }
+  function newMote(anywhere) {
+    return {
+      x: Math.random() * W,
+      y: anywhere ? rand(H * 0.25, H) : rand(H * 0.82, H + 10),
+      r: rand(0.8, 2.0),
+      vy: rand(7, 22),
+      sway: rand(8, 30),
+      ph: rand(0, Math.PI * 2),
+      sp: rand(0.3, 0.9),
+      warm: Math.random() < 0.72
+    };
+  }
+
+  /* ---------- audio ---------- */
+  var audio = null, master = null, soundOn = true, padStarted = false;
+  var SCALE = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51]; // C major pentatonic-ish
+
+  function ensureAudio() {
+    if (!soundOn) return;
+    if (!audio) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      audio = new AC();
+      master = audio.createGain();
+      master.gain.value = 0.9;
+      // gentle echo so chimes hang in the air
+      var delay = audio.createDelay(1);
+      delay.delayTime.value = 0.34;
+      var fb = audio.createGain(); fb.gain.value = 0.32;
+      var wet = audio.createGain(); wet.gain.value = 0.22;
+      master.connect(audio.destination);
+      master.connect(delay); delay.connect(fb); fb.connect(delay);
+      delay.connect(wet); wet.connect(audio.destination);
+    }
+    if (audio.state === "suspended") audio.resume();
+    if (!padStarted) startPad();
+  }
+  function startPad() {
+    padStarted = true;
+    var g = audio.createGain(); g.gain.value = 0;
+    var filter = audio.createBiquadFilter();
+    filter.type = "lowpass"; filter.frequency.value = 620;
+    g.connect(filter); filter.connect(master);
+    [130.81, 196.0, 261.63, 329.63].forEach(function (f, i) {
+      var o = audio.createOscillator();
+      o.type = i % 2 ? "triangle" : "sine";
+      o.frequency.value = f;
+      o.detune.value = rand(-4, 4);
+      o.connect(g); o.start();
+    });
+    g.gain.linearRampToValueAtTime(0.028, audio.currentTime + 3.5);
+    // slow breathing
+    var lfo = audio.createOscillator(); lfo.frequency.value = 0.07;
+    var lfoG = audio.createGain(); lfoG.gain.value = 0.01;
+    lfo.connect(lfoG); lfoG.connect(g.gain); lfo.start();
+  }
+  function chime(xRatio, strength) {
+    if (!soundOn || !audio || audio.state !== "running") return;
+    var idx = clamp(Math.floor(xRatio * SCALE.length), 0, SCALE.length - 1);
+    var f = SCALE[idx] * (strength > 0.75 && Math.random() < 0.4 ? 2 : 1);
+    var t = audio.currentTime;
+    var g = audio.createGain();
+    var peak = 0.05 + strength * 0.13;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(peak, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 1.9 + strength);
+    g.connect(master);
+    [[f, 1], [f * 2, 0.35], [f * 3.01, 0.12]].forEach(function (pair) {
+      var o = audio.createOscillator();
+      o.type = "sine"; o.frequency.value = pair[0];
+      var og = audio.createGain(); og.gain.value = pair[1];
+      o.connect(og); og.connect(g);
+      o.start(t); o.stop(t + 3.2);
+    });
+  }
+  function deepBloom() {
+    if (!soundOn || !audio || audio.state !== "running") return;
+    var t = audio.currentTime;
+    [261.63, 392.0, 523.25, 659.25].forEach(function (f, i) {
+      setTimeout(function () { chime(0.15 + i * 0.22, 0.9); }, i * 110);
+    });
+    var o = audio.createOscillator(); o.type = "sine";
+    o.frequency.setValueAtTime(98, t);
+    o.frequency.exponentialRampToValueAtTime(65.4, t + 1.6);
+    var g = audio.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.12, t + 0.25);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 2.4);
+    o.connect(g); g.connect(master);
+    o.start(t); o.stop(t + 2.6);
+  }
+
+  /* ---------- effects ---------- */
+  /* a ripple is written into the height field as layered drops,
+     migiwamemo-style: a small dense first wave, the centre's
+     rebound (dip, rise, dip), then broader, fainter second and
+     third waves and a fine chatter of sazanami behind them */
+  function addRipple(x, y, strength) {
+    y = Math.max(y, horizonY + 6);
+    var s = clamp(strength, 0.05, 1.3);
+    var amp = 300 * Math.pow(s, 1.55);
+    var r = 14 + s * 26;
+    dropAt(x, y, r, amp);
+    if (s < 0.34) {
+      /* ambient / faint: one soft echo, no queue of splashes */
+      scheduleDrop(150, x, y, r * 1.5, amp * 0.45);
+      return;
+    }
+    scheduleDrop(110, x, y, r * 0.56, -amp * 0.66);
+    scheduleDrop(150, x, y, r * 1.52, amp * 0.57);
+    scheduleDrop(300, x, y, r * 0.44, amp * 0.36);
+    scheduleDrop(350, x, y, r * 2.16, amp * 0.29);
+    scheduleDrop(520, x, y, r * 0.52, -amp * 0.28);
+    var n = s > 0.75 ? 7 : 5;
+    for (var i = 0; i < n; i++) {
+      var ang = Math.random() * Math.PI * 2;
+      var dist = r * 0.9 + Math.random() * r * 0.8;
+      scheduleDrop(480 + i * 70 + Math.random() * 40,
+        x + Math.cos(ang) * dist,
+        Math.max(horizonY + 6, y + Math.sin(ang) * dist * 0.8),
+        7 + Math.random() * 5, amp * 0.11 * (0.7 + Math.random() * 0.6));
+    }
+  }
+  /* dragging a finger through the water stirs it directly */
+  function stirWater(x, y) {
+    dropAt(x, y, 21, 46);
+    scheduleDrop(150, x, y, 32, 19);
+  }
+  function addBloom(x, y, strength) {
+    blooms.push({ x: x, y: y, r: 4, max: 70 + strength * 240, a: 0.85, strength: strength });
+    orbPulse = clamp(orbPulse + strength * 0.55, 0, 1);
+  }
+  function burst(x, y, count, power, warmRatio) {
+    for (var i = 0; i < count; i++) {
+      if (sparks.length > 900) break;
+      var ang = Math.random() * Math.PI * 2;
+      var sp = (0.25 + Math.pow(Math.random(), 1.6)) * power;
+      sparks.push({
+        x: x, y: y,
+        vx: Math.cos(ang) * sp,
+        vy: Math.sin(ang) * sp - power * 0.18,
+        r: rand(0.9, 2.8),
+        life: 0, ttl: rand(0.9, 2.6),
+        warm: Math.random() < (warmRatio == null ? 0.75 : warmRatio),
+        drag: rand(0.55, 1.1)
+      });
+    }
+  }
+  function touchLight(x, y, strength) {
+    addBloom(x, y, strength);
+    burst(x, y, Math.round(14 + strength * 46), 60 + strength * 190);
+    if (y > horizonY - 30) addRipple(x, y, strength);
+    chime(clamp(x / W, 0, 1), strength);
+  }
+
+  function grandMiracle() {
+    ensureAudio();
+    miracleUntil = performance.now() + 5200;
+    lastMiracleSpawn = 0;
+    orbPulse = 1;
+    deepBloom();
+    var cx = W / 2;
+    addBloom(cx, horizonY - H * 0.16, 1.25);
+    addRipple(cx, horizonY + H * 0.1, 1.2);
+    burst(cx, horizonY - H * 0.16, reduced ? 60 : 170, 320, 0.8);
+    if (!touched) { touched = true; hint.classList.add("faded"); }
+  }
+
+  /* ---------- drawing ---------- */
+  function drawSky(t) {
+    var g = ctx.createLinearGradient(0, 0, 0, horizonY);
+    g.addColorStop(0, rgba(pal.skyTop, 1));
+    g.addColorStop(0.55, rgba(pal.skyMid, 1));
+    g.addColorStop(1, rgba(pal.skyLow, 1));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, horizonY + 1);
+
+    // stars
+    if (pal.starAlpha > 0.02) {
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      for (var i = 0; i < stars.length; i++) {
+        var s = stars[i];
+        var tw = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(t * s.sp + s.ph));
+        ctx.fillStyle = "rgba(235,242,255," + (0.75 * tw * pal.starAlpha) + ")";
+        ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  function orbPos(t) {
+    return {
+      x: W * 0.5 + Math.sin(t * 0.05) * W * 0.012,
+      y: horizonY - H * 0.17 + Math.sin(t * 0.22) * 4
+    };
+  }
+
+  function drawOrb(t) {
+    var p = orbPos(t);
+    var baseR = clamp(Math.min(W, H) * 0.052, 26, 54);
+    var breathe = 1 + Math.sin(t * 0.7) * 0.035 + orbPulse * 0.35;
+    var r = baseR * breathe;
+
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+
+    // slow rotating rays
+    var rayLen = r * (5.2 + orbPulse * 3.2);
+    ctx.translate(p.x, p.y);
+    ctx.rotate(t * 0.03);
+    for (var i = 0; i < 16; i++) {
+      var a = (i / 16) * Math.PI * 2;
+      var wdt = 0.038 + 0.02 * Math.sin(t * 0.6 + i * 1.7);
+      var grad = ctx.createLinearGradient(0, 0, Math.cos(a) * rayLen, Math.sin(a) * rayLen);
+      grad.addColorStop(0, rgba(pal.glow, 0.085 + orbPulse * 0.12));
+      grad.addColorStop(1, rgba(pal.glow, 0));
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(a - wdt) * rayLen, Math.sin(a - wdt) * rayLen);
+      ctx.lineTo(Math.cos(a + wdt) * rayLen, Math.sin(a + wdt) * rayLen);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.rotate(-t * 0.03);
+    ctx.translate(-p.x, -p.y);
+
+    // halo layers
+    var haloR = r * (4.6 + orbPulse * 2.4);
+    var halo = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, haloR);
+    halo.addColorStop(0, rgba(pal.glow, 0.38 + orbPulse * 0.28));
+    halo.addColorStop(0.35, rgba(pal.glow, 0.16));
+    halo.addColorStop(1, rgba(pal.glow, 0));
+    ctx.fillStyle = halo;
+    ctx.beginPath(); ctx.arc(p.x, p.y, haloR, 0, Math.PI * 2); ctx.fill();
+
+    // body: warm rim, bright but never flat white
+    var body = ctx.createRadialGradient(p.x - r * 0.35, p.y - r * 0.4, r * 0.05, p.x, p.y, r);
+    body.addColorStop(0, rgba(pal.orbCore, 1));
+    body.addColorStop(0.38, rgba(mix(pal.orbCore, pal.orb, 0.45), 1));
+    body.addColorStop(0.78, rgba(pal.orb, 1));
+    body.addColorStop(1, rgba(mix(pal.orb, [214, 96, 52], 0.55), 0.96));
+    ctx.fillStyle = body;
+    ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
+
+    // slow inner currents so the light feels alive, not a flat disc
+    ctx.save();
+    ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.clip();
+    for (var k = 0; k < 5; k++) {
+      var rr = r * (0.32 + k * 0.16);
+      var a0 = t * (0.14 + k * 0.045) * (k % 2 ? -1 : 1) + k * 1.9;
+      ctx.strokeStyle = rgba(k % 2 ? pal.orbCore : [226, 110, 58], 0.20);
+      ctx.lineWidth = r * 0.13;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, rr, a0, a0 + 1.7 + 0.5 * Math.sin(t * 0.5 + k));
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    ctx.restore();
+    return p;
+  }
+
+  function drawMountains(t, orb) {
+    var mistCol = mix(pal.mist, pal.skyLow, 0.35);
+    for (var li = 0; li < ridgeLayers.length; li++) {
+      var layer = ridgeLayers[li], d = layer.def;
+      var baseY = horizonY + 4;
+      var col = mix(pal[d.colKey], pal.skyLow, d.skyMix);
+      var topCol = mix(col, pal.skyLow, 0.42);
+      var botCol = mix(col, pal.waterDeep, 0.55);
+
+      function ridgePath() {
+        ctx.beginPath();
+        ctx.moveTo(-6, baseY);
+        for (var i = 0; i < layer.pts.length; i++) {
+          var u = i / (layer.pts.length - 1);
+          ctx.lineTo(u * W, horizonY + 3 - layer.pts[i] * layer.ampPx);
+        }
+        ctx.lineTo(W + 6, baseY);
+        ctx.closePath();
+      }
+
+      /* body: light rests on the crest, the foot sinks into shade */
+      var grad = ctx.createLinearGradient(0, horizonY - layer.ampPx, 0, baseY);
+      grad.addColorStop(0, rgba(topCol, 1));
+      grad.addColorStop(0.45, rgba(col, 1));
+      grad.addColorStop(1, rgba(botCol, 1));
+      ridgePath();
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      ctx.save();
+      ridgePath();
+      ctx.clip();
+      /* internal texture so the slope is not a flat cut-out */
+      for (var b = 0; b < layer.blotches.length; b++) {
+        var bl = layer.blotches[b];
+        var ry = ridgeY(layer, bl.u);
+        var by = ry + bl.v * (baseY - ry);
+        var bw = bl.rx * W * 2, bh = bl.ry * layer.ampPx * 2;
+        ctx.globalAlpha = bl.a;
+        ctx.drawImage(bl.dark ? softBlack : softWhite, bl.u * W - bw / 2, by - bh / 2, bw, bh);
+      }
+      ctx.globalAlpha = 1;
+      /* the orb's light wraps into the slope facing it */
+      var wrap = ctx.createRadialGradient(orb.x, orb.y, 0, orb.x, orb.y, W * 0.62);
+      wrap.addColorStop(0, rgba(pal.glow, (0.15 + orbPulse * 0.10) * d.rim));
+      wrap.addColorStop(1, rgba(pal.glow, 0));
+      ctx.globalCompositeOperation = "lighter";
+      ctx.fillStyle = wrap;
+      ctx.fillRect(0, horizonY - layer.ampPx - 6, W, layer.ampPx + 12);
+      ctx.restore();
+
+      /* feathered crest with a rim of light, brightest toward the orb */
+      var orbU = clamp(orb.x / Math.max(W, 1), 0.06, 0.94);
+      function rimStroke(width, peak) {
+        var g = ctx.createLinearGradient(0, 0, W, 0);
+        g.addColorStop(0, rgba(pal.glow, peak * 0.12));
+        g.addColorStop(orbU, rgba(pal.glow, peak));
+        g.addColorStop(1, rgba(pal.glow, peak * 0.12));
+        ctx.strokeStyle = g;
+        ctx.lineWidth = width;
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        for (var i = 0; i < layer.pts.length; i++) {
+          var u = i / (layer.pts.length - 1);
+          var y = horizonY + 3 - layer.pts[i] * layer.ampPx;
+          if (i === 0) ctx.moveTo(u * W, y); else ctx.lineTo(u * W, y);
+        }
+        ctx.stroke();
+      }
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      rimStroke(6, (0.15 + orbPulse * 0.14) * d.rim);
+      rimStroke(1.5, (0.24 + orbPulse * 0.16) * d.rim);
+      ctx.restore();
+
+      /* mist drifting in front of this layer, dissolving its foot */
+      var bandTop = horizonY - layer.ampPx * 0.85;
+      var bandH = layer.ampPx * 1.55 + 10;
+      var mg = ctx.createLinearGradient(0, bandTop, 0, bandTop + bandH);
+      mg.addColorStop(0, rgba(mistCol, 0));
+      mg.addColorStop(0.55, rgba(mistCol, d.mist));
+      mg.addColorStop(1, rgba(mistCol, 0));
+      ctx.fillStyle = mg;
+      ctx.fillRect(0, bandTop, W, bandH);
+      for (var p = 0; p < 3; p++) {
+        var px = W * (0.2 + p * 0.3) + Math.sin(t * 0.021 + li * 1.7 + p * 2.1) * W * 0.035;
+        var py = horizonY - layer.ampPx * (0.16 + p * 0.07);
+        var pr = W * 0.30;
+        var puff = ctx.createRadialGradient(px, py, 0, px, py, pr);
+        puff.addColorStop(0, rgba(mistCol, d.mist * 0.5));
+        puff.addColorStop(1, rgba(mistCol, 0));
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.scale(1, (layer.ampPx * 0.42) / pr);
+        ctx.translate(-px, -py);
+        ctx.fillStyle = puff;
+        ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+    }
+    var baseMist = ctx.createLinearGradient(0, horizonY - 20, 0, horizonY + 16);
+    baseMist.addColorStop(0, rgba(mistCol, 0));
+    baseMist.addColorStop(0.62, rgba(mistCol, 0.32));
+    baseMist.addColorStop(1, rgba(mistCol, 0));
+    ctx.fillStyle = baseMist;
+    ctx.fillRect(0, horizonY - 20, W, 36);
+  }
+
+  function drawWater(t, orb) {
+    flushDrops(performance.now());
+    stepField();
+    /* the light's field chases the real one (~0.25s lag), so the
+       glitter and the orb's reflection shimmer after a wave passes
+       instead of flashing in lockstep with it */
+    for (var gi = 0; gi < hGlow.length; gi++) hGlow[gi] += (hCur[gi] - hGlow[gi]) * 0.07;
+
+    var data = fieldImg.data;
+    var crest = pal.crest;
+    /* shadow target: bright azure pulled toward deep azure — dark
+       enough to model the form, blue enough to stay fresh */
+    var shadeR = pal.trough[0] * 0.35 + pal.deep[0] * 0.65;
+    var shadeG = pal.trough[1] * 0.35 + pal.deep[1] * 0.65;
+    var shadeB = pal.trough[2] * 0.35 + pal.deep[2] * 0.65;
+    var glitR = crest[0] * 0.5 + pal.glow[0] * 0.5;
+    var glitG = crest[1] * 0.5 + pal.glow[1] * 0.5;
+    var glitB = crest[2] * 0.5 + pal.glow[2] * 0.5;
+    var midCol = mix(pal.waterTop, pal.waterDeep, 0.55);
+    var gxOrb = orb.x / CELL;
+
+    for (var fy = 0; fy < GH; fy++) {
+      var v = fy / Math.max(GH - 1, 1);
+      var sf = Math.pow(v, PERSP); /* screen-depth fraction of this row */
+      var br, bg2, bb, kk;
+      if (sf < 0.35) {
+        kk = sf / 0.35;
+        br = pal.waterTop[0] + (midCol[0] - pal.waterTop[0]) * kk;
+        bg2 = pal.waterTop[1] + (midCol[1] - pal.waterTop[1]) * kk;
+        bb = pal.waterTop[2] + (midCol[2] - pal.waterTop[2]) * kk;
+      } else {
+        kk = (sf - 0.35) / 0.65;
+        br = midCol[0] + (pal.waterDeep[0] - midCol[0]) * kk;
+        bg2 = midCol[1] + (pal.waterDeep[1] - midCol[1]) * kk;
+        bb = midCol[2] + (pal.waterDeep[2] - midCol[2]) * kk;
+      }
+      /* near the horizon the surface mirrors the sky itself */
+      if (sf < 0.16) {
+        var skyK = (1 - sf / 0.16) * 0.38;
+        br += (pal.skyLow[0] - br) * skyK;
+        bg2 += (pal.skyLow[1] - bg2) * skyK;
+        bb += (pal.skyLow[2] - bb) * skyK;
+      }
+      /* the orb's reflection column widens toward the viewer */
+      var hwPx = (30 + sf * W * 0.15) * (1 + orbPulse * 0.25);
+      var invHw = CELL / hwPx;
+      var wash = 0.06 * (1 - sf * 0.5) + orbPulse * 0.04;
+      var rowOff = fy * GW;
+      for (var fx = 0; fx < GW; fx++) {
+        var i2 = rowOff + fx;
+        var o = i2 * 4;
+        var hC = hCur[i2];
+        var hL = fx > 0 ? hCur[i2 - 1] : hC;
+        var hR = fx < GW - 1 ? hCur[i2 + 1] : hC;
+        var hU = fy > 0 ? hCur[i2 - GW] : hC;
+        var hD = fy < GH - 1 ? hCur[i2 + GW] : hC;
+        /* slope lit from the upper left, the height itself, and
+           curvature — together they give the swell its volume;
+           soft saturation keeps overlapping waves smooth */
+        var raw = (hL - hR) * 0.030 + (hU - hD) * 0.017 + hC * 0.0028
+                + (4 * hC - hL - hR - hU - hD) * 0.0032;
+        var s = raw / (1 + Math.abs(raw));
+        var sh = s >= 0 ? Math.pow(s, 1.18) : -Math.pow(-s, 1.18);
+        var rC, gC, bC;
+        if (sh >= 0) {
+          var kc = sh * 0.82;
+          rC = br + (crest[0] - br) * kc;
+          gC = bg2 + (crest[1] - bg2) * kc;
+          bC = bb + (crest[2] - bb) * kc;
+        } else {
+          var kt = -sh * 0.88;
+          rC = br + (shadeR - br) * kt;
+          gC = bg2 + (shadeG - bg2) * kt;
+          bC = bb + (shadeB - bb) * kt;
+        }
+        /* delayed slope drives glitter and the reflection, so both
+           ride the actual wave faces and break apart with them */
+        var glC = hGlow[i2];
+        var glL = fx > 0 ? hGlow[i2 - 1] : glC;
+        var glR = fx < GW - 1 ? hGlow[i2 + 1] : glC;
+        var glU = fy > 0 ? hGlow[i2 - GW] : glC;
+        var glD = fy < GH - 1 ? hGlow[i2 + GW] : glC;
+        var rawG = (glL - glR) * 0.030 + (glU - glD) * 0.017 + glC * 0.0050;
+        var sG = rawG / (1 + Math.abs(rawG));
+        if (sG > 0.46) {
+          var sp = (sG - 0.46) * 0.35;
+          rC += sp * glitR * 0.16; gC += sp * glitG * 0.16; bC += sp * glitB * 0.16;
+        }
+        var dx = (fx - gxOrb) * invHw;
+        if (dx > -1 && dx < 1) {
+          var fall = 1 - dx * dx;
+          fall *= fall;
+          var glint = Math.max(0, sG - 0.08) + Math.max(0, -sG - 0.26) * 0.5;
+          var add = fall * (wash + glint * (0.45 + orbPulse * 0.45));
+          if (add > 0.30) add = 0.30;
+          rC += pal.glow[0] * add;
+          gC += pal.glow[1] * add;
+          bC += pal.glow[2] * add;
+        }
+        data[o] = rC; data[o + 1] = gC; data[o + 2] = bC;
+      }
+    }
+    fieldCtx.putImageData(fieldImg, 0, 0);
+
+    /* lay the plane onto the screen in horizontal bands, each band
+       a slice of the field stretched by the perspective mapping;
+       colours stay continuous across band seams */
+    var depth = waterDepth();
+    var bands = 26;
+    ctx.imageSmoothingEnabled = true;
+    for (var b = 0; b < bands; b++) {
+      var sf0 = b / bands, sf1 = (b + 1) / bands;
+      var sy0 = horizonY + depth * sf0;
+      var sy1 = horizonY + depth * sf1;
+      var srcY0 = Math.pow(sf0, 1 / PERSP) * GH;
+      var srcY1 = Math.pow(sf1, 1 / PERSP) * GH;
+      ctx.drawImage(fieldCanvas, 0, srcY0, GW, Math.max(0.5, srcY1 - srcY0),
+        -CELL, sy0, GW * CELL, (sy1 - sy0) + 0.7);
+    }
+
+    /* pool of the orb's light resting on the surface */
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    var pool = ctx.createRadialGradient(orb.x, horizonY + depth * 0.16, 0,
+      orb.x, horizonY + depth * 0.16, W * 0.42);
+    pool.addColorStop(0, rgba(pal.glow, 0.10 + orbPulse * 0.10));
+    pool.addColorStop(1, rgba(pal.glow, 0));
+    ctx.fillStyle = pool;
+    ctx.fillRect(0, horizonY, W, depth);
+    ctx.restore();
+
+    /* haze where sea meets sky, so the horizon dissolves */
+    var mistCol = mix(pal.mist, pal.skyLow, 0.35);
+    var hz = ctx.createLinearGradient(0, horizonY, 0, horizonY + depth * 0.20);
+    hz.addColorStop(0, rgba(mistCol, 0.30));
+    hz.addColorStop(1, rgba(mistCol, 0));
+    ctx.fillStyle = hz;
+    ctx.fillRect(0, horizonY, W, depth * 0.20);
+  }
+
+  function drawBlooms(dt) {
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    for (var i = blooms.length - 1; i >= 0; i--) {
+      var b = blooms[i];
+      b.r += dt * (b.max * 1.5);
+      var f = b.r / b.max;
+      if (f >= 1) { blooms.splice(i, 1); continue; }
+      var a = b.a * Math.pow(1 - f, 1.8);
+      var g = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r);
+      g.addColorStop(0, rgba(pal.orbCore, a * 0.85));
+      g.addColorStop(0.4, rgba(pal.glow, a * 0.45));
+      g.addColorStop(1, rgba(pal.glow, 0));
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
+      // expanding ring of light
+      ctx.strokeStyle = rgba(pal.spark, a * 0.7);
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(b.x, b.y, b.r * 0.92, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawTrails(dt) {
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    for (var i = trails.length - 1; i >= 0; i--) {
+      var tr = trails[i];
+      tr.life += dt;
+      var f = tr.life / tr.ttl;
+      if (f >= 1) { trails.splice(i, 1); continue; }
+      var a = (1 - f) * 0.75;
+      // wide soft pass, then a bright core
+      ctx.strokeStyle = rgba(pal.glow, a * 0.30);
+      ctx.lineWidth = 13 * (1 - f * 0.5);
+      strokeTrail(tr);
+      ctx.strokeStyle = rgba(pal.orbCore, a * 0.85);
+      ctx.lineWidth = 2.6;
+      strokeTrail(tr);
+    }
+    ctx.restore();
+  }
+  function strokeTrail(tr) {
+    if (tr.pts.length < 2) return;
+    ctx.beginPath();
+    ctx.moveTo(tr.pts[0].x, tr.pts[0].y);
+    for (var i = 1; i < tr.pts.length - 1; i++) {
+      var mx = (tr.pts[i].x + tr.pts[i + 1].x) / 2;
+      var my = (tr.pts[i].y + tr.pts[i + 1].y) / 2;
+      ctx.quadraticCurveTo(tr.pts[i].x, tr.pts[i].y, mx, my);
+    }
+    ctx.stroke();
+  }
+
+  function drawSparks(dt, t) {
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    for (var i = sparks.length - 1; i >= 0; i--) {
+      var s = sparks[i];
+      s.life += dt;
+      if (s.life >= s.ttl) { sparks.splice(i, 1); continue; }
+      var dragF = Math.exp(-s.drag * dt);
+      s.vx *= dragF; s.vy = s.vy * dragF + 26 * dt; // gentle fall, like embers settling
+      s.x += s.vx * dt; s.y += s.vy * dt;
+      var f = s.life / s.ttl;
+      var a = Math.sin(Math.min(1, f * 1.15) * Math.PI) * 0.95;
+      var col = s.warm ? pal.spark : pal.cool;
+      // glow dot
+      var gr = s.r * 4.2;
+      var g = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, gr);
+      g.addColorStop(0, rgba(col, a * 0.75));
+      g.addColorStop(1, rgba(col, 0));
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(s.x, s.y, gr, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = rgba(pal.orbCore, a);
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r * 0.62, 0, Math.PI * 2); ctx.fill();
+      // occasional cross sparkle
+      if (s.r > 2.45 && f > 0.15 && f < 0.75) {
+        var L = s.r * 4.5 * (0.7 + 0.3 * Math.sin(t * 9 + i));
+        ctx.strokeStyle = rgba(col, a * 0.38);
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(s.x - L, s.y); ctx.lineTo(s.x + L, s.y);
+        ctx.moveTo(s.x, s.y - L); ctx.lineTo(s.x, s.y + L);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawMotes(dt, t) {
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    for (var i = 0; i < motes.length; i++) {
+      var m = motes[i];
+      m.y -= m.vy * dt;
+      m.x += Math.sin(t * m.sp + m.ph) * m.sway * dt * 0.4;
+      if (m.y < H * 0.16) motes[i] = m = newMote(false);
+      var tw = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * (m.sp * 2.2) + m.ph * 3));
+      var col = m.warm ? pal.spark : pal.cool;
+      var gr = m.r * 3.8;
+      var g = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, gr);
+      g.addColorStop(0, rgba(col, 0.34 * tw));
+      g.addColorStop(1, rgba(col, 0));
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(m.x, m.y, gr, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = rgba(pal.orbCore, 0.85 * tw);
+      ctx.beginPath(); ctx.arc(m.x, m.y, m.r * 0.55, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawCharge(dt, t) {
+    if (!pointer.down) return;
+    var held = (performance.now() - pointer.downAt) / 1000;
+    pointer.charge = clamp((held - 0.18) / 1.5, 0, 1);
+    if (pointer.charge <= 0) return;
+    var c = pointer.charge;
+    var x = pointer.x, y = pointer.y;
+    var r = 12 + c * 58 + Math.sin(t * 6) * 3 * c;
+
+    // particles spiral inward while charging
+    if (!reduced && Math.random() < 0.75) {
+      var ang = rand(0, Math.PI * 2), dist = rand(70, 150) * (0.5 + c);
+      sparks.push({
+        x: x + Math.cos(ang) * dist, y: y + Math.sin(ang) * dist,
+        vx: -Math.cos(ang) * dist * 1.6, vy: -Math.sin(ang) * dist * 1.6,
+        r: rand(1, 2.2), life: 0, ttl: 0.62, warm: Math.random() < 0.8, drag: 0.1
+      });
+    }
+
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    var haloR = r * 3.4;
+    var halo = ctx.createRadialGradient(x, y, 0, x, y, haloR);
+    halo.addColorStop(0, rgba(pal.glow, 0.35 + c * 0.4));
+    halo.addColorStop(1, rgba(pal.glow, 0));
+    ctx.fillStyle = halo;
+    ctx.beginPath(); ctx.arc(x, y, haloR, 0, Math.PI * 2); ctx.fill();
+
+    var body = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.05, x, y, r);
+    body.addColorStop(0, rgba(pal.orbCore, 0.98));
+    body.addColorStop(0.45, rgba(mix(pal.orbCore, pal.orb, 0.55), 0.97));
+    body.addColorStop(1, rgba(mix(pal.orb, [214, 96, 52], 0.5), 0.92));
+    ctx.fillStyle = body;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+
+    // progress ring
+    ctx.strokeStyle = rgba(pal.spark, 0.75);
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(x, y, r + 12, -Math.PI / 2, -Math.PI / 2 + c * Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /* ---------- miracle sequence ---------- */
+  function miracleStep(now) {
+    if (now > miracleUntil) return;
+    if (now - lastMiracleSpawn < (reduced ? 700 : 420)) return;
+    lastMiracleSpawn = now;
+    var x = rand(W * 0.14, W * 0.86);
+    var y = rand(H * 0.18, horizonY - H * 0.04);
+    var s = rand(0.45, 0.95);
+    addBloom(x, y, s);
+    burst(x, y, reduced ? 26 : 64, 150 + s * 170, 0.72);
+    addRipple(x, horizonY + rand(H * 0.04, H * 0.3), s * 0.8);
+    chime(clamp(x / W, 0, 1), 0.55 + s * 0.4);
+    orbPulse = clamp(orbPulse + 0.35, 0, 1);
+  }
+
+  /* ---------- main loop ---------- */
+  var last = performance.now();
+  var ambientTimer = 0;
+  function frame(now) {
+    var dt = clamp((now - last) / 1000, 0, 0.05);
+    perfTick(Math.min(100, now - last));
+    last = now;
+    var t = (now - startTime) / 1000;
+
+    easePalette(dt);
+    orbPulse = Math.max(0, orbPulse - dt * 0.35);
+    miracleStep(now);
+
+    // occasional ambient ripple so the surface feels alive untouched
+    ambientTimer += dt;
+    if (ambientTimer > (reduced ? 6 : rand(2.6, 4.2))) {
+      ambientTimer = 0;
+      addRipple(rand(W * 0.15, W * 0.85), rand(horizonY + H * 0.06, H * 0.9), rand(0.1, 0.22));
+    }
+
+    drawSky(t);
+    var orb = drawOrb(t);
+    drawMountains(t, orb);
+    drawWater(t, orb);
+    drawTrails(dt);
+    drawBlooms(dt);
+    drawMotes(dt, t);
+    drawSparks(dt, t);
+    drawCharge(dt, t);
+
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------- pointer ---------- */
+  var currentTrail = null;
+  var lastTrailChime = 0;
+  var lastStirX = 0, lastStirY = 0;
+
+  canvas.addEventListener("pointerdown", function (e) {
+    ensureAudio();
+    if (pointer.down) return;
+    pointer.down = true;
+    pointer.id = e.pointerId;
+    pointer.x = e.clientX; pointer.y = e.clientY;
+    pointer.downAt = performance.now();
+    pointer.charge = 0; pointer.moved = 0;
+    lastStirX = e.clientX; lastStirY = e.clientY;
+    canvas.setPointerCapture(e.pointerId);
+    currentTrail = { pts: [{ x: e.clientX, y: e.clientY }], life: 0, ttl: 1.15 };
+    trails.push(currentTrail);
+    if (!touched) { touched = true; hint.classList.add("faded"); }
+  });
+
+  canvas.addEventListener("pointermove", function (e) {
+    if (!pointer.down || e.pointerId !== pointer.id) return;
+    var dx = e.clientX - pointer.x, dy = e.clientY - pointer.y;
+    var dist = Math.hypot(dx, dy);
+    pointer.moved += dist;
+    pointer.x = e.clientX; pointer.y = e.clientY;
+    if (dist > 3 && currentTrail) {
+      currentTrail.pts.push({ x: e.clientX, y: e.clientY });
+      if (currentTrail.pts.length > 90) currentTrail.pts.shift();
+      currentTrail.life = 0;
+      // sparkle shed along the stroke
+      if (Math.random() < 0.8) {
+        sparks.push({
+          x: e.clientX + rand(-6, 6), y: e.clientY + rand(-6, 6),
+          vx: rand(-16, 16), vy: rand(-34, -8),
+          r: rand(0.9, 2.1), life: 0, ttl: rand(0.7, 1.6),
+          warm: Math.random() < 0.78, drag: 0.7
+        });
+      }
+      if (e.clientY > horizonY - 6) {
+        var sdx = e.clientX - lastStirX, sdy = e.clientY - lastStirY;
+        if (sdx * sdx + sdy * sdy > 256) {
+          lastStirX = e.clientX; lastStirY = e.clientY;
+          stirWater(e.clientX, Math.max(e.clientY, horizonY + 6));
+        }
+      }
+      var now = performance.now();
+      if (now - lastTrailChime > 260) {
+        lastTrailChime = now;
+        chime(clamp(e.clientX / W, 0, 1), 0.32);
+      }
+    }
+  });
+
+  function release(e) {
+    if (!pointer.down || e.pointerId !== pointer.id) return;
+    pointer.down = false;
+    var c = pointer.charge;
+    var x = pointer.x, y = pointer.y;
+    if (c > 0.12) {
+      // charged release: the big one
+      var s = 0.45 + c * 0.95;
+      addBloom(x, y, s);
+      burst(x, y, Math.round(50 + c * 190), 170 + c * 330, 0.8);
+      addRipple(x, Math.max(y, horizonY + H * 0.06), s);
+      orbPulse = clamp(orbPulse + c * 0.8, 0, 1);
+      if (c > 0.85) deepBloom(); else chime(clamp(x / W, 0, 1), 0.9);
+    } else if (pointer.moved < 14) {
+      touchLight(x, y, 0.42);
+    } else {
+      // end of a drawn stroke: a soft settling bloom
+      addBloom(x, y, 0.34);
+      burst(x, y, 22, 110);
+      if (y > horizonY) addRipple(x, y, 0.4);
+    }
+    pointer.charge = 0;
+    currentTrail = null;
+  }
+  canvas.addEventListener("pointerup", release);
+  canvas.addEventListener("pointercancel", release);
+
+  /* ---------- controls ---------- */
+  var segButtons = document.querySelectorAll(".seg button");
+  segButtons.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      mode = btn.getAttribute("data-mode");
+      palTarget = PALETTES[mode];
+      segButtons.forEach(function (b) { b.setAttribute("aria-pressed", b === btn ? "true" : "false"); });
+      ensureAudio();
+      chime(mode === "dusk" ? 0.25 : mode === "night" ? 0.5 : 0.8, 0.5);
+      var orb = orbPos((performance.now() - startTime) / 1000);
+      addBloom(orb.x, orb.y, 0.7);
+      orbPulse = clamp(orbPulse + 0.6, 0, 1);
+    });
+  });
+
+  document.getElementById("miracleBtn").addEventListener("click", grandMiracle);
+
+  var soundBtn = document.getElementById("soundBtn");
+  soundBtn.addEventListener("click", function () {
+    soundOn = !soundOn;
+    soundBtn.textContent = soundOn ? "音あり" : "音なし";
+    soundBtn.setAttribute("aria-pressed", soundOn ? "true" : "false");
+    if (soundOn) { ensureAudio(); chime(0.5, 0.5); }
+    else if (audio) audio.suspend();
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.code === "Space" && !e.repeat) { e.preventDefault(); grandMiracle(); }
+  });
+
+  /* ---------- go ---------- */
+  resize();
+  seedMotes();
+  window.addEventListener("resize", function () { resize(); });
+  // an opening breath of light so the first view already glows
+  setTimeout(function () {
+    var orb = orbPos(0);
+    addBloom(orb.x, orb.y, 0.9);
+    addRipple(W / 2, horizonY + H * 0.12, 0.5);
+    burst(orb.x, orb.y, reduced ? 24 : 60, 190, 0.85);
+  }, 450);
+  [1000, 1900, 2800].forEach(function (ms) {
+    setTimeout(function () {
+      addRipple(rand(W * 0.15, W * 0.85), rand(horizonY + H * 0.08, H * 0.88), rand(0.13, 0.2));
+    }, ms);
+  });
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
