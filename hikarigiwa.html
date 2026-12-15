@@ -51,6 +51,7 @@
     color: #fdf6e3;
     transition: color 1.6s ease;
   }
+  #statusLine[hidden] { display: none; }
   #statusLine.warn { color: #ffb3a3; animation: warnPulse 2.6s ease-in-out infinite; }
   #statusLine.near { color: #ffd9b0; }
   @keyframes warnPulse { 0%, 100% { opacity: .72; } 50% { opacity: 1; } }
@@ -270,6 +271,77 @@
   .cal-legend .lgw i { width: 12px; height: 12px; border-radius: 4px; background: rgba(255, 92, 70, .3); box-shadow: none; }
   .cal-note { margin: 12px 0 0; text-align: center; font-size: 12px; color: rgba(200, 220, 250, .6); letter-spacing: .06em; }
 
+  /* ---------- 振り返り ---------- */
+  .review-period { margin-top: 26px; padding-top: 22px; border-top: 1px solid rgba(170, 205, 255, .14); }
+  .review-period:first-of-type { margin-top: 18px; padding-top: 0; border-top: 0; }
+  .review-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .review-head h3 {
+    margin: 0;
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+    font-size: 17px; font-weight: 600; letter-spacing: .18em; color: #fdf6e3; white-space: nowrap;
+  }
+  .review-range { font-size: 12px; letter-spacing: .06em; color: rgba(205, 224, 252, .68); white-space: nowrap; }
+  .review-total {
+    margin: 12px 0 0;
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+    font-size: 15px; letter-spacing: .12em; color: rgba(232, 242, 255, .9);
+  }
+  .review-total strong { font-size: 26px; font-weight: 600; color: #fff3d6; }
+  .review-empty { margin: 14px 0 2px; font-size: 13.5px; line-height: 1.8; letter-spacing: .06em; color: rgba(212, 228, 252, .72); }
+  .review-breakdown { margin-top: 16px; display: flex; flex-direction: column; gap: 11px; }
+  .review-row {
+    display: grid; grid-template-columns: 20px 64px minmax(0, 1fr) 52px;
+    align-items: center; gap: 10px;
+    font-size: 13px; letter-spacing: .08em; color: rgba(232, 242, 255, .88);
+  }
+  .review-row .cal-dot { justify-self: center; border-radius: 50%; }
+  .review-row .cal-dot.a1 { width: 7px; height: 7px; background: radial-gradient(circle, #fff6dd 0%, rgba(255, 214, 140, .75) 60%, rgba(255, 200, 110, 0) 100%); box-shadow: 0 0 6px 2px rgba(255, 205, 120, .35); }
+  .review-row .cal-dot.a2 { width: 10px; height: 10px; background: radial-gradient(circle, #fffaf0 0%, #ffe3a6 55%, rgba(255, 200, 110, 0) 100%); box-shadow: 0 0 8px 2px rgba(255, 208, 128, .5); }
+  .review-row .cal-dot.a3 { width: 14px; height: 14px; background: radial-gradient(circle, #fffdf6 0%, #ffe9b8 45%, rgba(255, 196, 102, .25) 75%, rgba(255, 196, 102, 0) 100%); box-shadow: 0 0 11px 3px rgba(255, 210, 130, .62); }
+  .review-bar { height: 6px; border-radius: 999px; background: rgba(150, 185, 240, .14); overflow: hidden; }
+  .review-bar i {
+    display: block; height: 100%; border-radius: 999px;
+    background: linear-gradient(90deg, rgba(255, 214, 140, .55), #ffe3a6);
+    box-shadow: 0 0 10px rgba(255, 208, 128, .55);
+    transition: width .6s ease;
+  }
+  body.warned .review-bar i { background: linear-gradient(90deg, rgba(255, 140, 110, .55), #ffb59a); box-shadow: 0 0 10px rgba(255, 130, 100, .5); }
+  .review-count { text-align: right; color: rgba(255, 243, 214, .95); white-space: nowrap; }
+  .review-days { margin-top: 18px; display: grid; gap: 4px; }
+  .review-days.week { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .review-days.month { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+  .review-day {
+    min-width: 0; padding: 6px 1px 5px; border-radius: 10px;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    font-size: 11px; color: rgba(222, 236, 255, .85);
+  }
+  .review-days.month .review-day { font-size: 10px; padding-top: 5px; }
+  .review-day .review-wd { font-size: 10.5px; color: rgba(205, 224, 252, .62); }
+  .review-day.today { box-shadow: inset 0 0 0 1.5px rgba(255, 232, 190, .8); }
+  .review-day.warn-day { background: rgba(255, 92, 70, .13); }
+  .review-day-dots { display: flex; align-items: center; justify-content: center; gap: 1px; min-height: 15px; }
+  .review-days.month .review-day-dots { min-height: 13px; }
+  .review-day .cal-dot { border-radius: 50%; flex: none; }
+  .review-day .cal-dot.none { width: 4px; height: 4px; background: rgba(190, 215, 250, .2); }
+  .review-day .cal-dot.a1 { width: 6px; height: 6px; background: radial-gradient(circle, #fff6dd 0%, rgba(255, 214, 140, .75) 60%, rgba(255, 200, 110, 0) 100%); box-shadow: 0 0 5px 2px rgba(255, 205, 120, .35); }
+  .review-day .cal-dot.a2 { width: 8px; height: 8px; background: radial-gradient(circle, #fffaf0 0%, #ffe3a6 55%, rgba(255, 200, 110, 0) 100%); box-shadow: 0 0 8px 2px rgba(255, 208, 128, .5); }
+  .review-day .cal-dot.a3 { width: 11px; height: 11px; background: radial-gradient(circle, #fffdf6 0%, #ffe9b8 45%, rgba(255, 196, 102, .25) 75%, rgba(255, 196, 102, 0) 100%); box-shadow: 0 0 11px 3px rgba(255, 210, 130, .62); }
+  .review-day .cal-more { font-size: 9px; color: rgba(255, 238, 194, .85); white-space: nowrap; }
+  .review-stats {
+    margin-top: 18px; padding-top: 16px;
+    border-top: 1px solid rgba(170, 205, 255, .12);
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+    text-align: center;
+  }
+  .review-stat strong {
+    display: block;
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+    font-size: 19px; font-weight: 600; letter-spacing: .05em; color: #fff3d6;
+  }
+  .review-stat span { display: block; margin-top: 4px; font-size: 11px; line-height: 1.5; letter-spacing: .05em; color: rgba(205, 224, 252, .7); }
+  .review-compare { margin: 14px 0 0; text-align: center; font-size: 13px; letter-spacing: .08em; color: rgba(222, 236, 255, .85); }
+  .review-note { margin: 22px 0 0; font-size: 12px; line-height: 1.8; letter-spacing: .04em; color: rgba(202, 222, 252, .62); }
+
   .set-row {
     display: flex; align-items: center; justify-content: space-between; gap: 16px;
     padding: 18px 2px;
@@ -330,10 +402,14 @@
   body.warned .tabbar { background: rgba(44, 12, 20, .6); border-color: rgba(255, 160, 140, .26); }
   .tabbar button {
     display: flex; flex-direction: column; align-items: center; gap: 3px;
-    padding: 7px 20px 6px;
+    padding: 7px 15px 6px;
     border-radius: 999px;
-    font-size: 12px; letter-spacing: .18em; text-indent: .18em; white-space: nowrap; min-width: 86px;
+    font-size: 12px; letter-spacing: .14em; text-indent: .14em; white-space: nowrap; min-width: 74px;
     color: rgba(212, 228, 252, .72);
+  }
+  @media (max-width: 380px) {
+    .tabbar { gap: 2px; padding: 5px; }
+    .tabbar button { min-width: 66px; padding: 7px 10px 6px; letter-spacing: .1em; text-indent: .1em; }
   }
   .tabbar button i {
     width: 7px; height: 7px; border-radius: 50%;
@@ -552,6 +628,17 @@
     </div>
   </section>
 
+  <!-- 振り返り -->
+  <section class="screen" id="screen-review" aria-label="振り返り" hidden>
+    <div class="panel-wrap">
+      <div class="panel">
+        <h2>振り返り</h2>
+        <div id="reviewBody"></div>
+        <p class="review-note">平均の間隔は、ともしび以上の光があった日と、その次のともしび以上の日の間隔です。赤い光の日は、今の設定の日数で数えています。</p>
+      </div>
+    </div>
+  </section>
+
   <!-- 設定 -->
   <section class="screen" id="screen-settings" aria-label="設定" hidden>
     <div class="panel-wrap">
@@ -560,7 +647,7 @@
         <div class="set-row">
           <div>
             <div class="set-label">赤い光が満ちるまで</div>
-            <div class="set-sub">ともしび以上の光がない日が続くと、水辺が赤く染まります</div>
+            <div class="set-sub">ともしび以上の光がない日が続くと、月が欠けていき、水辺が赤く染まります</div>
           </div>
           <div class="stepper">
             <button id="warnMinus" type="button" aria-label="日数を減らす">−</button>
@@ -589,6 +676,7 @@
 <nav class="tabbar" role="tablist" aria-label="画面の切り替え">
   <button type="button" role="tab" data-screen="water" aria-selected="true"><i aria-hidden="true"></i>水辺</button>
   <button type="button" role="tab" data-screen="calendar" aria-selected="false"><i aria-hidden="true"></i>光の暦</button>
+  <button type="button" role="tab" data-screen="review" aria-selected="false"><i aria-hidden="true"></i>振り返り</button>
   <button type="button" role="tab" data-screen="settings" aria-selected="false"><i aria-hidden="true"></i>設定</button>
 </nav>
 
@@ -727,6 +815,57 @@
     return d !== null && d >= warnDays;
   }
 
+  /* 月の満ち具合（1=満月、0に近いほど細い）。ともしび以上の光があった日は
+     満月で、警告までの日数が進むにつれて欠けていく。警告の日も細い月が
+     残るよう、下限は0.08にする。記録がまだなければ満月のまま */
+  function moonPhaseFor(since, warnDays) {
+    if (since === null || since === undefined) return 1;
+    var t = Math.max(0, Math.min(1, since / Math.max(1, warnDays)));
+    return 1 - 0.92 * t;
+  }
+
+  /* 直近 days 日間（今日を含む）の振り返り。未来の記録は数えない。
+     平均の間隔は、ともしび以上の日同士の間隔のうち、後の日がこの期間に
+     入るものの平均（期間の直前のともしび以上の日も起点になる） */
+  function periodSummary(records, today, days, warnDays) {
+    var start = addDaysKey(today, -(days - 1));
+    var prevStart = addDaysKey(today, -(days * 2 - 1));
+    var prevEnd = addDaysKey(today, -days);
+    var counts = { 1: 0, 2: 0, 3: 0 };
+    var total = 0, litDays = 0, mediumDays = 0, warnDayCount = 0, prevTotal = 0;
+    var hasBefore = false;
+    Object.keys(records).forEach(function (k) {
+      if (k > today) return;
+      var list = dayRecords(records, k);
+      if (!list.length) return;
+      if (k < start) hasBefore = true;
+      if (k >= prevStart && k <= prevEnd) prevTotal += list.length;
+      if (k < start) return;
+      litDays++;
+      if (hasMedium(records, k)) mediumDays++;
+      list.forEach(function (r) { counts[r.amount]++; total++; });
+    });
+    for (var i = 0; i < days; i++) {
+      if (isWarningDay(records, addDaysKey(start, i), warnDays)) warnDayCount++;
+    }
+    var mediumKeys = Object.keys(records).filter(function (k) {
+      return k <= today && hasMedium(records, k);
+    }).sort();
+    var gaps = [];
+    for (var j = 1; j < mediumKeys.length; j++) {
+      if (mediumKeys[j] >= start) gaps.push(diffDays(mediumKeys[j], mediumKeys[j - 1]));
+    }
+    var avgGap = gaps.length
+      ? gaps.reduce(function (a, b) { return a + b; }, 0) / gaps.length
+      : null;
+    return {
+      start: start, end: today, days: days,
+      total: total, counts: counts, litDays: litDays,
+      mediumDays: mediumDays, warnDayCount: warnDayCount,
+      avgGap: avgGap, prevTotal: prevTotal, hasBefore: hasBefore
+    };
+  }
+
   function sanitizeSettings(s) {
     if (!s || typeof s !== "object") return null;
     var out = {};
@@ -849,6 +988,7 @@
     dayList: $("dayList"), dayAdd: $("dayAdd"), dayClose: $("dayClose"),
     streakCount: $("streakCount"), streakDots: $("streakDots"),
     calTitle: $("calTitle"), calGrid: $("calGrid"), calPrev: $("calPrev"), calNext: $("calNext"),
+    reviewBody: $("reviewBody"),
     warnVal: $("warnVal"), warnMinus: $("warnMinus"), warnPlus: $("warnPlus"),
     soundSwitch: $("soundSwitch"), setSummary: $("setSummary"),
     sheetBackdrop: $("sheetBackdrop"), sheetTitle: $("sheetTitle"), sheetSub: $("sheetSub"),
@@ -875,6 +1015,7 @@
 
   /* ---------- 画面の更新 ---------- */
   var warnTarget = 0; /* キャンバス側が参照する赤みの目標値 */
+  var moonPhase = 1, moonPhaseTarget = 1; /* 月の満ち具合。警告までの日数で欠ける */
   function refresh() {
     var now = new Date();
     var today = dateKeyOf(now);
@@ -884,22 +1025,25 @@
     var since = daysSinceBaseline(state.records, today);
     var hasAny = Object.keys(state.records).length > 0;
     warnTarget = warned ? 1 : 0;
+    moonPhaseTarget = moonPhaseFor(hasAny ? since : null, state.settings.warnDays);
     document.body.classList.toggle("warned", warned);
     els.themeColor.setAttribute("content", warned ? "#2a0d14" : "#071126");
 
     els.dateLine.textContent = (now.getMonth() + 1) + "月" + now.getDate() + "日（" + WEEKDAYS[now.getDay()] + "）";
 
     els.statusLine.className = "";
+    els.statusLine.hidden = false;
     if (warned) {
       els.statusLine.textContent = "赤い光が満ちています";
       els.statusLine.className = "warn";
     } else if (hasAny && since !== null && since === state.settings.warnDays - 1 && !hasMedium(state.records, today)) {
       els.statusLine.textContent = "光が少し弱まっています";
       els.statusLine.className = "near";
-    } else if (todayList.length === 1) {
-      els.statusLine.textContent = "「" + AMOUNT_NAMES[latest.amount] + "」が灯っています";
-    } else if (todayList.length > 1) {
-      els.statusLine.textContent = "今日は" + todayList.length + "つの光が灯っています";
+    } else if (todayList.length) {
+      /* 件数と最新は下のチップで分かるので、この行は消して
+         チップを日付のすぐ下へ上げる（月と被らないように） */
+      els.statusLine.textContent = "";
+      els.statusLine.hidden = true;
     } else if (!hasAny) {
       els.statusLine.textContent = "";
     } else {
@@ -945,6 +1089,8 @@
     els.setSummary.textContent = total
       ? "これまでに灯した光　" + total + "件（" + totalDays + "日分）"
       : "まだ光は灯っていません";
+
+    renderReview();
   }
 
   /* ---------- 鈴の音 ----------
@@ -1120,16 +1266,18 @@
     return {
       x: Math.random() * W,
       y: anywhere ? Math.random() * H : H + 10,
-      r: rand(1, 2.6),
+      r: rand(1.1, 2.7),
       vy: rand(-14, -5),
       sway: rand(0, Math.PI * 2),
       swaySpeed: rand(0.4, 1.1),
-      alpha: rand(0.25, 0.8)
+      alpha: rand(0.32, 0.85)
     };
   }
 
   function clampV(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function moonPos() { return { x: W * 0.8, y: H * 0.15 }; }
+  /* 月明かりの強さ。月が欠けるほど、水面の映り込みや稜線の光も弱まる */
+  function moonLight() { return 0.16 + 0.84 * moonPhase; }
   var glowPulse = 0; /* 光を灯した直後、水面と稜線の月明かりがわずかに満ちる */
 
   /* ---------- 海：波動方程式の高さ場（みぎわメモの水面） ----------
@@ -1323,7 +1471,7 @@
       /* 月の映り込みの柱は手前に来るほど広がる */
       var hwPx = (30 + sf * W * 0.15) * (1 + glowPulse * 0.25);
       var invHw = CELL / hwPx;
-      var wash = 0.06 * (1 - sf * 0.5) + glowPulse * 0.04;
+      var wash = (0.06 * (1 - sf * 0.5) + glowPulse * 0.04) * moonLight();
       var rowOff = fy * GW;
       for (var fx = 0; fx < GW; fx++) {
         var i2 = rowOff + fx;
@@ -1369,7 +1517,7 @@
           var fall = 1 - dx * dx;
           fall *= fall;
           var glint = Math.max(0, sG - 0.08) + Math.max(0, -sG - 0.26) * 0.5;
-          var add = fall * (wash + glint * (0.45 + glowPulse * 0.45));
+          var add = fall * (wash + glint * (0.45 + glowPulse * 0.45) * moonLight());
           if (add > 0.30) add = 0.30;
           rC += moonCol[0] * add;
           gC += moonCol[1] * add;
@@ -1400,7 +1548,7 @@
     ctx.globalCompositeOperation = "lighter";
     var pool = ctx.createRadialGradient(moon.x, horizonY + depth * 0.16, 0,
       moon.x, horizonY + depth * 0.16, W * 0.42);
-    pool.addColorStop(0, rgba(moonCol, 0.08 + glowPulse * 0.10));
+    pool.addColorStop(0, rgba(moonCol, (0.08 + glowPulse * 0.10) * moonLight()));
     pool.addColorStop(1, rgba(moonCol, 0));
     ctx.fillStyle = pool;
     ctx.fillRect(0, horizonY, W, depth);
@@ -1539,7 +1687,7 @@
       ctx.globalAlpha = 1;
       /* 月明かりが斜面へ回り込む */
       var wrap = ctx.createRadialGradient(moon.x, moon.y, 0, moon.x, moon.y, W * 0.62);
-      wrap.addColorStop(0, rgba(glowCol, (0.13 + glowPulse * 0.10) * d.rim));
+      wrap.addColorStop(0, rgba(glowCol, (0.13 + glowPulse * 0.10) * d.rim * (0.35 + 0.65 * moonPhase)));
       wrap.addColorStop(1, rgba(glowCol, 0));
       ctx.globalCompositeOperation = "lighter";
       ctx.fillStyle = wrap;
@@ -1566,8 +1714,8 @@
       };
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
-      rimStroke(6, (0.13 + glowPulse * 0.14) * d.rim);
-      rimStroke(1.5, (0.22 + glowPulse * 0.16) * d.rim);
+      rimStroke(6, (0.13 + glowPulse * 0.14) * d.rim * (0.35 + 0.65 * moonPhase));
+      rimStroke(1.5, (0.22 + glowPulse * 0.16) * d.rim * (0.35 + 0.65 * moonPhase));
       ctx.restore();
 
       /* この層の前を漂う霧。麓を溶かす */
@@ -1631,9 +1779,9 @@
      全体もわずかに伸縮し、形は固定されない。上下の浮遊は玉ごとに
      位相と周期をずらした正弦の動きで、端では緩やかに止まる。 */
   var CLUSTER_CONF = {
-    1: { r: 24, canvas: 118, count: 36, amp: 12, period: 5.4, footprint: 46 },
-    2: { r: 35, canvas: 158, count: 54, amp: 15, period: 6.6, footprint: 68 },
-    3: { r: 47, canvas: 202, count: 76, amp: 17, period: 7.8, footprint: 92 }
+    1: { r: 24, canvas: 118, count: 44, amp: 12, period: 5.4, footprint: 46 },
+    2: { r: 35, canvas: 158, count: 64, amp: 15, period: 6.6, footprint: 68 },
+    3: { r: 47, canvas: 202, count: 88, amp: 17, period: 7.8, footprint: 92 }
   };
   var SHEET_FOOTPRINT = { 1: 36, 2: 52, 3: 70 };
 
@@ -1645,9 +1793,9 @@
     var g = c.getContext("2d");
     var grad = g.createRadialGradient(48, 48, 0, 48, 48, 48);
     grad.addColorStop(0, rgba(core, 1));
-    grad.addColorStop(0.18, rgba(core, 0.82));
-    grad.addColorStop(0.45, rgba(mid, 0.36));
-    grad.addColorStop(0.75, rgba(mid, 0.11));
+    grad.addColorStop(0.18, rgba(core, 0.9));
+    grad.addColorStop(0.45, rgba(mid, 0.44));
+    grad.addColorStop(0.75, rgba(mid, 0.15));
     grad.addColorStop(1, rgba(mid, 0));
     g.fillStyle = grad;
     g.fillRect(0, 0, 96, 96);
@@ -1667,9 +1815,9 @@
   }
 
   var BAND_CONF = {
-    1: { r: 11.5, canvas: 72, count: 22, amp: 4, footprint: 26 },
-    2: { r: 15.5, canvas: 86, count: 30, amp: 5, footprint: 34 },
-    3: { r: 19.5, canvas: 102, count: 38, amp: 6, footprint: 42 }
+    1: { r: 11.5, canvas: 72, count: 26, amp: 4, footprint: 26 },
+    2: { r: 15.5, canvas: 86, count: 36, amp: 5, footprint: 34 },
+    3: { r: 19.5, canvas: 102, count: 44, amp: 6, footprint: 42 }
   };
   /* kind: "water"（3つの玉）/ "sheet"（編集シート）/ "band"（今日の光の帯） */
   function makeCluster(btn, kind, idx) {
@@ -1682,13 +1830,13 @@
     var count = Math.round(conf.count * (isSheet ? 0.72 : 1) * (reducedMotion ? 0.6 : 1));
     var particles = [];
     for (var i = 0; i < count; i++) {
-      var rad = Math.max(0.04, Math.pow(Math.random(), 1.15)); /* 中心ほど密 */
+      var rad = Math.max(0.04, Math.pow(Math.random(), 1.02)); /* 中心ほど密 */
       particles.push({
         ang: Math.random() * Math.PI * 2,
         rad: rad,
         orbit: dir * rand(0.05, 0.22) * (1.25 - rad), /* 内側ほど速く渦巻く */
-        size: rand(6, 14) * (0.75 + amount * 0.14) * (isSheet ? 0.85 : isBand ? 0.62 : 1),
-        alpha: rand(0.4, 0.85),
+        size: rand(7, 15.5) * (0.75 + amount * 0.14) * (isSheet ? 0.85 : isBand ? 0.68 : 1),
+        alpha: rand(0.52, 0.92),
         cool: Math.random() < 0.1 + rad * 0.38, /* 縁ほど水色の粒が混じる */
         radialPhase: rand(0, Math.PI * 2),
         twPhase: rand(0, Math.PI * 2),
@@ -1702,7 +1850,7 @@
         rad: rand(0.18, 0.62),
         orbit: -dir * rand(0.03, 0.08),
         size: rand(0.55, 0.95),
-        alpha: rand(0.07, 0.13),
+        alpha: rand(0.09, 0.15),
         cool: j % 2 === 1
       });
     }
@@ -1745,8 +1893,8 @@
     var g = c.ctx, size = c.cssSize, cx = size / 2, cy = size / 2;
     var scale = Math.max(0.68, Math.min(1.05, (c.ball.clientWidth || c.footprint) / c.footprint));
     var R = c.r * scale;
-    var spread = 1.1 - c.gather * 0.26;      /* 選択中は粒が集まる */
-    var bright = 0.7 + c.gather * 0.52;      /* 未選択は疎で淡く */
+    var spread = 1.08 - c.gather * 0.24;     /* 選択中は粒が集まる */
+    var bright = 0.9 + c.gather * 0.38;      /* 未選択でも粒が目立つ明るさに */
     var breatheX = 1 + 0.05 * Math.sin(t * 0.6 + c.phase);
     var breatheY = 1 + 0.065 * Math.sin(t * 0.5 + c.phase + 1.3);
     var wave = 0.92 + 0.08 * Math.sin(t * 0.8 + c.phase);
@@ -1757,7 +1905,7 @@
 
     /* 中心のぼやっとした光の体 */
     var halo = R * 3.7;
-    g.globalAlpha = (0.17 + 0.14 * c.gather) * bright * wave;
+    g.globalAlpha = (0.19 + 0.12 * c.gather) * bright * wave;
     g.drawImage(spriteWarm, cx - halo / 2, cy - halo / 2, halo, halo);
 
     /* 内部を流れる塊 */
@@ -1778,8 +1926,8 @@
       var px = cx + Math.cos(p.ang) * pr * breatheX + Math.sin(t * 0.9 + p.twPhase) * 1.6;
       var py = cy + Math.sin(p.ang) * pr * breatheY + Math.cos(t * 0.8 + p.twPhase) * 1.6;
       /* 明るさの波が中心から外へ伝わる */
-      var rippleWave = 0.72 + 0.45 * Math.sin(t * 1.15 - p.rad * 4.2 + c.phase);
-      var a = p.alpha * (1 - p.rad * 0.72) * bright * wave * rippleWave;
+      var rippleWave = 0.82 + 0.36 * Math.sin(t * 1.15 - p.rad * 4.2 + c.phase);
+      var a = p.alpha * (1 - p.rad * 0.56) * bright * wave * rippleWave;
       g.globalAlpha = Math.max(0, Math.min(0.95, a));
       var ps = p.size * scale * (1 + 0.18 * Math.sin(t * p.twSpeed + p.twPhase));
       g.drawImage(p.cool ? spriteCool : spriteWarm, px - ps / 2, py - ps / 2, ps, ps);
@@ -1893,6 +2041,10 @@
     var diff = warnTarget - warnMix;
     if (Math.abs(diff) > 0.001) warnMix += diff * Math.min(1, dt / 0.55);
     else warnMix = warnTarget;
+    /* 月の満ち欠けも、記録や日付の変わり目でゆっくり移る */
+    var phaseDiff = moonPhaseTarget - moonPhase;
+    if (Math.abs(phaseDiff) > 0.001) moonPhase += phaseDiff * Math.min(1, dt / 0.8);
+    else moonPhase = moonPhaseTarget;
     glowPulse = Math.max(0, glowPulse - dt * 0.35);
 
     /* 触れていなくても水面が生きているよう、時折小さな波紋が立つ */
@@ -1909,27 +2061,70 @@
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, W, horizonY + 1);
 
-    /* 星 */
+    /* 星。月が欠けるほど、星明かりが少し強くなる */
     var starCol = mixC([220, 235, 255], [255, 205, 190], warnMix);
     stars.forEach(function (s) {
       var a = 0.35 + 0.45 * (0.5 + 0.5 * Math.sin(t * s.s + s.p));
-      ctx.fillStyle = rgba(starCol, a * (1 - warnMix * 0.35));
+      ctx.fillStyle = rgba(starCol, Math.min(1, a * (1 - warnMix * 0.35) * (1.18 - 0.3 * moonPhase)));
       ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
     });
 
-    /* 月とその光 */
+    /* 月とその光。警告までの日数に合わせて、右側から影が進んで欠けていく。
+       影の部分も地球照でうっすら見えるので、細くなっても月の形は残る */
     var moon = moonPos();
     var moonX = moon.x, moonY = moon.y, moonR = Math.min(W, H) * 0.045 + 12;
-    var moonGlow = ctx.createRadialGradient(moonX, moonY, 0, moonX, moonY, moonR * 5.2);
-    moonGlow.addColorStop(0, rgba(palColor("moon"), 0.32));
-    moonGlow.addColorStop(1, rgba(palColor("moon"), 0));
+    var moonCol = palColor("moon");
+    var glowR = moonR * (2.6 + 2.6 * moonPhase);
+    var moonGlow = ctx.createRadialGradient(moonX, moonY, 0, moonX, moonY, glowR);
+    moonGlow.addColorStop(0, rgba(moonCol, 0.05 + 0.27 * moonPhase));
+    moonGlow.addColorStop(1, rgba(moonCol, 0));
     ctx.fillStyle = moonGlow;
-    ctx.fillRect(moonX - moonR * 5.2, moonY - moonR * 5.2, moonR * 10.4, moonR * 10.4);
-    ctx.fillStyle = rgba(palColor("moon"), 0.94);
+    ctx.fillRect(moonX - glowR, moonY - glowR, glowR * 2, glowR * 2);
+    /* 影の部分（地球照） */
+    ctx.fillStyle = rgba(moonCol, 0.07 + 0.06 * (1 - moonPhase));
     ctx.beginPath(); ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = rgba(moonCol, 0.16);
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(moonX, moonY, moonR - 0.5, 0, Math.PI * 2); ctx.stroke();
+    /* 光っている部分：左の外周と、明暗境界の楕円で囲む */
+    var termK = 2 * moonPhase - 1; /* 満月で1、半月で0、細い月で負 */
+    var litPath = function () {
+      var steps = 44, i, ang;
+      ctx.beginPath();
+      for (i = 0; i <= steps; i++) {
+        ang = -Math.PI / 2 - Math.PI * i / steps; /* 上→左→下 */
+        var px = moonX + moonR * Math.cos(ang);
+        var py = moonY + moonR * Math.sin(ang);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      for (i = 1; i <= steps; i++) {
+        ang = Math.PI / 2 - Math.PI * i / steps; /* 下→明暗境界→上 */
+        ctx.lineTo(moonX + termK * moonR * Math.cos(ang), moonY + moonR * Math.sin(ang));
+      }
+      ctx.closePath();
+    };
+    var litGrad = ctx.createRadialGradient(
+      moonX - moonR * 0.4, moonY - moonR * 0.35, moonR * 0.1,
+      moonX, moonY, moonR * 1.55);
+    litGrad.addColorStop(0, rgba(mixC(moonCol, [255, 255, 250], 0.35), 0.98));
+    litGrad.addColorStop(0.65, rgba(moonCol, 0.94));
+    litGrad.addColorStop(1, rgba(mixC(moonCol, palColor("skyMid"), 0.28), 0.9));
+    ctx.save();
+    ctx.shadowColor = rgba(moonCol, 0.5 * moonPhase);
+    ctx.shadowBlur = 6 + 14 * moonPhase;
+    litPath();
+    ctx.fillStyle = litGrad;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    litPath();
+    ctx.fill();
+    /* 模様は光っている部分にだけ */
+    litPath();
+    ctx.clip();
     ctx.fillStyle = rgba(palColor("skyMid"), 0.07);
     ctx.beginPath(); ctx.arc(moonX - moonR * 0.34, moonY - moonR * 0.18, moonR * 0.16, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.arc(moonX + moonR * 0.3, moonY + moonR * 0.34, moonR * 0.11, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
 
     /* 山と海 */
     drawMountains(t, moon);
@@ -2120,6 +2315,95 @@
     calCursor.m++; if (calCursor.m > 11) { calCursor.m = 0; calCursor.y++; }
     renderCalendar();
   });
+
+  /* ---------- 振り返り（この7日間・この30日間） ---------- */
+  function reviewRangeLabel(startKey, endKey) {
+    var s = keyToDate(startKey), e = keyToDate(endKey);
+    var start = (s.getMonth() + 1) + "月" + s.getDate() + "日";
+    var end = (e.getMonth() + 1) + "月" + e.getDate() + "日";
+    if (s.getFullYear() !== e.getFullYear()) {
+      return s.getFullYear() + "年" + start + "〜" + e.getFullYear() + "年" + end;
+    }
+    if (s.getMonth() === e.getMonth()) end = e.getDate() + "日";
+    return start + "〜" + end;
+  }
+  function formatGap(gap) {
+    if (gap === null) return "—";
+    var rounded = Math.round(gap * 10) / 10;
+    return (rounded % 1 === 0 ? String(rounded) : rounded.toFixed(1)) + "日";
+  }
+  function renderReviewPeriod(days) {
+    var today = todayKey();
+    var sum = periodSummary(state.records, today, days, state.settings.warnDays);
+    var html = '<section class="review-period" aria-label="この' + days + '日間の振り返り">';
+    html += '<div class="review-head"><h3>この' + days + '日間</h3>' +
+      '<span class="review-range">' + reviewRangeLabel(sum.start, sum.end) + "</span></div>";
+
+    if (sum.total) {
+      html += '<p class="review-total"><strong>' + sum.total + "</strong>件 ・ " +
+        days + "日のうち" + sum.litDays + "日に灯りました</p>";
+      html += '<div class="review-breakdown">';
+      [1, 2, 3].forEach(function (amount) {
+        var share = Math.round(sum.counts[amount] / sum.total * 100);
+        html += '<div class="review-row">' +
+          '<span class="cal-dot a' + amount + '" aria-hidden="true"></span>' +
+          "<span>" + AMOUNT_NAMES[amount] + "</span>" +
+          '<span class="review-bar" aria-hidden="true"><i style="width:' + share + '%"></i></span>' +
+          '<span class="review-count">' + sum.counts[amount] + "件</span></div>";
+      });
+      html += "</div>";
+    } else {
+      html += '<p class="review-empty">この' + days + "日間は、まだ光が灯っていません。</p>";
+    }
+
+    var maxDots = days === 7 ? 3 : 2;
+    html += '<div class="review-days ' + (days === 7 ? "week" : "month") + '">';
+    for (var i = 0; i < days; i++) {
+      var key = addDaysKey(sum.start, i);
+      var d = keyToDate(key);
+      var list = dayRecords(state.records, key);
+      var warnDay = isWarningDay(state.records, key, state.settings.warnDays);
+      var dots = "";
+      if (!list.length) {
+        dots = '<span class="cal-dot none" aria-hidden="true"></span>';
+      } else {
+        list.slice(0, maxDots).forEach(function (rec) {
+          dots += '<span class="cal-dot a' + rec.amount + '" aria-hidden="true"></span>';
+        });
+        if (list.length > maxDots) dots += '<span class="cal-more" aria-hidden="true">＋' + (list.length - maxDots) + "</span>";
+      }
+      var label = (d.getMonth() + 1) + "月" + d.getDate() + "日（" + WEEKDAYS[d.getDay()] + "）" +
+        (list.length
+          ? "、光" + list.length + "件（" + list.map(function (rec) { return AMOUNT_NAMES[rec.amount]; }).join("、") + "）"
+          : "、光なし") +
+        (warnDay ? "、赤い光の日" : "") +
+        (key === today ? "、今日" : "");
+      html += '<div class="review-day' + (key === today ? " today" : "") + (warnDay ? " warn-day" : "") +
+        '" role="img" aria-label="' + label + '">' +
+        (days === 7 ? '<span class="review-wd" aria-hidden="true">' + WEEKDAYS[d.getDay()] + "</span>" : "") +
+        '<span aria-hidden="true">' + d.getDate() + "</span>" +
+        '<span class="review-day-dots">' + dots + "</span></div>";
+    }
+    html += "</div>";
+
+    html += '<div class="review-stats">' +
+      '<div class="review-stat"><strong>' + sum.mediumDays + "日</strong><span>ともしび以上の日</span></div>" +
+      '<div class="review-stat"><strong>' + sum.warnDayCount + "日</strong><span>赤い光の日</span></div>" +
+      '<div class="review-stat"><strong>' + formatGap(sum.avgGap) + "</strong><span>ともしび以上の<br>平均の間隔</span></div>" +
+      "</div>";
+
+    if (sum.hasBefore) {
+      var diff = sum.total - sum.prevTotal;
+      html += '<p class="review-compare">前の' + days + "日間（" + sum.prevTotal + "件）より " +
+        (diff > 0 ? diff + "件多い" : diff < 0 ? (-diff) + "件少ない" : "同じ件数") + "</p>";
+    }
+    html += "</section>";
+    return html;
+  }
+  function renderReview() {
+    if (!els.reviewBody) return;
+    els.reviewBody.innerHTML = renderReviewPeriod(7) + renderReviewPeriod(30);
+  }
 
   /* ---------- その日の光の一覧 ---------- */
   var daySheetKey = null;
@@ -2395,10 +2679,11 @@
     btn.addEventListener("click", function () {
       var name = btn.getAttribute("data-screen");
       tabButtons.forEach(function (b) { b.setAttribute("aria-selected", b === btn ? "true" : "false"); });
-      ["water", "calendar", "settings"].forEach(function (n) {
+      ["water", "calendar", "review", "settings"].forEach(function (n) {
         $("screen-" + n).hidden = n !== name;
       });
       if (name === "calendar") renderCalendar();
+      if (name === "review") renderReview();
       if (name === "water") refresh();
     });
   });
@@ -2419,6 +2704,7 @@
   renderCalendar();
   if (state.settings.sound) fetchBell(); /* 最初のタップに間に合うよう先に読み込む */
   warnMix = warnTarget; /* 開いた瞬間から今の色で */
+  moonPhase = moonPhaseTarget; /* 月も開いた瞬間から今の形で */
   resize();
   window.addEventListener("resize", resize);
   requestAnimationFrame(frame);
