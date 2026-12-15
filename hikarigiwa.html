@@ -571,7 +571,7 @@
         <div class="set-row">
           <div>
             <div class="set-label">鈴の音</div>
-            <div class="set-sub">光を灯したときに小さく鳴ります</div>
+            <div class="set-sub">光の大きさで、高さと響きが3段階に変わります</div>
           </div>
           <button class="switch" id="soundSwitch" type="button" role="switch" aria-checked="true" aria-pressed="true" aria-label="鈴の音のオン・オフ"></button>
         </div>
@@ -947,8 +947,51 @@
       : "まだ光は灯っていません";
   }
 
-  /* ---------- 鈴の音 ---------- */
+  /* ---------- 鈴の音 ----------
+     鈴のmp3を、光の大きさで3段階に調整して鳴らす。
+     小さな光ほど高く短く、大きな光ほど低く長く響く（大きな鈴のイメージ）。
+       ほのか   : +4半音 / 小さめ   / 響き約1.7秒 / 明るめ
+       あかり   : 原音   / 中くらい / 響き約3.4秒
+       かがやき : −4半音 / 大きめ   / 響きは最後まで（約5.7秒）/ 柔らかめ
+     mp3が読み込めない環境（単体ファイルで開いた場合など）では、
+     従来の合成音で鳴らす */
+  var BELL_SRC = "assets/wingsoarstudio-anvil-bell-2-wav-485668.mp3";
+  var BELL_OFFSET = 0.355; /* 打撃の直前まで無音が入っているので、そこから再生する */
+  var BELL_STAGES = {
+    1: { rate: Math.pow(2, 4 / 12), volume: 0.2, resonance: 1.7, tone: 15000 },
+    2: { rate: 1, volume: 0.28, resonance: 3.4, tone: 11500 },
+    3: { rate: Math.pow(2, -4 / 12), volume: 0.36, resonance: 6.0, tone: 8200 }
+  };
   var audioCtx = null, masterGain = null;
+  var bellBuffer = null, bellFetchPromise = null, bellDecodePromise = null, bellFailed = false;
+  function fetchBell() {
+    if (bellFetchPromise || bellFailed) return bellFetchPromise;
+    if (!window.fetch) { bellFailed = true; return null; }
+    bellFetchPromise = fetch(BELL_SRC)
+      .then(function (r) { if (!r.ok) throw new Error("bell " + r.status); return r.arrayBuffer(); })
+      .catch(function () { bellFailed = true; return null; });
+    return bellFetchPromise;
+  }
+  function decodeBell() {
+    if (bellBuffer) return Promise.resolve(bellBuffer);
+    if (bellDecodePromise) return bellDecodePromise;
+    if (!audioCtx) return Promise.resolve(null);
+    var fp = fetchBell();
+    if (!fp) return Promise.resolve(null);
+    bellDecodePromise = fp.then(function (buf) {
+      if (!buf) return null;
+      return new Promise(function (resolve) {
+        var done = false;
+        function ok(b) { if (!done) { done = true; bellBuffer = b; resolve(b); } }
+        function ng() { if (!done) { done = true; bellFailed = true; resolve(null); } }
+        try {
+          var p = audioCtx.decodeAudioData(buf, ok, ng);
+          if (p && p.then) p.then(ok, ng);
+        } catch (e) { ng(); }
+      });
+    });
+    return bellDecodePromise;
+  }
   function ensureAudio() {
     if (!state.settings.sound) return;
     try {
@@ -961,9 +1004,48 @@
         masterGain.connect(audioCtx.destination);
       }
       if (audioCtx.state === "suspended") audioCtx.resume();
+      decodeBell();
     } catch (e) {}
   }
-  function bell(freq, volume, delay) {
+  function playBellSample(opts) {
+    var t0 = audioCtx.currentTime + (opts.delay || 0);
+    var src = audioCtx.createBufferSource();
+    src.buffer = bellBuffer;
+    src.playbackRate.value = opts.rate;
+    var filter = audioCtx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.value = opts.tone || 12000;
+    filter.Q.value = 0.4;
+    var g = audioCtx.createGain();
+    var dur = (bellBuffer.duration - BELL_OFFSET) / opts.rate;
+    g.gain.setValueAtTime(opts.volume, t0);
+    if (opts.resonance < dur) {
+      /* 前半はそのまま響かせ、後半でそっと止める（響きの長さの調整） */
+      g.gain.setValueAtTime(opts.volume, t0 + opts.resonance * 0.4);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + opts.resonance);
+    }
+    src.connect(filter); filter.connect(g); g.connect(masterGain);
+    src.start(t0, BELL_OFFSET);
+    src.stop(t0 + Math.min(dur, opts.resonance) + 0.05);
+  }
+  /* mp3がまだ読み込めていなければ、読み込みを待ってから鳴らす。
+     読み込めなかったときだけ fallback（合成音）に切り替える */
+  function playBell(opts, fallback) {
+    if (!state.settings.sound) return;
+    ensureAudio();
+    if (!audioCtx || !masterGain) return;
+    if (bellBuffer) { playBellSample(opts); return; }
+    if (bellFailed) { fallback(); return; }
+    var requestedAt = performance.now();
+    var p = decodeBell();
+    if (!p) { fallback(); return; }
+    p.then(function (buf) {
+      if (!state.settings.sound) return;
+      if (performance.now() - requestedAt > 1000) return; /* 遅れすぎた音は鳴らさない */
+      if (buf) playBellSample(opts); else fallback();
+    });
+  }
+  function synthBell(freq, volume, delay) {
     if (!state.settings.sound) return;
     ensureAudio();
     if (!audioCtx || !masterGain) return;
@@ -982,10 +1064,16 @@
   }
   /* nth は今日の何件目か。件数が増えるほど音程をわずかに上げて明るくする */
   function amountBell(amount, nth) {
+    var stage = BELL_STAGES[amount] || BELL_STAGES[2];
     var lift = Math.pow(2, Math.min(Math.max((nth || 1) - 1, 0), 6) * 0.6 / 12);
-    if (amount === 1) bell(523.25 * lift, 0.16, 0);
-    else if (amount === 2) bell(783.99 * lift, 0.2, 0);
-    else { bell(783.99 * lift, 0.18, 0); bell(1046.5 * lift, 0.16, 0.09); bell(1318.5 * lift, 0.13, 0.18); }
+    playBell(
+      { rate: stage.rate * lift, volume: stage.volume, resonance: stage.resonance, tone: stage.tone },
+      function () {
+        if (amount === 1) synthBell(523.25 * lift, 0.16, 0);
+        else if (amount === 2) synthBell(783.99 * lift, 0.2, 0);
+        else { synthBell(783.99 * lift, 0.18, 0); synthBell(1046.5 * lift, 0.16, 0.09); synthBell(1318.5 * lift, 0.13, 0.18); }
+      }
+    );
   }
   document.addEventListener("pointerdown", ensureAudio, { passive: true });
 
@@ -1937,7 +2025,12 @@
       addRipple(e.clientX, e.clientY, 0.8);
       var scale = [523.25, 587.33, 659.25, 783.99, 880, 1046.5];
       var idx = Math.max(0, Math.min(scale.length - 1, Math.floor(e.clientX / W * scale.length)));
-      bell(scale[idx], 0.07, 0);
+      var freq = scale[idx];
+      /* 水面のタップも同じ鈴で。触れた位置で高さが変わり、響きは短めに */
+      playBell(
+        { rate: freq / 783.99, volume: 0.055, resonance: 1.15, tone: 12000 },
+        function () { synthBell(freq, 0.07, 0); }
+      );
     }
     pointerDownAt = null;
   }
@@ -2211,7 +2304,13 @@
     state.settings.sound = !state.settings.sound;
     saveState();
     refresh();
-    if (state.settings.sound) { ensureAudio(); bell(1046.5, 0.12, 0); }
+    if (state.settings.sound) {
+      ensureAudio();
+      playBell(
+        { rate: 1, volume: 0.16, resonance: 2.4, tone: 11500 },
+        function () { synthBell(1046.5, 0.12, 0); }
+      );
+    }
   });
 
   /* ---------- JSON 書き出し / 読み込み ---------- */
@@ -2318,6 +2417,7 @@
   loadState();
   refresh();
   renderCalendar();
+  if (state.settings.sound) fetchBell(); /* 最初のタップに間に合うよう先に読み込む */
   warnMix = warnTarget; /* 開いた瞬間から今の色で */
   resize();
   window.addEventListener("resize", resize);
