@@ -562,6 +562,12 @@
   @media (prefers-reduced-motion: reduce) {
     #statusLine.warn { animation: none; }
     .sheet, .dialog, .band-light.pop { animation: none; }
+    /* 設定で「アニメーションをいつも出す」を入れたときは、端末の設定に
+       かかわらず動きを出す（JS側の reducedMotion も合わせて切る） */
+    body.force-motion #statusLine.warn { animation: warnPulse 2.6s ease-in-out infinite; }
+    body.force-motion .sheet { animation: sheetUp .38s cubic-bezier(.22, .9, .3, 1); }
+    body.force-motion .dialog { animation: sheetUp .32s cubic-bezier(.22, .9, .3, 1); }
+    body.force-motion .band-light.pop { animation: bandPop .65s cubic-bezier(.22, .9, .3, 1); }
   }
   @media (max-height: 620px) {
     .orb[data-amount="3"] .orb-ball { width: 72px; height: 72px; }
@@ -666,6 +672,13 @@
             <div class="set-sub">光の大きさで、高さと響きが3段階に変わります</div>
           </div>
           <button class="switch" id="soundSwitch" type="button" role="switch" aria-checked="true" aria-pressed="true" aria-label="鈴の音のオン・オフ"></button>
+        </div>
+        <div class="set-row">
+          <div>
+            <div class="set-label">アニメーションをいつも出す</div>
+            <div class="set-sub">端末の「視差効果を減らす」などの設定にかかわらず、水面や光の動きを出します</div>
+          </div>
+          <button class="switch" id="motionSwitch" type="button" role="switch" aria-checked="false" aria-pressed="false" aria-label="アニメーションをいつも出すオン・オフ"></button>
         </div>
         <div class="file-btns">
           <button class="file-btn" id="exportBtn" type="button">JSONファイルに書き出す</button>
@@ -877,6 +890,7 @@
     var w = Math.round(Number(s.warnDays));
     if (isFinite(w)) out.warnDays = Math.max(2, Math.min(7, w));
     if (typeof s.sound === "boolean") out.sound = s.sound;
+    if (typeof s.forceMotion === "boolean") out.forceMotion = s.forceMotion;
     return Object.keys(out).length ? out : null;
   }
 
@@ -946,7 +960,7 @@
       app: "hikari-migiwa",
       version: 2,
       exportedAt: exportedAt,
-      settings: { warnDays: state.settings.warnDays, sound: state.settings.sound },
+      settings: { warnDays: state.settings.warnDays, sound: state.settings.sound, forceMotion: !!state.settings.forceMotion },
       records: records
     };
   }
@@ -955,9 +969,17 @@
   var STORAGE_KEY = "hikari-migiwa-v1";
   var AMOUNT_NAMES = { 1: "ほのか", 2: "ともしび", 3: "かがりび" };
   var WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
-  var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  /* 端末側の「動きを減らす」設定。設定の「アニメーションをいつも出す」が
+     入っている間は無視する。reducedMotion が実際に効く値で、描画側は
+     すべてこちらを見る */
+  var deviceReducedMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  var reducedMotion = deviceReducedMotion;
 
-  var state = { records: {}, settings: { warnDays: 3, sound: true } };
+  var state = { records: {}, settings: { warnDays: 3, sound: true, forceMotion: false } };
+  function applyMotionSetting() {
+    reducedMotion = deviceReducedMotion && !state.settings.forceMotion;
+    document.body.classList.toggle("force-motion", !!state.settings.forceMotion);
+  }
   function loadState() {
     try {
       var raw = window.localStorage.getItem(STORAGE_KEY);
@@ -973,6 +995,7 @@
           if (checked.settings) {
             if (checked.settings.warnDays) state.settings.warnDays = checked.settings.warnDays;
             if (typeof checked.settings.sound === "boolean") state.settings.sound = checked.settings.sound;
+            if (typeof checked.settings.forceMotion === "boolean") state.settings.forceMotion = checked.settings.forceMotion;
           }
           /* 旧形式（1日1件）だった場合は、複数件の形へ移行して保存し直す */
           saveState();
@@ -995,7 +1018,7 @@
     calTitle: $("calTitle"), calGrid: $("calGrid"), calPrev: $("calPrev"), calNext: $("calNext"),
     reviewBody: $("reviewBody"),
     warnVal: $("warnVal"), warnMinus: $("warnMinus"), warnPlus: $("warnPlus"),
-    soundSwitch: $("soundSwitch"), setSummary: $("setSummary"),
+    soundSwitch: $("soundSwitch"), motionSwitch: $("motionSwitch"), setSummary: $("setSummary"),
     sheetBackdrop: $("sheetBackdrop"), sheetTitle: $("sheetTitle"), sheetSub: $("sheetSub"),
     sheetTime: $("sheetTime"), sheetMemo: $("sheetMemo"),
     sheetSave: $("sheetSave"), sheetClear: $("sheetClear"), sheetClose: $("sheetClose"),
@@ -1088,6 +1111,8 @@
     els.warnPlus.disabled = state.settings.warnDays >= 7;
     els.soundSwitch.setAttribute("aria-pressed", state.settings.sound ? "true" : "false");
     els.soundSwitch.setAttribute("aria-checked", state.settings.sound ? "true" : "false");
+    els.motionSwitch.setAttribute("aria-pressed", state.settings.forceMotion ? "true" : "false");
+    els.motionSwitch.setAttribute("aria-checked", state.settings.forceMotion ? "true" : "false");
 
     var total = totalRecordCount(state.records);
     var totalDays = Object.keys(state.records).filter(function (k) { return dayRecords(state.records, k).length; }).length;
@@ -2767,6 +2792,22 @@
     }
   });
 
+  els.motionSwitch.addEventListener("click", function () {
+    state.settings.forceMotion = !state.settings.forceMotion;
+    saveState();
+    applyMotionSetting();
+    refresh();
+    /* 漂う粒の数など、生成時に決まる分も今の動き方に合わせ直す */
+    if (W && H) seedScene();
+    if (state.settings.forceMotion) {
+      burst(W / 2, H * 0.45, 44, 170);
+      addRipple(W / 2, H * 0.58, 1.2);
+      toast("アニメーションを出します");
+    } else {
+      toast("端末の設定に合わせて動きます");
+    }
+  });
+
   /* ---------- JSON 書き出し / 読み込み ---------- */
   $("exportBtn").addEventListener("click", function () {
     var data = buildExportData(state, new Date().toISOString(), timeOf(new Date()));
@@ -2821,7 +2862,9 @@
     if (pendingImport.settings) {
       if (pendingImport.settings.warnDays) state.settings.warnDays = pendingImport.settings.warnDays;
       if (typeof pendingImport.settings.sound === "boolean") state.settings.sound = pendingImport.settings.sound;
+      if (typeof pendingImport.settings.forceMotion === "boolean") state.settings.forceMotion = pendingImport.settings.forceMotion;
     }
+    applyMotionSetting();
     pendingImport = null;
     els.confirmBackdrop.hidden = true;
     saveState();
@@ -2870,6 +2913,7 @@
 
   /* ---------- 初期化 ---------- */
   loadState();
+  applyMotionSetting();
   refresh();
   renderCalendar();
   if (state.settings.sound) fetchBell(); /* 最初のタップに間に合うよう先に読み込む */
