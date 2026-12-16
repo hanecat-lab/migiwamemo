@@ -3019,6 +3019,18 @@ ambientSourceNode = ambSrc; ambientFilterNode = ambFilter;
 loadSoundBuffers();
 if(typeof raining !== "undefined" && raining) startRainAudio();
 if(typeof isFireSceneActive === "function" && isFireSceneActive()) startFireAudio();
+/* iOS: a context can be born "suspended" and then stays silent
+   until resume() is called inside a user gesture. Call it right
+   here, in the same tap that created the context, instead of
+   waiting for the next tap or a visibility/focus change — that
+   wait was the silence right after opening the page. When the
+   state flips to running, syncAudioOutput (statechange) opens
+   the output bus if sound is on; with sound off the master gain
+   stays at 0, so this never makes a sound by itself. */
+if(audioCtx.state !== "running"){
+var resumePromise = audioCtx.resume();
+if(resumePromise && resumePromise.catch) resumePromise.catch(function(){});
+}
 return audioCtx;
 }catch(e){ return null; }
 }
@@ -3028,7 +3040,14 @@ var audioOutputGain = null, audioOutputOpen = false;
 var audioPageHidden = false, audioHideTimer = 0;
 var audioSuspendPending = false, audioResumePending = false;
 function audioPageIsActive(){
-return !audioPageHidden && document.visibilityState === "visible" && document.hasFocus();
+/* Visibility only, no focus check: on iOS right after
+   opening (and inside an iframe) focus may not be set yet, and
+   requiring it kept the context from being created at all on the
+   first tap. Hiding the page still stops the sound — the
+   visibilitychange / pagehide / freeze handlers below drop the
+   output bus and suspend the context exactly as before, and a
+   blur still drops the bus until focus or a tap reopens it. */
+return !audioPageHidden && document.visibilityState === "visible";
 }
 function setAudioOutput(open, fadeSec){
 if(!audioOutputGain) return;
@@ -3101,6 +3120,35 @@ resumeAudioAfterVisible();
 });
 document.addEventListener("freeze", function(){ suspendAudioForHidden(true); });
 document.addEventListener("resume", resumeAudioAfterVisible);
+/* First-tap unlock: wherever the first touch lands — water, a
+   button, a panel — that gesture creates the context and resumes
+   it, so the ambient bed starts on the very first tap after
+   opening instead of only on taps that happen to call
+   ensureAudio themselves. Capture phase, so it runs inside the
+   gesture before the tap's own handlers schedule their sounds.
+   It stays armed while sound is off (creating nothing) and while
+   a resume is still refused, and disarms for good once the
+   context is running; after that the visibility/focus handlers
+   above own every later stop and restart. */
+var audioUnlockArmed = true;
+function disarmAudioUnlock(){
+if(!audioUnlockArmed) return;
+audioUnlockArmed = false;
+document.removeEventListener("pointerdown", unlockAudioOnFirstTap, true);
+document.removeEventListener("touchend", unlockAudioOnFirstTap, true);
+}
+function unlockAudioOnFirstTap(){
+if(!state.soundOn) return;
+var ctx = ensureAudio();
+if(!ctx) return;
+if(ctx.state === "running"){ disarmAudioUnlock(); return; }
+var p = ctx.resume();
+if(p && p.then) p.then(function(){
+if(ctx.state === "running") disarmAudioUnlock();
+}, function(){});
+}
+document.addEventListener("pointerdown", unlockAudioOnFirstTap, { capture: true, passive: true });
+document.addEventListener("touchend", unlockAudioOnFirstTap, { capture: true, passive: true });
 function rainGainForFreq(){
 var f = state.rainFreq || 5;
 /* synth fallback: widened curve so 1→10 is clearly audible (was 0.036→0.135) */
