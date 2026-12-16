@@ -322,9 +322,14 @@
     display: block;
     pointer-events: none;
   }
-  .orb[data-amount="1"] .orb-ball { width: 46px; height: 46px; }
-  .orb[data-amount="2"] .orb-ball { width: 68px; height: 68px; }
-  .orb[data-amount="3"] .orb-ball { width: 92px; height: 92px; }
+  /* 量の差は一目で分かる大きさの段階にする（ほのか58／ともしび82／
+     かがりび108）。ほのかも丸い玉としてはっきり見える大きさから
+     段階を付ける。タップ範囲はボタンの min-width 80px のままなので、
+     ほのかでも押しにくくならない。玉の光はこの器の中に収まるよう
+     描くので、浮遊で下がっても名前の文字と重ならない */
+  .orb[data-amount="1"] .orb-ball { width: 58px; height: 58px; }
+  .orb[data-amount="2"] .orb-ball { width: 82px; height: 82px; }
+  .orb[data-amount="3"] .orb-ball { width: 108px; height: 108px; }
   .orb-label {
     white-space: nowrap;
     font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
@@ -636,11 +641,11 @@
     font-size: 18px; font-weight: 600; letter-spacing: .18em; text-indent: .18em; color: #fdf6e3;
   }
   .sheet .sheet-sub { margin: 0 0 18px; text-align: center; font-size: 12px; color: rgba(205, 224, 252, .65); letter-spacing: .08em; }
-  .sheet-orbs { display: flex; align-items: flex-end; justify-content: center; gap: clamp(14px, 6vw, 40px); }
+  .sheet-orbs { display: flex; align-items: flex-end; justify-content: center; gap: clamp(10px, 5vw, 36px); }
   .sheet-orb { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 18px 6px 4px; min-width: 72px; opacity: .88; transition: opacity .3s ease; touch-action: manipulation; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
-  .sheet-orb[data-amount="1"] .orb-ball { width: 36px; height: 36px; }
-  .sheet-orb[data-amount="2"] .orb-ball { width: 52px; height: 52px; }
-  .sheet-orb[data-amount="3"] .orb-ball { width: 70px; height: 70px; }
+  .sheet-orb[data-amount="1"] .orb-ball { width: 42px; height: 42px; }
+  .sheet-orb[data-amount="2"] .orb-ball { width: 60px; height: 60px; }
+  .sheet-orb[data-amount="3"] .orb-ball { width: 80px; height: 80px; }
   .sheet-orb .orb-label { font-size: 14px; }
   .sheet-orb.selected { opacity: 1; }
   .sheet-orb.selected .orb-label { color: #fff3d6; }
@@ -797,9 +802,9 @@
     body.force-motion #undoBtn { transition: opacity .35s ease, transform .35s ease, visibility .35s; }
   }
   @media (max-height: 620px) {
-    .orb[data-amount="3"] .orb-ball { width: 72px; height: 72px; }
-    .orb[data-amount="2"] .orb-ball { width: 54px; height: 54px; }
-    .orb[data-amount="1"] .orb-ball { width: 38px; height: 38px; }
+    .orb[data-amount="3"] .orb-ball { width: 92px; height: 92px; }
+    .orb[data-amount="2"] .orb-ball { width: 68px; height: 68px; }
+    .orb[data-amount="1"] .orb-ball { width: 48px; height: 48px; }
     .streak { margin-top: 16px; }
     body { --page-w: 224px; --page-h: 77px; }
     .page-stack { margin-top: 22px; height: 140px; }
@@ -808,6 +813,13 @@
      時刻の帯が切れないよう、基準の頁を少し小さくする */
   @media (max-width: 350px) {
     body { --page-w: 238px; --page-h: 82px; }
+  }
+  @media (max-width: 374px) {
+    .orbs { gap: 6px; padding: 0 6px; }
+    .orb { min-width: 72px; padding: 26px 2px 6px; }
+    .orb[data-amount="3"] .orb-ball { width: 98px; height: 98px; }
+    .orb[data-amount="2"] .orb-ball { width: 74px; height: 74px; }
+    .orb[data-amount="1"] .orb-ball { width: 52px; height: 52px; }
   }
 </style>
 </head>
@@ -2539,6 +2551,67 @@
     ctx.fillRect(0, horizonY, W, depth * 0.20);
   }
 
+  /* ---------- 水面の霧 ----------
+     水面の手前を薄い霧がゆっくり横へ流れ、頁の映り込みの粒や
+     月の道が霧に溶けては現れる。霧の塊は水面の下半分あたりを
+     中心に漂い、上の方にはごく薄いヴェールだけが時々かかる。
+     濃さは控えめで、映り込みが消え切ることはない。山の層間の
+     霧と水際の霧は drawMountains 側のまま。動きを減らす設定
+     （「アニメーションをいつも出す」オフ）では霧そのものを出さない */
+  var waterFogPuffs = [
+    /* yFrac: 水面の深さに対する中心位置、rFrac: 横の半径（画面幅比）、
+       hFrac: 縦の半径（水面の深さ比）、speed: px/秒、alpha: 濃さの上限 */
+    { u: 0.08, yFrac: 0.58, rFrac: 0.42, hFrac: 0.16, speed: 7.5, alpha: 0.085, ph: 0.0 },
+    { u: 0.46, yFrac: 0.72, rFrac: 0.50, hFrac: 0.19, speed: 9.5, alpha: 0.100, ph: 2.1 },
+    { u: 0.82, yFrac: 0.52, rFrac: 0.38, hFrac: 0.14, speed: 6.5, alpha: 0.075, ph: 4.0 },
+    { u: 0.28, yFrac: 0.88, rFrac: 0.55, hFrac: 0.20, speed: 11.5, alpha: 0.110, ph: 1.2 },
+    { u: 0.68, yFrac: 0.94, rFrac: 0.48, hFrac: 0.18, speed: 10.5, alpha: 0.095, ph: 5.3 },
+    /* 映り込みのあたりへ時々かかる薄いヴェール */
+    { u: 0.20, yFrac: 0.24, rFrac: 0.44, hFrac: 0.11, speed: 5.5, alpha: 0.045, ph: 3.1 },
+    { u: 0.74, yFrac: 0.34, rFrac: 0.40, hFrac: 0.12, speed: 6.0, alpha: 0.040, ph: 0.7 }
+  ];
+  function drawWaterFog(t) {
+    if (reducedMotion) return;
+    var depth = waterDepth();
+    /* 霧の色は水面の色へ寄せて沈ませ、警告の赤みにも追従する。
+       明るい白の帯にならず、光を溶かす程度に留める */
+    var fogCol = mixC(mixC(palColor("mist"), palColor("horizon"), 0.35),
+      palColor("waterBot"), 0.42);
+    ctx.save();
+    /* 下半分に休むごく薄い地の霧。塊が通り過ぎる間も水面の
+       手前がわずかに霞んで、奥行きが出る */
+    var base = ctx.createLinearGradient(0, horizonY + depth * 0.42, 0, H);
+    base.addColorStop(0, rgba(fogCol, 0));
+    base.addColorStop(0.55, rgba(fogCol, 0.045));
+    base.addColorStop(1, rgba(fogCol, 0.070));
+    ctx.fillStyle = base;
+    ctx.fillRect(0, horizonY + depth * 0.42, W, depth * 0.58);
+    for (var i = 0; i < waterFogPuffs.length; i++) {
+      var pf = waterFogPuffs[i];
+      var pr = W * pf.rFrac;
+      var span = W + pr * 2;
+      var rawX = pf.u * W + t * pf.speed;
+      var px = ((rawX % span) + span) % span - pr;
+      var py = horizonY + depth * pf.yFrac
+        + Math.sin(t * 0.05 + pf.ph) * depth * 0.012;
+      /* 濃さはゆっくり満ちては引くので、同じ場所がずっと
+         隠れることはない */
+      var a = pf.alpha * (0.72 + 0.28 * Math.sin(t * 0.07 + pf.ph * 1.7));
+      var puff = ctx.createRadialGradient(px, py, 0, px, py, pr);
+      puff.addColorStop(0, rgba(fogCol, a));
+      puff.addColorStop(0.55, rgba(fogCol, a * 0.45));
+      puff.addColorStop(1, rgba(fogCol, 0));
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.scale(1, (depth * pf.hFrac) / pr);
+      ctx.translate(-px, -py);
+      ctx.fillStyle = puff;
+      ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
   /* ---------- 山：空気と光の中の多層の稜線 ----------
      平たいシルエットではなく、不規則な多重スケールのノイズの稜線を
      3層重ねる。遠い層ほど空の色へ溶ける大気遠近、内部の光の
@@ -2777,20 +2850,37 @@
   }
 
   /* ---------- 光の集合体（3つの玉） ----------
-     玉は輪郭のある球ではなく、小さな光の粒が集まった集合体として描く。
-     中心ほど密で明るく、縁ほど疎で薄く溶ける。粒は内部でゆっくり
-     渦巻き・漂い、明るさの波が中心から外へ伝わって水のようにゆらめく。
-     全体もわずかに伸縮し、形は固定されない。上下の浮遊は玉ごとに
-     位相と周期をずらした正弦の動きで、端では緩やかに止まる。 */
+     玉は、小さな光の粒が集まった丸い球のような集合体として描く。
+     下地に縁ほど薄く溶ける丸い光の体を置き、粒はその内側に
+     中心ほど密・縁ほど疎に分布して、外周にも粒を巡らせて丸い
+     シルエットを保つ。粒は内部でゆっくり渦巻き・漂い、明るさの
+     波が中心から外へ伝わって水のようにゆらめく。全体の伸縮は
+     縦横ほぼ同じ割合にして、楕円に崩れないようにする。上下の
+     浮遊は玉ごとに位相と周期をずらした正弦の動きで、端では
+     緩やかに止まる。 */
+  /* 量の差は玉の半径 r・粒数・粒の大きさ・明るさで付ける。
+     ほのかも丸い玉としてはっきり見える大きさと明るさにし、
+     ともしび・かがりびへ段階を広げる。かがりびは粒1つの濃さと
+     中心の光を少し落として、中心が白く潰れないようにする。
+     r は器（footprint）の半分より少し小さくし、粒と下地の光が
+     器の中に収まって名前の文字と重ならないようにする */
   var CLUSTER_CONF = {
-    1: { r: 24, canvas: 118, count: 44, amp: 12, period: 5.4, footprint: 46 },
-    2: { r: 35, canvas: 158, count: 64, amp: 15, period: 6.6, footprint: 68 },
-    3: { r: 47, canvas: 202, count: 88, amp: 17, period: 7.8, footprint: 92 }
+    1: { r: 24.5, canvas: 132, count: 46, amp: 9, period: 5.4, footprint: 58,
+         bright: 0.94, halo: 0.84, body: 0.60, pSize: 0.95, radPow: 0.66,
+         alphaLo: 0.52, alphaHi: 0.86 },
+    2: { r: 34.5, canvas: 176, count: 74, amp: 12, period: 6.6, footprint: 82,
+         bright: 1.00, halo: 0.96, body: 0.56, pSize: 1.02, radPow: 0.62,
+         alphaLo: 0.50, alphaHi: 0.86 },
+    3: { r: 45.5, canvas: 224, count: 108, amp: 15, period: 7.8, footprint: 108,
+         bright: 1.07, halo: 1.06, body: 0.52, pSize: 1.10, radPow: 0.58,
+         alphaLo: 0.42, alphaHi: 0.74 }
   };
-  var SHEET_FOOTPRINT = { 1: 36, 2: 52, 3: 70 };
+  var SHEET_FOOTPRINT = { 1: 42, 2: 60, 3: 80 };
 
-  /* 発光スプライト（暖色・涼色）。赤い警告への色移りは warnMix で作り直す */
-  var spriteWarm = null, spriteCool = null, spriteMix = -1;
+  /* 発光スプライト（暖色・涼色）。赤い警告への色移りは warnMix で作り直す。
+     spriteBody は玉の下地になる丸い光の体で、中心だけが強くならず
+     縁の近くまで光が残って、薄く溶ける丸い輪郭を作る */
+  var spriteWarm = null, spriteCool = null, spriteBody = null, spriteMix = -1;
   function makeSprite(core, mid) {
     var c = document.createElement("canvas");
     c.width = c.height = 96;
@@ -2805,6 +2895,20 @@
     g.fillRect(0, 0, 96, 96);
     return c;
   }
+  function makeBodySprite(core, mid) {
+    var c = document.createElement("canvas");
+    c.width = c.height = 128;
+    var g = c.getContext("2d");
+    var grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    grad.addColorStop(0, rgba(core, 0.60));
+    grad.addColorStop(0.45, rgba(core, 0.42));
+    grad.addColorStop(0.72, rgba(mid, 0.30));
+    grad.addColorStop(0.90, rgba(mid, 0.14));
+    grad.addColorStop(1, rgba(mid, 0));
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 128, 128);
+    return c;
+  }
   function ensureSprites() {
     if (spriteWarm && Math.abs(warnMix - spriteMix) < 0.04) return;
     spriteMix = warnMix;
@@ -2816,6 +2920,10 @@
       mixC([228, 247, 255], [255, 216, 198], warnMix),
       mixC([138, 212, 242], [242, 108, 94], warnMix)
     );
+    spriteBody = makeBodySprite(
+      mixC([255, 240, 205], [255, 222, 196], warnMix),
+      mixC([255, 196, 110], [255, 116, 84], warnMix)
+    );
   }
 
   /* kind: "water"（3つの玉）/ "sheet"（編集シート） */
@@ -2826,29 +2934,40 @@
     var shrink = isSheet ? 0.78 : 1;
     var dir = idx % 2 === 0 ? 1 : -1;
     var count = Math.round(conf.count * (isSheet ? 0.72 : 1) * (reducedMotion ? 0.6 : 1));
+    /* 外周を巡る粒の数。角度をほぼ等間隔に置いて、丸い輪郭が
+       どこかで途切れたり片側へ寄ったりしないようにする */
+    var rimCount = Math.max(10, Math.round(count * 0.34));
     var particles = [];
     for (var i = 0; i < count; i++) {
-      var rad = Math.max(0.04, Math.pow(Math.random(), 1.02)); /* 中心ほど密 */
+      var rim = i < rimCount;
+      /* 中心ほど密で、縁まで粒が届く分布。外周の粒は半径0.84〜0.97の
+         帯に置き、小さめ・薄めにして輪郭だけをそっと示す */
+      var rad = rim ? rand(0.84, 0.97)
+                    : Math.min(0.92, Math.max(0.05, Math.pow(Math.random(), conf.radPow)));
       particles.push({
-        ang: Math.random() * Math.PI * 2,
+        ang: rim ? (i / rimCount) * Math.PI * 2 + rand(-0.07, 0.07)
+                 : Math.random() * Math.PI * 2,
         rad: rad,
-        orbit: dir * rand(0.05, 0.22) * (1.25 - rad), /* 内側ほど速く渦巻く */
-        size: rand(7, 15.5) * (0.75 + amount * 0.14) * (isSheet ? 0.85 : 1),
-        alpha: rand(0.52, 0.92),
+        /* 内側ほど速く渦巻く。外周はゆっくり同じ向きに巡って丸さを保つ */
+        orbit: rim ? dir * rand(0.03, 0.06)
+                   : dir * rand(0.05, 0.22) * (1.25 - rad),
+        size: rand(7, 15.5) * conf.pSize * (isSheet ? 0.85 : 1) * (rim ? 0.72 : 1),
+        alpha: rand(conf.alphaLo, conf.alphaHi) * (rim ? 0.78 : 1),
         cool: Math.random() < 0.1 + rad * 0.38, /* 縁ほど水色の粒が混じる */
         radialPhase: rand(0, Math.PI * 2),
         twPhase: rand(0, Math.PI * 2),
         twSpeed: rand(0.5, 1.4)
       });
     }
-    var blobs = []; /* 内部を流れる大きな淡い塊（水のにじみ） */
+    var blobs = []; /* 内部を流れる淡い塊（水のにじみ）。輪郭を崩さないよう
+                       中心寄りに小さく置く */
     for (var j = 0; j < 5; j++) {
       blobs.push({
         ang: Math.random() * Math.PI * 2,
-        rad: rand(0.18, 0.62),
+        rad: rand(0.10, 0.42),
         orbit: -dir * rand(0.03, 0.08),
-        size: rand(0.55, 0.95),
-        alpha: rand(0.09, 0.15),
+        size: rand(0.40, 0.66),
+        alpha: rand(0.07, 0.12),
         cool: j % 2 === 1
       });
     }
@@ -2865,6 +2984,7 @@
       amp: conf.amp * (isSheet ? 0.32 : 1),
       period: conf.period,
       footprint: isSheet ? SHEET_FOOTPRINT[amount] : conf.footprint,
+      bright: conf.bright, haloF: conf.halo, bodyF: conf.body,
       phase: idx * 2.13 + (isSheet ? 1.15 : 0),
       gather: 0,
       press: 0, pressTarget: 0, pressVel: 0, /* 触れている間の予備動作 */
@@ -2893,21 +3013,33 @@
     /* 予備動作：触れている間は粒が中心へ集まって明るくなり、
        離れた瞬間は勢いで少し広がって弾ける（press が負になる） */
     var press = reducedMotion ? c.press * 0.35 : c.press;
-    var spread = (1.08 - c.gather * 0.24) * (1 - press * 0.36);
-    var bright = (0.9 + c.gather * 0.38) * (1 + Math.max(0, press) * 0.55)
+    var spread = (1.0 - c.gather * 0.16) * (1 - press * 0.36);
+    var bright = (0.9 + c.gather * 0.38) * c.bright
+               * (1 + Math.max(0, press) * 0.55)
                * (1 + reliefPulse * 0.45); /* 赤い光が解けたとき全体と一緒に明るく */
-    var breatheX = 1 + 0.05 * Math.sin(t * 0.6 + c.phase);
-    var breatheY = 1 + 0.065 * Math.sin(t * 0.5 + c.phase + 1.3);
+    /* 伸縮は縦横ほぼ同じ割合にして、丸い形のまま呼吸させる */
+    var breathe = 1 + 0.022 * Math.sin(t * 0.55 + c.phase);
+    var breatheX = breathe * (1 + 0.008 * Math.sin(t * 0.6 + c.phase));
+    var breatheY = breathe * (1 - 0.008 * Math.sin(t * 0.5 + c.phase + 1.3));
     var wave = 0.92 + 0.08 * Math.sin(t * 0.8 + c.phase);
     var drift = reducedMotion ? 0.3 : 1;
 
     g.clearRect(0, 0, size, size);
     g.globalCompositeOperation = "lighter";
 
-    /* 中心のぼやっとした光の体。押されている間は少し締まる */
-    var halo = R * 3.7 * (1 - press * 0.16);
-    g.globalAlpha = (0.19 + 0.12 * c.gather) * bright * wave;
+    /* 周囲へにじむ淡い光。器からはみ出して名前へ被らないよう、
+       以前より小さく・薄くして玉の近くに留める */
+    var halo = R * 2.75 * spread * breathe;
+    g.globalAlpha = (0.16 + 0.10 * c.gather) * bright * c.haloF * wave;
     g.drawImage(spriteWarm, cx - halo / 2, cy - halo / 2, halo, halo);
+
+    /* 丸い光の体。縁ほど薄く溶ける下地が、粒の集まりに
+       球のようなシルエットを与える。中心の濃さは抑えてあるので、
+       かがりびでも白く潰れない */
+    var body = R * 2.16 * spread;
+    g.globalAlpha = Math.min(0.85, c.bodyF * bright * wave);
+    g.drawImage(spriteBody, cx - body * breatheX / 2, cy - body * breatheY / 2,
+                body * breatheX, body * breatheY);
 
     /* 内部を流れる塊 */
     c.blobs.forEach(function (b) {
@@ -2923,12 +3055,13 @@
     /* 粒 */
     c.particles.forEach(function (p) {
       p.ang += p.orbit * dt * drift;
-      var pr = R * p.rad * spread * (1 + 0.1 * Math.sin(t * 0.7 + p.radialPhase));
-      var px = cx + Math.cos(p.ang) * pr * breatheX + Math.sin(t * 0.9 + p.twPhase) * 1.6;
-      var py = cy + Math.sin(p.ang) * pr * breatheY + Math.cos(t * 0.8 + p.twPhase) * 1.6;
-      /* 明るさの波が中心から外へ伝わる */
+      var pr = R * p.rad * spread * (1 + 0.045 * Math.sin(t * 0.7 + p.radialPhase));
+      var px = cx + Math.cos(p.ang) * pr * breatheX + Math.sin(t * 0.9 + p.twPhase) * 1.1;
+      var py = cy + Math.sin(p.ang) * pr * breatheY + Math.cos(t * 0.8 + p.twPhase) * 1.1;
+      /* 明るさの波が中心から外へ伝わる。縁の粒も輪郭が見えるよう
+         薄くなりすぎない減衰にする */
       var rippleWave = 0.82 + 0.36 * Math.sin(t * 1.15 - p.rad * 4.2 + c.phase);
-      var a = p.alpha * (1 - p.rad * 0.56) * bright * wave * rippleWave;
+      var a = p.alpha * (1 - p.rad * 0.34) * bright * wave * rippleWave;
       g.globalAlpha = Math.max(0, Math.min(0.95, a));
       var ps = p.size * scale * (1 + 0.18 * Math.sin(t * p.twSpeed + p.twPhase));
       g.drawImage(p.cool ? spriteCool : spriteWarm, px - ps / 2, py - ps / 2, ps, ps);
@@ -3719,6 +3852,12 @@
      指を離して記録になると、光が飛んでいる間も影は残り、頁が
      ふわっと浮いて現れるのと入れ替わるように消える。指をずらして
      離した場合は記録にならず、影も静かに消える */
+  /* 予感の影の大きさは、新しい玉の大きさの比に合わせる
+     （玉58／82／108px に対して ほのか0.71／ともしび1.0／
+     かがりび1.32）。記録が決まって光が飛ぶ間は、実際の頁の
+     倍率へ滑らかに戻るので、着地で頁と重なったときに
+     大きさが跳ばない */
+  var GHOST_SCALE = { 1: 0.71, 2: 1, 3: 1.32 };
   function ghostTargetPos(amount) {
     var n = dayRecords(state.records, todayKey()).length;
     var nn = n + 1;
@@ -3726,7 +3865,7 @@
     var step = nn > 1
       ? Math.min(15, Math.max(4.5, (stackBoxHeight - maxBoxH - 6) / (nn - 1)))
       : 0;
-    var scale = PAGE_SCALE[amount] || 1;
+    var scale = GHOST_SCALE[amount] || 1;
     var h = stackBoxH * scale;
     var planeRel = stackBoxH * 0.174 + (0 - (nn - 1) / 2) * step;
     return { dx: 0, dy: planeRel - h * 0.174, rot: -0.3 };
@@ -3741,8 +3880,8 @@
     var faceKey = amount + "|" + (document.body.classList.contains("warned") ? "w" : "n");
     if (gs.faceKey !== faceKey) {
       /* 量が変わったら大きさも滑らかに移す（倍率を補間側で戻す） */
-      var oldScale = PAGE_SCALE[gs.amount] || 1;
-      var newScale = PAGE_SCALE[amount] || 1;
+      var oldScale = GHOST_SCALE[gs.amount] || 1;
+      var newScale = GHOST_SCALE[amount] || 1;
       if (gs.amount && gs.mode !== "off") gs.scaleCur *= oldScale / newScale;
       gs.faceKey = faceKey;
       gs.el.innerHTML = "";
@@ -3831,7 +3970,9 @@
     gs.cur.dx += (gs.target.dx - gs.cur.dx) * posK;
     gs.cur.dy += (gs.target.dy - gs.cur.dy) * posK;
     gs.cur.rot += (gs.target.rot - gs.cur.rot) * posK;
-    gs.scaleCur += (1 - gs.scaleCur) * (1 - Math.exp(-dt * 8));
+    var scaleGoal = gs.mode === "flight"
+      ? (PAGE_SCALE[gs.amount] || 1) / (GHOST_SCALE[gs.amount] || 1) : 1;
+    gs.scaleCur += (scaleGoal - gs.scaleCur) * (1 - Math.exp(-dt * 8));
     if (gs.mode === "fade" && gs.alpha < 0.004) {
       gs.mode = "off";
       gs.alpha = 0;
@@ -5074,6 +5215,8 @@
     drawStackReflection(t);
     /* 月明かりの帯は稜線を越えて水面へ届くので、山と海の手前に */
     drawMoonBeam(t, moon, moonR);
+    /* 水面の手前の霧。映り込みと月の道の上を薄く流れる */
+    drawWaterFog(t);
 
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
@@ -5923,7 +6066,8 @@
      切り替えにする */
   var SCREEN_ORDER = ["water", "calendar", "review", "settings"];
   var SCREEN_FADE_MS = 800;
-  var SCREEN_BLUR_PX = 5; /* 画面側のぼかしの最大（数px程度） */
+  var SCREEN_BLUR_PX = 5; /* 現れる画面のぼかしの最大（数px程度） */
+  var SCREEN_OUT_BLUR_PX = 10; /* 消える画面は先に強くぼかして文字を読めなくする */
   var SCENE_BLUR_PX = 6;  /* 背景側のぼかしの最大（パネル画面で静かに引く） */
   var currentScreen = "water";
   var screenOpacity = { water: 1, calendar: 0, review: 0, settings: 0 };
@@ -5974,10 +6118,14 @@
           ((n === currentScreen ? (1 - o) * 8 : -(1 - o) * 4)).toFixed(2) +
           "px,0)";
         /* 透明なほどぼやけ、はっきりするほどぼかしが解ける。
-           終わりきれば filter を外すので文字の読みやすさに
-           影響しない */
+           消える側は現れる側より速く強くぼかすので、前後の文字が
+           重なって二重に読める時間がない。終わりきれば filter を
+           外すので文字の読みやすさに影響しない */
+        var blurPx = n === currentScreen
+          ? (1 - o) * SCREEN_BLUR_PX
+          : Math.min(SCREEN_OUT_BLUR_PX, (1 - o) * SCREEN_OUT_BLUR_PX * 1.6);
         el.style.filter = o >= 0.999 ? "" :
-          "blur(" + ((1 - o) * SCREEN_BLUR_PX).toFixed(2) + "px)";
+          "blur(" + blurPx.toFixed(2) + "px)";
         el.style.zIndex = n === currentScreen ? "2" : "1";
       }
     });
@@ -6065,9 +6213,15 @@
     var step = function (now) {
       if (screenFade !== fade) return; /* 別の行き先に差し替わった */
       var t = Math.min(1, (now - fade.start) / SCREEN_FADE_MS);
-      var e = 0.5 - 0.5 * Math.cos(Math.PI * t); /* ゆっくり出てゆっくり収まる */
+      /* 消える側を先に薄くし、現れる側は少し遅らせて出す。
+         全体の長さ（約0.8秒）とぼやける感じはそのままに、
+         前後の文字が重なって読める瞬間をなくす。途中で行き先が
+         差し替わっても、from の値から同じ曲線でつながる */
+      var eOut = smooth01(t / 0.55);        /* 前半でほぼ消える */
+      var eIn = smooth01((t - 0.22) / 0.78); /* 少し遅れて現れる */
       SCREEN_ORDER.forEach(function (n) {
         var goal = n === fade.to ? 1 : 0;
+        var e = n === fade.to ? eIn : eOut;
         screenOpacity[n] = fade.from[n] + (goal - fade.from[n]) * e;
       });
       applyScreenOpacity();
