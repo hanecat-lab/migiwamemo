@@ -334,21 +334,29 @@
 
   .orbs {
     margin-top: auto;
-    /* 連なりの文字と玉があった頃の下の余白をそのまま残し、玉の位置と
-       水の粒が浮かぶ帯を変えない。連なりは月の輪で表す */
+    /* 連なりの文字と玉があった頃の下の余白をそのまま残し、玉の
+       高さと水の粒が浮かぶ帯を変えない。連なりは月の輪で表す。
+       並びは左へ寄せ、月の下の右側の水面を開けて、月明かりの
+       筋の着地点が玉の光に埋もれないようにする。広い画面では
+       左端に張り付かず、束の置き方に合わせて少し内側へ寄せる */
     margin-bottom: calc(clamp(26px, 6vh, 54px) + 137px
       + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
-    display: flex; align-items: flex-end; justify-content: center;
-    gap: clamp(10px, 5vw, 52px);
-    padding: 0 16px;
+    /* 器は画面幅いっぱいに広げる。親が中央寄せなので、器が
+       内容幅のままだと左余白の分だけ全体が右へ寄ってしまう */
+    align-self: stretch;
+    display: flex; align-items: flex-end; justify-content: flex-start;
+    gap: clamp(4px, 1.2vw, 18px);
+    padding: 0 16px 0 clamp(14px, calc(38vw - 252px), 20vw);
   }
   /* 水辺の玉には名前の表記を出さず、玉だけを見せる。下の余白は
      名前があった頃の高さ（間隔16px＋文字約23px＋下余白6px）を
      そのまま残し、玉の位置とタップ範囲、水の粒が浮かぶ帯を変えない */
   .orb {
     display: flex; flex-direction: column; align-items: center;
-    padding: 26px 4px 45px;
-    min-width: 80px;
+    /* 横の余白は最小限にして3つの玉を左側に収める。玉同士の
+       隙間は gap で保ち、タップ範囲は玉の大きさ分そのまま残る */
+    padding: 26px 1px 45px;
+    min-width: 0;
     touch-action: manipulation;
     -webkit-touch-callout: none;
     user-select: none; -webkit-user-select: none;
@@ -369,8 +377,8 @@
   }
   /* 量の差は一目で分かる大きさの段階にする（ほのか58／ともしび82／
      かがりび108）。ほのかも丸い玉としてはっきり見える大きさから
-     段階を付ける。タップ範囲はボタンの min-width 80px のままなので、
-     ほのかでも押しにくくならない。玉の光はこの器の中に収まるよう
+     段階を付ける。タップ範囲は玉の大きさ分（ほのかでも横60px）
+     あるので、ほのかでも押しにくくならない。玉の光はこの器の中に収まるよう
      描くので、浮遊で下がっても下の水の粒の帯へ被らない */
   .orb[data-amount="1"] .orb-ball { width: 58px; height: 58px; }
   .orb[data-amount="2"] .orb-ball { width: 82px; height: 82px; }
@@ -661,6 +669,7 @@
   .cal-legend .lg3 i { width: 16px; height: 16px; }
   .cal-legend .lgw i { width: 12px; height: 12px; border-radius: 4px; background: rgba(255, 92, 70, .3); box-shadow: none; }
   .cal-note { margin: 12px 0 0; text-align: center; font-size: 12px; color: rgba(200, 220, 250, .6); letter-spacing: .06em; }
+  .cal-note-sub { margin: 6px 0 0; text-align: center; font-size: 11px; color: rgba(200, 220, 250, .42); letter-spacing: .06em; }
 
   /* ---------- 振り返り ---------- */
   .review-period { margin-top: 26px; padding-top: 22px; border-top: 1px solid rgba(170, 205, 255, .14); }
@@ -749,6 +758,9 @@
   }
   .set-row .set-label { font-size: 15px; letter-spacing: .08em; color: #eef4ff; }
   .set-row.water-set-row { flex-direction: column; align-items: stretch; gap: 10px; }
+  .set-row.count-set-row { flex-direction: column; align-items: stretch; gap: 10px; }
+  .count-choices { margin-top: 0; }
+  .count-choices button { padding: 8px 6px; line-height: 1.45; }
   .set-row.water-set-row .stepper { align-self: flex-end; }
   .set-row .set-sub { margin-top: 4px; font-size: 12px; color: rgba(202, 222, 252, .65); letter-spacing: .04em; line-height: 1.6; }
   .stepper { display: inline-flex; align-items: center; gap: 4px; flex: none; }
@@ -1399,8 +1411,8 @@
     #todayChip .chip-memo { max-width: 38px; }
   }
   @media (max-width: 374px) {
-    .orbs { gap: 6px; padding: 0 6px; }
-    .orb { min-width: 72px; padding: 26px 2px 6px; }
+    .orbs { gap: 4px; padding: 0 6px 0 10px; }
+    .orb { min-width: 0; padding: 26px 1px 6px; }
     .orb[data-amount="3"] .orb-ball { width: 98px; height: 98px; }
     .orb[data-amount="2"] .orb-ball { width: 74px; height: 74px; }
     .orb[data-amount="1"] .orb-ball { width: 52px; height: 52px; }
@@ -1471,6 +1483,7 @@
           <span class="lg-water"><span class="lg-water-ml">（ml）</span>水</span>
         </div>
         <p class="cal-note">日をタップすると、その日の光の頁と一覧が開きます</p>
+        <p class="cal-note-sub">削除は、日をタップした中の一覧から</p>
       </div>
     </div>
   </section>
@@ -1558,6 +1571,15 @@
             <button id="waterCoefMinus" type="button" aria-label="目安の係数を減らす">−</button>
             <span class="step-val" id="waterCoefVal">32.5</span>
             <button id="waterCoefPlus" type="button" aria-label="目安の係数を増やす">＋</button>
+          </div>
+        </div>
+        <div class="set-row count-set-row">
+          <div>
+            <div class="set-label">振り返りの数え方</div>
+          </div>
+          <div class="remind-choices count-choices" id="reviewModeChoices" role="group" aria-label="振り返りの数え方">
+            <button type="button" data-review-mode="calendar" aria-pressed="true">週と月で数える</button>
+            <button type="button" data-review-mode="rolling" aria-pressed="false">今日からさかのぼる</button>
           </div>
         </div>
         <div class="set-row">
@@ -1900,13 +1922,38 @@
     return 1 - 0.92 * t;
   }
 
-  /* 直近 days 日間（今日を含む）の振り返り。未来の記録は数えない。
-     平均の間隔は、ともしび以上の日同士の間隔のうち、後の日がこの期間に
-     入るものの平均（期間の直前のともしび以上の日も起点になる） */
-  function periodSummary(records, today, days, warnDays) {
-    var start = addDaysKey(today, -(days - 1));
-    var prevStart = addDaysKey(today, -(days * 2 - 1));
-    var prevEnd = addDaysKey(today, -days);
+  /* 振り返りの期間の取り方。mode が "calendar"（週と月で数える）なら
+     7日間は今週の日曜日から今日まで、30日間は今月1日から今日まで。
+     それ以外（"rolling"、今日からさかのぼる）は今日を含む直近
+     days 日間。比べる相手は同じ数え方の前の期間（先週／先月、または
+     直前の days 日間）で、未来の日はどちらも数えない */
+  function reviewPeriodRange(today, days, mode) {
+    var start, prevStart, prevEnd;
+    if (mode === "calendar" && days === 7) {
+      start = addDaysKey(today, -keyToDate(today).getDay());
+      prevStart = addDaysKey(start, -7);
+      prevEnd = addDaysKey(start, -1);
+    } else if (mode === "calendar" && days === 30) {
+      start = today.slice(0, 8) + "01";
+      prevEnd = addDaysKey(start, -1);
+      prevStart = prevEnd.slice(0, 8) + "01";
+    } else {
+      start = addDaysKey(today, -(days - 1));
+      prevStart = addDaysKey(today, -(days * 2 - 1));
+      prevEnd = addDaysKey(today, -days);
+    }
+    return { start: start, end: today, prevStart: prevStart, prevEnd: prevEnd,
+      span: diffDays(today, start) + 1 };
+  }
+
+  /* 振り返りの集計。期間は reviewPeriodRange で決まり、未来の記録は
+     数えない。平均の間隔は、ともしび以上の日同士の間隔のうち、後の日が
+     この期間に入るものの平均（期間の直前のともしび以上の日も起点になる） */
+  function periodSummary(records, today, days, warnDays, mode) {
+    var range = reviewPeriodRange(today, days, mode);
+    var start = range.start;
+    var prevStart = range.prevStart;
+    var prevEnd = range.prevEnd;
     var counts = { 1: 0, 2: 0, 3: 0 };
     var total = 0, litDays = 0, mediumDays = 0, warnDayCount = 0, prevTotal = 0;
     var hasBefore = false;
@@ -1921,7 +1968,7 @@
       if (hasMedium(records, k)) mediumDays++;
       list.forEach(function (r) { counts[r.amount]++; total++; });
     });
-    for (var i = 0; i < days; i++) {
+    for (var i = 0; i < range.span; i++) {
       if (isWarningDay(records, addDaysKey(start, i), warnDays)) warnDayCount++;
     }
     var mediumKeys = Object.keys(records).filter(function (k) {
@@ -1935,7 +1982,7 @@
       ? gaps.reduce(function (a, b) { return a + b; }, 0) / gaps.length
       : null;
     return {
-      start: start, end: today, days: days,
+      start: start, end: today, days: days, span: range.span,
       total: total, counts: counts, litDays: litDays,
       mediumDays: mediumDays, warnDayCount: warnDayCount,
       avgGap: avgGap, prevTotal: prevTotal, hasBefore: hasBefore
@@ -2282,18 +2329,20 @@
     var v = Math.round(Math.max(0, Number(ml) || 0) / 75) * 0.5;
     return v % 1 === 0 ? String(v) : v.toFixed(1);
   }
-  /* 直近 days 日間の水の粒。合計と、その日の目安に届いた日数 */
-  function waterPeriodSummary(water, weights, coef, today, days) {
-    var start = addDaysKey(today, -(days - 1));
+  /* 振り返りの期間（reviewPeriodRange）の水の粒。
+     合計と、その日の目安に届いた日数 */
+  function waterPeriodSummary(water, weights, coef, today, days, mode) {
+    var range = reviewPeriodRange(today, days, mode);
+    var start = range.start;
     var totalMl = 0, reachedDays = 0, litDays = 0;
-    for (var i = 0; i < days; i++) {
+    for (var i = 0; i < range.span; i++) {
       var key = addDaysKey(start, i);
       var ml = waterDayMl(water, key);
       totalMl += ml;
       if (ml > 0) litDays++;
       if (ml >= waterGoalMlForDay(weights, coef, key)) reachedDays++;
     }
-    return { start: start, end: today, days: days,
+    return { start: start, end: today, days: days, span: range.span,
       totalMl: totalMl, reachedDays: reachedDays, litDays: litDays };
   }
 
@@ -2305,6 +2354,7 @@
     if (typeof s.sound === "boolean") out.sound = s.sound;
     if (typeof s.forceMotion === "boolean") out.forceMotion = s.forceMotion;
     if (typeof s.tidePanelOpen === "boolean") out.tidePanelOpen = s.tidePanelOpen;
+    if (s.reviewMode === "calendar" || s.reviewMode === "rolling") out.reviewMode = s.reviewMode;
     if (isFinite(Number(s.waterCoef)) && s.waterCoef !== null &&
         s.waterCoef !== undefined && s.waterCoef !== "") {
       out.waterCoef = sanitizeWaterCoef(s.waterCoef);
@@ -2328,7 +2378,15 @@
      書き出し・読み込みで同じ形を使い、ここで検証して整える。
      項目が欠けていれば既定値で補い、範囲外の値は収める。
      帯の状態そのものが入っていない（旧形式）場合は null を返し、
-     読み込み側では今の状態を変えない */
+     読み込み側では今の状態を変えない。
+     v:5 は、付け根を月の下の濃い雲の切れ目に隠し、着地点を
+     水面に広く散らして月を中心に扇状に開き、各筋が水面へ
+     近づくにつれて2〜3倍へ徐々に太くなる台形の形。筋そのものは
+     山の稜線で止まり、水面では着地点から手前へ揺れる映り込みに
+     変わる（描き方の変更で、保存する形は v:4 と同じ）。筋がほぼ
+     平行な縦線に見えた v:3 以前（v のない旧形式も含む）は、
+     扇状に開いて先太りになる新しい形へここで作り替えるので、
+     読み込んだ時点で新しい形になって保存し直される */
   function sanitizeMoonBeam(m) {
     if (!m || typeof m !== "object" || Array.isArray(m)) return null;
     function num(v, lo, hi, def) {
@@ -2336,7 +2394,9 @@
       if (!isFinite(v)) return def;
       return Math.round(Math.max(lo, Math.min(hi, v)) * 10000) / 10000;
     }
+    var isV4 = m.v === 4 || m.v === 5;
     var out = {
+      v: 5,
       active: m.active === true,
       lastReturnHadBeam: m.lastReturnHadBeam === true,
       dur: num(m.dur, 8, 13, 10.2),
@@ -2346,30 +2406,123 @@
       yOffR: num(m.yOffR, -0.6, 0.9, 0.15),
       density: num(m.density, 0.4, 1.1, 0.85),
       wob: num(m.wob, 0, Math.PI * 2, 0),
+      /* srcOffX・srcOffY・tilt は旧形式の読み込み互換のために残す。
+         v:5 では付け根と着地点は月と画面の位置から導くので使わない */
       srcOffX: num(m.srcOffX, -1.6, 1, -0.3),
       srcOffY: num(m.srcOffY, 0, 1.4, 0.65),
       tilt: num(m.tilt, -0.45, 0.2, -0.12),
-      landFrac: num(m.landFrac, 0.04, 0.35, 0.16),
+      /* 着地点の深さの中心（水平線からの割合）。扇状に開くため
+         水平線寄りの浅い水面に置き、筋ごとに depthOff だけ
+         前後へ散らすので、着地点同士が離れる。旧形式の深い
+         着地点は浅い範囲へ寄せて読み込む */
+      landFrac: isV4 ? num(m.landFrac, 0.14, 0.24, 0.19)
+        : Math.round((0.15 + 0.08 * Math.max(0, Math.min(1,
+            (num(m.landFrac, 0.18, 0.40, 0.31) - 0.18) / 0.22))) * 10000) / 10000,
+      /* 着地点の集まりの中心の横のずれ（月半径の倍数）。月の真下
+         から少しだけずらして、毎回同じ場所に落ちないようにする */
+      landShiftR: num(m.landShiftR, -0.25, 0.25, 0),
       topWR: num(m.topWR, 0.6, 2, 1.2),
       spread: num(m.spread, 1.6, 4, 2.8),
       phase: num(m.phase, 0, Math.PI * 2, 0)
     };
+    /* 光の筋。付け根は月の下の雲の切れ目近くに寄せ（rootU：
+       -1〜1の並びの位置で、実際の横位置は画面幅と月半径から
+       導く）、着地点は水面に広く散らす（landU：横の並び、
+       depthOff：深さの前後のずれ）3〜5本。付け根の間隔より
+       着地点の間隔がずっと広いので、月を中心に扇状に開く。
+       太さ（w）・明るさ（a）・長さ（len、付け根から着地点
+       までの距離に対する割合で、1未満は途中で消える）・
+       伸び始める遅れ（delay）・水面へ向けての太さの広がり
+       （flare、付け根に対する倍率で2〜3倍）・明るさのむらの
+       位相（ph）・付け根の高さの小さなずれ（rootDip）を持つ。
+       off は rootU と同じ並びの位置で、旧形式との互換のために残す */
     var streaks = [];
     if (Array.isArray(m.streaks)) {
-      m.streaks.slice(0, 4).forEach(function (s) {
-        if (!s || typeof s !== "object") return;
+      m.streaks.slice(0, 5).forEach(function (st) {
+        if (!st || typeof st !== "object") return;
+        var rootU = num(st.rootU, -1, 1, num(st.off, -1, 1, 0));
         streaks.push({
-          off: num(s.off, -0.8, 0.8, 0.4),
-          w: num(s.w, 0.15, 0.8, 0.4),
-          a: num(s.a, 0.1, 1, 0.5),
-          len: num(s.len, 0.6, 1, 0.95)
+          off: rootU,
+          rootU: rootU,
+          landU: num(st.landU, -1, 1, rootU),
+          depthOff: num(st.depthOff, -0.09, 0.09, 0),
+          rootDip: num(st.rootDip, -0.12, 0.16, 0),
+          ang: num(st.ang, -0.18, 0.18, 0),
+          w: num(st.w, 0.05, 0.5, 0.2),
+          a: num(st.a, 0.08, 1, 0.6),
+          len: num(st.len, 0.5, 1, 0.96),
+          delay: num(st.delay, 0, 0.6, Math.abs(rootU) * 0.15),
+          flare: num(st.flare, 1.1, 3.0, 2.5),
+          ph: num(st.ph, 0, Math.PI * 2, Math.abs(rootU) * 2.4)
         });
       });
     }
-    out.streaks = streaks.length ? streaks : [
-      { off: -0.43, w: 0.42, a: 0.52, len: 0.95 },
-      { off: 0.43, w: 0.38, a: 0.47, len: 0.92 }
-    ];
+    /* v:5 として使えるのは、付け根と着地点が実際に散っていて
+       太さの最大と最小が3倍以上離れ、どの筋も水面へ向けて
+       2倍以上太くなる形だけ。それ以外（v:3 以前の平行な筋・
+       均等な太さ・筋なし）は作り替える */
+    var usable = false;
+    if (isV4 && streaks.length >= 3) {
+      var rMin = 1, rMax = -1, lMin = 1, lMax = -1, wMin = 9, wMax = 0;
+      var flareMin = 9;
+      streaks.forEach(function (st) {
+        rMin = Math.min(rMin, st.rootU); rMax = Math.max(rMax, st.rootU);
+        lMin = Math.min(lMin, st.landU); lMax = Math.max(lMax, st.landU);
+        wMin = Math.min(wMin, st.w); wMax = Math.max(wMax, st.w);
+        flareMin = Math.min(flareMin, st.flare);
+      });
+      usable = (rMax - rMin >= 1.55) && (lMax - lMin >= 1.55) &&
+        (wMax >= wMin * 3) && flareMin >= 2.05;
+    }
+    if (usable) {
+      out.streaks = streaks;
+    } else {
+      /* 旧形式は、付け根を月の下に寄せ着地点を広く散らして
+         扇状に開き、各筋が水面へ向けて2〜3倍へ太くなる形へ
+         作り替える。太さの最大と最小は3倍以上離し、水面まで
+         届かない筋を1本混ぜる。両端の着地点は浅い水面に置く
+         ので、扇の開きが角度として表れる。位相から決定的に
+         選ぶので、読み込み直しても同じ形になる */
+      var count = streaks.length >= 3 ? streaks.length : 4;
+      var tiers = {
+        3: { w: [1, 0.27, 0.58], a: [0.95, 0.40, 0.68], len: [1, 0.72, 0.96],
+             rootU: [-1, -0.08, 1], landU: [-1, 0.12, 1],
+             depthOff: [-0.062, 0.058, -0.055] },
+        4: { w: [0.55, 1, 0.26, 0.72], a: [0.66, 1, 0.38, 0.82],
+             len: [0.94, 1, 0.68, 0.98],
+             rootU: [-1, -0.36, 0.30, 1], landU: [-1, -0.30, 0.38, 1],
+             depthOff: [-0.062, 0.058, -0.048, -0.058] },
+        5: { w: [0.50, 0.78, 0.25, 1, 0.42], a: [0.60, 0.82, 0.36, 0.98, 0.52],
+             len: [0.90, 0.97, 0.66, 1, 0.80],
+             rootU: [-1, -0.52, -0.02, 0.48, 1],
+             landU: [-1, -0.46, 0.06, 0.52, 1],
+             depthOff: [-0.062, 0.058, -0.052, 0.062, -0.058] }
+      }[count];
+      var rot = Math.floor(out.phase * 1.7 + out.wob) % count;
+      var order = tiers.w.map(function (wt, i) { return (i + rot) % count; });
+      /* 一番太い筋が右端（水滴側）には来ないようにする */
+      if (tiers.w[order[count - 1]] === 1) {
+        var mid = Math.floor(count / 2);
+        var tmpO = order[count - 1]; order[count - 1] = order[mid]; order[mid] = tmpO;
+      }
+      out.streaks = tiers.w.map(function (wt, i) {
+        var j = order[i];
+        return {
+          off: tiers.rootU[i],
+          rootU: tiers.rootU[i],
+          landU: tiers.landU[i],
+          depthOff: tiers.depthOff[i],
+          rootDip: Math.round((((out.phase + i * 0.71) % 1) * 0.14 - 0.04) * 10000) / 10000,
+          ang: 0,
+          w: Math.round(0.30 * tiers.w[j] * 10000) / 10000,
+          a: Math.round(0.95 * tiers.a[j] * 10000) / 10000,
+          len: tiers.len[j],
+          delay: Math.round((0.04 + 0.22 * (1 - tiers.a[j])) * 10000) / 10000,
+          flare: Math.round((2.15 + 0.75 * ((j * 0.37 + out.phase * 0.13) % 1)) * 10000) / 10000,
+          ph: Math.round(((out.phase + i * 1.93) % (Math.PI * 2)) * 10000) / 10000
+        };
+      });
+    }
     if (Array.isArray(m.puffs) && m.puffs.length >= 8) {
       var puffs = [];
       m.puffs.slice(0, 48).forEach(function (pf) {
@@ -2385,14 +2538,17 @@
     }
     if (Array.isArray(m.motes) && m.motes.length >= 4) {
       var motes = [];
-      m.motes.slice(0, 40).forEach(function (mt) {
+      m.motes.slice(0, 24).forEach(function (mt) {
         if (!mt || typeof mt !== "object") return;
         motes.push({
           u: num(mt.u, 0, 1, 0),
           off: num(mt.off, -1, 1, 0),
-          speed: num(mt.speed, 0.005, 0.08, 0.028),
-          r: num(mt.r, 0.5, 3, 1.5),
-          ph: num(mt.ph, 0, Math.PI * 2, 0)
+          speed: num(mt.speed, 0.01, 0.09, 0.06),
+          r: num(mt.r, 0.5, 3, 1.4),
+          ph: num(mt.ph, 0, Math.PI * 2, 0),
+          /* どの筋の中を流れるか。旧形式にはないので -1（出すときに割り振る） */
+          ray: (typeof mt.ray === "number" && isFinite(mt.ray))
+            ? Math.max(0, Math.min(4, Math.round(mt.ray))) : -1
         });
       });
       if (motes.length >= 4) out.motes = motes;
@@ -2475,7 +2631,7 @@
       app: "hikari-migiwa",
       version: 4,
       exportedAt: exportedAt,
-      settings: { warnDays: state.settings.warnDays, sound: state.settings.sound, forceMotion: !!state.settings.forceMotion, tidePanelOpen: state.settings.tidePanelOpen !== false, waterCoef: sanitizeWaterCoef(state.settings.waterCoef) },
+      settings: { warnDays: state.settings.warnDays, sound: state.settings.sound, forceMotion: !!state.settings.forceMotion, tidePanelOpen: state.settings.tidePanelOpen !== false, waterCoef: sanitizeWaterCoef(state.settings.waterCoef), reviewMode: state.settings.reviewMode === "rolling" ? "rolling" : "calendar" },
       moonBeam: sanitizeMoonBeam(state.moonBeam) || { active: false, lastReturnHadBeam: false },
       records: records,
       weights: sanitizeWeights(state.weights, null, fallbackTime),
@@ -2515,7 +2671,7 @@
     weights: [],
     water: [],
     tide: defaultTide(),
-    settings: { warnDays: 3, sound: true, forceMotion: false, tidePanelOpen: true, waterCoef: 32.5 },
+    settings: { warnDays: 3, sound: true, forceMotion: false, tidePanelOpen: true, waterCoef: 32.5, reviewMode: "calendar" },
     moonBeam: { active: false, lastReturnHadBeam: false }
   };
   function applyMotionSetting() {
@@ -2551,6 +2707,7 @@
             if (typeof checked.settings.forceMotion === "boolean") state.settings.forceMotion = checked.settings.forceMotion;
             if (typeof checked.settings.tidePanelOpen === "boolean") state.settings.tidePanelOpen = checked.settings.tidePanelOpen;
             if (isFinite(Number(checked.settings.waterCoef))) state.settings.waterCoef = sanitizeWaterCoef(checked.settings.waterCoef);
+            if (checked.settings.reviewMode) state.settings.reviewMode = checked.settings.reviewMode;
           }
           /* 旧形式（1日1件）だった場合は、複数件の形へ移行して保存し直す */
           saveState();
@@ -2575,6 +2732,7 @@
     reviewBody: $("reviewBody"),
     warnVal: $("warnVal"), warnMinus: $("warnMinus"), warnPlus: $("warnPlus"),
     soundSwitch: $("soundSwitch"), motionSwitch: $("motionSwitch"), setSummary: $("setSummary"),
+    reviewModeChoices: $("reviewModeChoices"),
     sheetBackdrop: $("sheetBackdrop"), sheetTitle: $("sheetTitle"), sheetSub: $("sheetSub"),
     sheetTime: $("sheetTime"), sheetMemo: $("sheetMemo"),
     sheetSave: $("sheetSave"), sheetClear: $("sheetClear"), sheetClose: $("sheetClose"),
@@ -2732,6 +2890,13 @@
     els.soundSwitch.setAttribute("aria-checked", state.settings.sound ? "true" : "false");
     els.motionSwitch.setAttribute("aria-pressed", state.settings.forceMotion ? "true" : "false");
     els.motionSwitch.setAttribute("aria-checked", state.settings.forceMotion ? "true" : "false");
+    if (els.reviewModeChoices) {
+      els.reviewModeChoices.querySelectorAll("[data-review-mode]").forEach(function (btn) {
+        btn.setAttribute("aria-pressed",
+          btn.getAttribute("data-review-mode") === (state.settings.reviewMode === "rolling" ? "rolling" : "calendar")
+            ? "true" : "false");
+      });
+    }
     renderWaterDrops();
     els.waterCoefVal.textContent = sanitizeWaterCoef(state.settings.waterCoef).toFixed(1);
     els.waterCoefMinus.disabled = sanitizeWaterCoef(state.settings.waterCoef) <= 30;
@@ -3848,14 +4013,16 @@
   }
   function updateMoonCloud(dt) {
     if (reducedMotion) {
-      /* 光の帯は表示しないが、記録された状態は消さない。
-         環境が戻れば、そのまま表示が再開する */
-      moonCloud = null; beamGlowStrength = 0;
-      cloudDim = 0; moonCloudTimer = 0; return;
+      /* 横切る雲は出さない。月明かりの筋は短く静かな形で残るので、
+         その進行（タブを離れたときの引き）だけは進める */
+      moonCloud = null; moonCloudTimer = 0;
+      updateMoonBeam(dt);
+      if (!moonBeam) cloudDim = 0;
+      return;
     }
-    /* 停滞する雲と月明かりの帯が主の間は、横切る雲は出さない。
-       すでに横切っていた雲は帯の雲へ譲って静かに消え、次に出る
-       までの間隔も帯が終わってから数え直す */
+    /* 停滞する雲と月明かりの筋が主の間は、横切る雲は出さない。
+       すでに横切っていた雲は筋の雲へ譲って静かに消え、次に出る
+       までの間隔も筋が終わってから数え直す */
     updateMoonBeam(dt);
     if (moonBeam) {
       if (moonCloud) {
@@ -3972,24 +4139,177 @@
       ctx.restore();
     }
   }
-  /* ---------- 停滞する雲と月明かりの帯 ----------
+  /* ---------- 停滞する雲と月明かりの筋 ----------
      タブを切り替えて水辺へ戻ったとき、ランダムで（目安3〜4割、
      直前の復帰で出たら次は出にくく）起こる場面。薄い雲の帯が月の
-     あたりに停滞してゆっくり漂い、月明かりが雲の薄い部分から
-     帯状に伸びて水面まで届く。帯が届いた水面では映り込みが
-     明るくなり、月の道が帯に合わせて手前へ伸びる。角度・位置・
-     幅・濃さは毎回少し変える。一度出たら時間では消えず、雲の
-     漂いと帯・映り込みの揺らめきを保ったまま、タブを切り替えて
-     水辺を離れるまで出続ける。出ている状態（パラメータと出て
-     いるかどうか）は記録し、開き直したときはその帯を復元する。
-     タブを切り替えて終わったことも記録し、次に開いたときは
-     帯なしから始まる。横切る通常の雲とは重ならない
-     （updateMoonCloud 側で譲らせる）。視差効果を減らす環境
-     （reducedMotion）では表示しないが、記録は消さない */
+     あたりに停滞してゆっくり漂い、雲の切れ目（銀色に光る縁）を
+     透かして、月明かりが3〜5本の筋に分かれて約3〜4秒かけて
+     少しずつ伸びる。筋の付け根は月の下の雲の切れ目近くに
+     寄せ、着地点は水平線寄りの開けた水面に広く散らすので、
+     筋は平行な縦線にならず月を中心に扇状に開き、筋と筋の
+     間に空の暗さが見える。各筋は付け根では細く、水面へ
+     近づくにつれて2〜3倍へ徐々に太くなる台形の光で、太く
+     なるにつれて明るさは少し落ちて広がって薄まる。着地点は
+     左へ寄せた玉の上端より上の水面に置き、玉とその映り込みに
+     重ならない。筋は1本ごとに太さ・明るさ・長さが違い
+     （太さの最大と最小は3倍以上離し、平均は細くする）、
+     水面まで届く筋と途中で消える筋が混ざる。
+     筋そのものは山の稜線で止まり（稜線の近くでは明るさが落ちて
+     山に遮られる）、山と水面を素通りしない。水面では筋の続き
+     ではなく、着地点から手前へ波で揺れる映り込みとして伸び、
+     遠いほど明るく手前ほど淡く広がる。付け根は月の下の濃い雲の
+     帯に隠れ、切れ目の銀色の縁から漏れる形になる。
+     筋の中では小さな光の粒が雲の切れ目から稜線へゆっくり流れ、
+     稜線で消える。位置・幅・濃さ・筋の本数は毎回少し
+     変える。一度出たら時間では消えず、雲の漂いと筋・映り込みの
+     揺らめきを保ったまま、タブを切り替えて水辺を離れるまで
+     出続ける。出ている状態（パラメータと出ているかどうか）は
+     記録し、開き直したときはその筋を復元する。タブを切り替えて
+     終わったことも記録し、次に開いたときは筋なしから始まる。
+     横切る通常の雲とは重ならない（updateMoonCloud 側で譲らせる）。
+     視差効果を減らす環境（reducedMotion）では、短い筋と光る雲の
+     縁だけが静かに現れ、粒は流れない */
   var moonBeam = null;
   var beamGlowX = 0, beamGlowWidth = 0, beamGlowStrength = 0; /* 水面側が読む */
+  /* かがりび（一番右の玉）の右端のxと上端のy。扇状に広げた
+     着地点の左側は玉の横に来るので、着地点の深さは玉の上端
+     より上の開けた水面に収める。玉の位置は画面の大きさで
+     変わるので実測して覚え、水辺が見えていない間は最後の値を
+     保つ。0はまだ測れていない印 */
+  var beamOrbRightX = 0, beamOrbTopY = 0, beamOrbBottomY = 0;
+  /* 水の粒の列（数の表示と水滴ボタン）の左端と上端。水面の
+     映り込みを手前へ伸ばすとき、この列と玉・輪・鶴に重ならない
+     範囲で止めるために実測する。0はまだ測れていない印 */
+  var beamDropLeftX = 0, beamDropTopY = 0;
+  function refreshBeamOrbRight() {
+    var balls = document.querySelectorAll("#screen-water .orb .orb-ball");
+    if (balls.length < 3) return;
+    var r3 = balls[2].getBoundingClientRect();
+    if (r3.width <= 0) return;
+    /* 玉は浮遊で上下するので、実測の上端をそのまま使うと着地点
+       まで一緒に上下してしまう。浮遊の transform を除いた
+       レイアウト上の位置を測り、着地点の深さを安定させる */
+    var left = 0, top = 0, el = balls[2];
+    while (el) { left += el.offsetLeft; top += el.offsetTop; el = el.offsetParent; }
+    beamOrbRightX = left + balls[2].offsetWidth;
+    beamOrbTopY = top;
+    beamOrbBottomY = top + balls[2].offsetHeight;
+    var drops = document.querySelector("#screen-water .water-drops");
+    if (drops && drops.offsetWidth > 0) {
+      var dLeft = 0, dTop = 0, dEl = drops;
+      while (dEl) { dLeft += dEl.offsetLeft; dTop += dEl.offsetTop; dEl = dEl.offsetParent; }
+      beamDropLeftX = dLeft;
+      beamDropTopY = dTop;
+    }
+  }
+  /* 山の稜線の上端（3層のうち一番高い所）の画面y。場面の山の
+     描画と同じ ridgeLayers の形から導くので、筋の止まる位置が
+     見えているシルエットと一致する。山がまだ用意できていない
+     ときは水平線で止める */
+  function beamRidgeTopY(x) {
+    if (typeof ridgeLayers === "undefined" || !ridgeLayers.length) return horizonY;
+    var u = clampV(x / Math.max(W, 1), 0, 1), top = horizonY + 3;
+    for (var i = 0; i < ridgeLayers.length; i++) {
+      var y = ridgeY(ridgeLayers[i], u);
+      if (y < top) top = y;
+    }
+    return top;
+  }
   var lastReturnHadBeam = false; /* 連続で出ないよう、直前の復帰の結果を覚える */
   function smooth01(x) { x = clampV(x, 0, 1); return x * x * (3 - 2 * x); }
+  /* 筋が伸び始める時刻と、伸びきるまでの時間（秒）。雲が寄る間に
+     縁が光り始め、筋はそこから約3.4秒かけて水面へ届く */
+  var BEAM_EXTEND_START = 0.35, BEAM_EXTEND_DUR = 3.4;
+  /* 伸びの緩急。直線成分を残すので、始まりも終わりも速度が
+     止まらず、途中で停滞しない連続した伸びになる */
+  function beamExtendEased(raw) {
+    raw = clampV(raw, 0, 1);
+    return raw * 0.38 + 0.62 * smooth01(raw);
+  }
+  /* 筋を新しく作る。3〜5本で、付け根は月の下の雲の切れ目
+     近くに寄せ（rootU -1〜1、実際の広がりは着地点よりずっと
+     狭い）、着地点は横と深さの両方へ広く散らす（landU・
+     depthOff）ので、筋は月を中心に扇状に開く。間隔は不均等に
+     し、太さ・明るさ・長さも1本ごとにばらつかせる。各筋は
+     水面へ向けて2〜3倍へ太くなる（flare）台形で、太さの最大と
+     最小は3倍以上離し、平均は細くするので、太くなっても筋と
+     筋の間に空の暗さが残る。明るい筋と淡い筋、水面まで届く
+     筋と途中で消える筋を混ぜる */
+  function makeBeamRays() {
+    var r = Math.random();
+    var count = r < 0.25 ? 3 : (r < 0.7 ? 4 : 5);
+    /* 並びの位置を不均等に割り振る。両端は -1 と 1 に置くので、
+       付け根の広がりと着地点の広がりは毎回確保される */
+    function spreadUs(wLo, wHi) {
+      var weights = [], wSum = 0, i;
+      for (i = 0; i < count - 1; i++) {
+        weights.push(rand(wLo, wHi));
+        wSum += weights[i];
+      }
+      var us = [-1];
+      for (i = 0; i < count - 1; i++) {
+        us.push(us[i] + (weights[i] / wSum) * 2);
+      }
+      us[count - 1] = 1;
+      return us;
+    }
+    var rootUs = spreadUs(0.8, 1.25);
+    /* 着地点の横間隔はほぼ均等に保つ。深さの前後の散らしと
+       合わせて、どの着地点同士も離れるようにするため */
+    var landUs = spreadUs(0.97, 1.03);
+    /* 着地点の深さは前後に交互へ散らす。横の間隔と合わせて
+       着地点同士が離れ、水面で1点に集まらない。両端は浅い
+       水面に置くので、扇の両端の角度がはっきり開く */
+    var depthOffs = [];
+    for (var d = 0; d < count; d++) {
+      var shallow = (d === 0 || d === count - 1 || d % 2 === 0);
+      depthOffs.push((shallow ? -1 : 1) * rand(0.052, 0.070));
+    }
+    /* 太さの段階。1本は太く、1本は細く（最大と最小は3倍以上）、
+       残りはその間に散らす。並び順は混ぜるが、一番太い筋が
+       右端（水滴側）には来ないようにする */
+    var wTiers = [1, rand(0.22, 0.30)];
+    while (wTiers.length < count) wTiers.push(rand(0.38, 0.72));
+    var i, j, tmp;
+    for (i = wTiers.length - 1; i > 0; i--) {
+      j = Math.floor(Math.random() * (i + 1));
+      tmp = wTiers[i]; wTiers[i] = wTiers[j]; wTiers[j] = tmp;
+    }
+    if (wTiers[count - 1] === 1) {
+      var mid = Math.floor(count / 2);
+      tmp = wTiers[count - 1]; wTiers[count - 1] = wTiers[mid]; wTiers[mid] = tmp;
+    }
+    /* 長さ。少なくとも2本は水面まで届き、1本は途中で消える */
+    var lens = [rand(0.97, 1), rand(0.97, 1), rand(0.62, 0.80)];
+    while (lens.length < count) lens.push(rand(0.78, 1));
+    for (i = lens.length - 1; i > 0; i--) {
+      j = Math.floor(Math.random() * (i + 1));
+      tmp = lens[i]; lens[i] = lens[j]; lens[j] = tmp;
+    }
+    /* 付け根の太さは今までより細くし、水面側で2〜3倍へ広げる
+       ので、水面側の太さは今までと同程度に収まる */
+    var baseW = rand(0.24, 0.30), baseA = rand(0.88, 1);
+    var rays = [];
+    for (i = 0; i < count; i++) {
+      /* 明るさは太さにゆるく連動させつつ、同じ順にはしない */
+      var aTier = clampV(wTiers[i] * rand(0.72, 1.18), 0.30, 1);
+      rays.push({
+        off: rootUs[i],
+        rootU: rootUs[i],
+        landU: landUs[i],
+        depthOff: depthOffs[i],
+        rootDip: rand(-0.04, 0.10),
+        ang: 0,
+        w: baseW * wTiers[i],
+        a: baseA * aTier,
+        len: lens[i],
+        delay: rand(0, 0.30) * (1.25 - aTier * 0.55),
+        flare: rand(2.15, 2.90), /* 水面へ向けて2〜3倍へ太くなる倍率も筋ごとに変える */
+        ph: rand(0, Math.PI * 2)
+      });
+    }
+    return rays;
+  }
   function beamSprite() {
     var col = mixC(palColor("moon"), palColor("glow"), 0.35);
     return makeSoftSprite((col[0] | 0) + "," + (col[1] | 0) + "," + (col[2] | 0));
@@ -3999,13 +4319,13 @@
   function persistMoonBeamState(active) {
     if (moonBeam) {
       state.moonBeam = sanitizeMoonBeam({
+        v: 5,
         active: active,
         lastReturnHadBeam: true,
         dur: moonBeam.dur, dir: moonBeam.dir, lenR: moonBeam.lenR,
         centerOffR: moonBeam.centerOffR, yOffR: moonBeam.yOffR,
         density: moonBeam.density, wob: moonBeam.wob,
-        srcOffX: moonBeam.srcOffX, srcOffY: moonBeam.srcOffY,
-        tilt: moonBeam.tilt, landFrac: moonBeam.landFrac,
+        landFrac: moonBeam.landFrac, landShiftR: moonBeam.landShiftR,
         topWR: moonBeam.topWR, spread: moonBeam.spread,
         phase: moonBeam.phase, streaks: moonBeam.streaks,
         puffs: moonBeam.puffs, motes: moonBeam.motes
@@ -4042,16 +4362,32 @@
         });
       }
     }
-    var motesInBeam = s && s.motes ? s.motes : null;
-    if (!motesInBeam) {
+    /* 筋は3〜5本。記録があればそのまま復元する（旧形式は
+       sanitizeMoonBeam の時点で扇状に開いて先太りになる新しい
+       形へ作り替え済み）。記録なしでは新しく作る */
+    var rays = (s && s.streaks && s.streaks.length >= 3) ? s.streaks : makeBeamRays();
+    var motesInBeam = s && s.motes ? s.motes.slice(0, 16) : null;
+    if (motesInBeam) {
+      motesInBeam = motesInBeam.map(function (m, i) {
+        return {
+          u: m.u,
+          off: clampV(m.off, -0.6, 0.6),
+          /* 旧形式の遅い粒は、筋を流れる速さへ寄せる */
+          speed: m.speed < 0.04 ? 0.045 + (m.speed / 0.04) * 0.03 : m.speed,
+          r: m.r, ph: m.ph,
+          ray: (m.ray >= 0 && m.ray < rays.length) ? m.ray : i % rays.length
+        };
+      });
+    } else {
       motesInBeam = [];
-      for (var k = 0; k < 22; k++) {
+      for (var k = 0; k < 14; k++) {
         motesInBeam.push({
           u: Math.random(),
-          off: (Math.random() + Math.random() - 1) * 0.72,
-          speed: rand(0.016, 0.04), /* 帯の中をゆっくり降りる */
-          r: rand(0.9, 2.1),
-          ph: rand(0, Math.PI * 2)
+          off: (Math.random() + Math.random() - 1) * 0.55,
+          speed: rand(0.045, 0.075), /* 筋に沿って雲の縁から水面へゆっくり流れる */
+          r: rand(0.9, 1.9),
+          ph: rand(0, Math.PI * 2),
+          ray: k % rays.length
         });
       }
     }
@@ -4069,26 +4405,23 @@
       density: s ? s.density : rand(0.72, 1),
       wob: s ? s.wob : rand(0, Math.PI * 2),
       puffs: puffs,
-      /* 光の帯の出どころ（雲の薄い部分）と向き。月は右寄りなので、
-         帯は主に左下へ傾き、傾きと着地点は毎回少し変わる */
-      srcOffX: s ? s.srcOffX : rand(-1.1, 0.5),
-      srcOffY: s ? s.srcOffY : rand(0.35, 1.0),
-      tilt: s ? s.tilt : rand(-0.30, 0.05),
-      landFrac: s ? s.landFrac : rand(0.10, 0.22), /* 水面のどこへ届くか（水平線からの深さ） */
+      /* 着地点は水平線寄りの開けた水面に広く散らす（横の範囲は
+         画面幅から導き、深さは玉の上端より上に収める。深さの
+         中心と横の小さなずれだけ毎回少し変える）。付け根は月の
+         下の雲の切れ目近くに寄せるので、筋は扇状に開く */
+      landFrac: s ? s.landFrac : rand(0.16, 0.22), /* 着地点の深さの中心（水平線からの深さ） */
+      landShiftR: s ? s.landShiftR : rand(-0.15, 0.15),
       topWR: s ? s.topWR : rand(0.95, 1.5),     /* 帯の付け根の半分の幅（月半径の倍数） */
       spread: s ? s.spread : rand(2.3, 3.3),     /* 水面へ届く頃の広がり */
       phase: s ? s.phase : rand(0, Math.PI * 2),
-      streaks: s ? s.streaks : [
-        { off: rand(-0.52, -0.34), w: rand(0.34, 0.5), a: rand(0.4, 0.65), len: rand(0.9, 1) },
-        { off: rand(0.34, 0.52), w: rand(0.3, 0.46), a: rand(0.35, 0.6), len: rand(0.86, 0.98) }
-      ],
+      streaks: rays,
       motes: motesInBeam,
       sprite: beamSprite(),
       spriteWarn: warnMix
     };
     persistMoonBeamState(true);
-    /* 帯が現れ始めたときに、鐘の輝きを静かに。山（2.1秒付近）が
-       帯の伸びてくる頃に合う。復元した帯では鳴らさない */
+    /* 筋が伸び始める頃に、鐘の輝きを静かに。山（2.1秒付近）が
+       筋の伸びの真ん中あたりに合う。復元した筋では鳴らさない */
     if (!restored) {
       playShine("chime", { volume: 0.25, maxDur: 5.2,
         fadeStart: 4.2, fadeEnd: 5.2 });
@@ -4104,7 +4437,7 @@
       spawnMoonBeam(state.moonBeam, true);
       return;
     }
-    if (reducedMotion) return;
+    /* 動きを減らす環境でも抽選は同じ。見え方だけ短く静かになる */
     var hit = Math.random() < (lastReturnHadBeam ? 0.08 : 0.36);
     lastReturnHadBeam = hit;
     if (hit) {
@@ -4124,35 +4457,117 @@
     if (moonBeam) moonBeam.fading = true;
     if (had) persistMoonBeamState(false);
   }
-  /* 演出の進行から、雲の濃さ・帯の伸び・明るさ・着地点を導く。
-     出始めの割合 p で配分する：雲が寄って停滞（〜2割）→帯が
-     伸びて水面へ届く（1.5〜4.2割）。届いた後は p を留めて
-     そのまま出続け、雲の漂い・帯の揺らめき・粒の降下だけが
-     elapsed で動き続ける。引くのはタブを切り替えたときだけ */
+  /* 演出の進行から、雲の濃さ・筋の伸び・明るさ・付け根と
+     着地点の広がりを導く。秒で配分する：雲が寄って縁が光る
+     （〜1.5秒）→筋が雲の縁から約3.4秒かけて伸びて水面へ届く
+     （0.35〜3.75秒）。届いた後はそのまま出続け、雲の漂い・
+     筋の揺らめき・粒の流れだけが elapsed で動き続ける。引くのは
+     タブを切り替えたときだけ。動きを減らす環境では進行を短い
+     所で留め、揺らめきも止める */
   function beamGeometry(b, moon, moonR) {
+    var eff = reducedMotion ? 1.5 : b.elapsed;
     var p = Math.min(b.elapsed / b.dur, 0.55);
-    var extend = smooth01((p - 0.15) / 0.27);
-    var srcX = moon.x + (b.srcOffX + Math.sin(b.elapsed * 0.22 + b.phase) * 0.12) * moonR;
-    var srcY = moon.y + b.srcOffY * moonR;
-    var landY = horizonY + waterDepth() * b.landFrac;
-    var angle = b.tilt + Math.sin(b.elapsed * 0.30 + b.phase * 1.7) * 0.014;
-    var fullLen = Math.max(1, (landY - srcY) / Math.cos(angle));
-    var len = fullLen * (0.10 + 0.90 * extend);
-    var alpha = smooth01((p - 0.14) / 0.16)
+    var extendRaw = clampV((eff - BEAM_EXTEND_START) / BEAM_EXTEND_DUR, 0, 1);
+    var extend = beamExtendEased(extendRaw);
+    /* 深さの中心は水平線寄りの浅い水面に置く。扇状に広げた
+       着地点の左側は左へ寄せた玉の横に来るので、一番浅い
+       着地点でも玉の上端より上に収まる深さまで寄せる
+       （保存された値そのものは変えない） */
+    var landFracEff = clampV(b.landFrac, 0.14, 0.23);
+    if (beamOrbTopY > 0) {
+      var maxLandFrac = (beamOrbTopY - 26 - horizonY) / waterDepth() + 0.06;
+      landFracEff = clampV(Math.min(landFracEff, maxLandFrac), 0.07, 0.23);
+    }
+    var landY = horizonY + waterDepth() * landFracEff;
+    /* 付け根の横の広がり。月の下の雲の切れ目近くに寄せるので、
+       着地点の広がりよりずっと狭い。ここが狭く着地点が広い
+       ことで、筋は平行にならず月を中心に扇状に開く */
+    var rootHalf = Math.max(moonR * 0.42, W * 0.028);
+    /* 着地点の横の広がり。水平線寄りの開けた水面に広く散らし、
+       両端の筋の角度差が目で分かる開きにする。中心は月の真下
+       より少し左へ置き、右端が画面の外へ出ないように収める。
+       深さの散らしと合わせて着地点同士の間隔は保つ */
+    var landHalf = Math.min(moonR * 2.55, W * 0.19);
+    var landCenterX = clampV(moon.x - moonR * 0.15 + b.landShiftR * moonR,
+      landHalf + 6, W - 8 - landHalf);
+    /* 雲の漂いに合わせて付け根はそっと横へ揺れ、着地点は
+       それより小さく揺れる。筋同士の間隔は変わらない */
+    var sway = reducedMotion ? 0 : Math.sin(eff * 0.16 + b.wob);
+    var rootSwayX = sway * moonR * 0.10;
+    var landSwayX = sway * moonR * 0.04;
+    var srcX = moon.x + rootSwayX;
+    var srcY = moon.y + moonR * 1.15;
+    var footX = landCenterX + landSwayX;
+    var angle = Math.atan2(footX - srcX, Math.max(1, landY - srcY));
+    var fullLen = Math.max(1, Math.hypot(footX - srcX, landY - srcY));
+    var len = fullLen * (0.03 + 0.97 * extend);
+    var alpha = smooth01((eff - 0.25) / 0.9)
       * b.fade
-      * (0.35 + 0.65 * moonPhase) /* 欠けた月では帯も弱く */
-      * (0.93 + 0.07 * Math.sin(b.elapsed * 0.55 + b.phase));
+      * (0.35 + 0.65 * moonPhase) /* 欠けた月では筋も弱く */
+      * (0.93 + 0.07 * Math.sin(eff * 0.55 + b.phase));
     return {
       p: p,
-      cloudEnv: smooth01(p / 0.20) * b.fade,
+      effElapsed: eff,
+      settle: beamExtendEased(eff / 2.2), /* 雲が寄って停滞するまでの進み */
+      cloudEnv: smooth01(eff / 1.5) * b.fade,
       extend: extend,
-      reach: smooth01((p - 0.30) / 0.12), /* 先端が水面へ届いた度合い */
-      srcX: srcX, srcY: srcY, landY: landY, angle: angle,
+      extendRaw: extendRaw,
+      reach: smooth01((extendRaw - 0.80) / 0.20), /* 先端が水面へ届いた度合い */
+      moonX: moon.x, moonY: moon.y,
+      srcX: srcX, srcY: srcY,
+      rootHalf: rootHalf, rootSwayX: rootSwayX,
+      gapX: srcX, gapY: srcY,
+      landX: footX, landY: landY, landFracEff: landFracEff, angle: angle,
+      landHalf: landHalf, landSwayX: landSwayX,
       len: len, fullLen: fullLen,
-      footX: srcX + Math.tan(angle) * (landY - srcY),
+      footX: footX,
       tipX: srcX + Math.sin(angle) * len,
       tipY: srcY + Math.cos(angle) * len,
       alpha: alpha
+    };
+  }
+  /* 筋1本の現在の姿。付け根は月の下の雲の切れ目近くに寄せ
+     （rootU）、着地点は水面に横と深さへ広く散らす（landU・
+     depthOff）ので、向きは筋ごとに違って扇状に開く。太さは
+     付け根で細く、水面側では flare 倍（2〜3倍）になる。
+     描画と粒の流れの両方がこれを読むので、粒は筋の広がりに
+     沿って流れ、筋からはみ出さない */
+  function beamRayState(b, g, ray, moonR) {
+    var raw = clampV((g.effElapsed - BEAM_EXTEND_START - ray.delay) / BEAM_EXTEND_DUR, 0, 1);
+    var eased = beamExtendEased(raw);
+    var rootX = g.moonX + ray.rootU * g.rootHalf + g.rootSwayX;
+    /* 付け根は雲の縁の浅い弧の上。真ん中ほど少し下がり、
+       筋ごとの小さなずれ（rootDip）も付ける */
+    var rootY = g.moonY + moonR * (1.04 + 0.22 * (1 - ray.rootU * ray.rootU)
+      + ray.rootDip);
+    var landX = g.landX + ray.landU * g.landHalf;
+    var landY = horizonY + waterDepth() * (g.landFracEff + ray.depthOff);
+    var dx = landX - rootX, dy = landY - rootY;
+    var ang = Math.atan2(dx, dy);
+    var w0 = moonR * ray.w * 0.50;            /* 付け根の半分の太さ（細く始まる） */
+    var w1 = w0 * ray.flare;                  /* 水面側の半分の太さ（付け根の2〜3倍） */
+    /* 付け根から着地点までの距離。len が1未満の筋は途中で消える */
+    var fullLen = Math.max(1, Math.hypot(dx, dy)) * ray.len;
+    /* 筋が山の稜線に当たるまでの距離。付け根から着地点へ少しずつ
+       進み、稜線の上端（beamRidgeTopY）を越えた所で止める。
+       筋そのものも粒もここより先（山と水面）には描かない */
+    var ridgeLen = fullLen;
+    var stepN = 48;
+    for (var si = 1; si <= stepN; si++) {
+      var sd = fullLen * si / stepN;
+      var sx = rootX + Math.sin(ang) * sd;
+      var sy = rootY + Math.cos(ang) * sd;
+      if (sy >= beamRidgeTopY(sx)) { ridgeLen = sd; break; }
+    }
+    return {
+      rootX: rootX, rootY: rootY,
+      landX: landX, landY: landY,
+      ang: ang,
+      raw: raw, eased: eased,
+      len: fullLen * (0.03 + 0.97 * eased),
+      fullLen: fullLen,
+      ridgeLen: ridgeLen,
+      w0: w0, w1: w1
     };
   }
   function updateMoonBeam(dt) {
@@ -4164,6 +4579,7 @@
       if (b.fade <= 0) { moonBeam = null; beamGlowStrength = 0; return; }
     }
     /* 時間では終わらない。終わるのはタブを切り替えたとき（fading）だけ */
+    refreshBeamOrbRight(); /* 着地点を玉の上端より上の開けた水面に保つ */
     var moonR = Math.min(W, H) * 0.045 + 12;
     var g = beamGeometry(b, moonPos(), moonR);
     /* 停滞する雲に覆われた分、月明かり全体は少し引く（映り込みと
@@ -4172,21 +4588,26 @@
     var target = g.cloudEnv * b.density * 0.62;
     cloudDim += (target - cloudDim) * Math.min(1, dt / 0.55);
     beamGlowX = g.footX;
-    beamGlowWidth = b.topWR * moonR * b.spread;
+    /* 映り込みの明るむ範囲は、散らした着地点の広がりに合わせる */
+    beamGlowWidth = Math.max(b.topWR * moonR * 1.4, g.landHalf * 1.45);
     beamGlowStrength = clampV(g.alpha, 0, 1) * g.reach;
   }
   /* 停滞する雲。寄ってきて月のあたりに留まり、ゆっくり漂い続ける。
-     月に近いほど月明かりに透けて、縁が明るく光る */
+     月に近いほど月明かりに透け、筋の出るあたりの縁が銀色に光る。
+     月の下は今までより濃く描き、付け根が空中に浮かず雲の切れ目に
+     隠れるようにする。月そのものと月の輪は隠しすぎないよう、
+     濃くするのは月の中心より下だけに留める。
+     動きを減らす環境では漂いも留めた静かな雲になる */
   function drawMoonBeamCloud(t, moon, moonR) {
-    if (!moonBeam || reducedMotion) return;
+    if (!moonBeam) return;
     var b = moonBeam;
     var g = beamGeometry(b, moon, moonR);
     var env = g.cloudEnv;
     if (env <= 0.003) return;
-    var settle = smooth01(g.p / 0.22);
+    var tEff = reducedMotion ? 0 : t;
     var centerOff = b.centerOffR
-      + b.dir * (-2.0 * (1 - settle))
-      + Math.sin(b.elapsed * 0.16 + b.wob) * 0.35;
+      + b.dir * (-2.0 * (1 - g.settle))
+      + Math.sin(g.effElapsed * 0.16 + b.wob) * 0.35;
     var moonCol = palColor("moon");
     var cloudBase = mixC(palColor("mist"), palColor("skyMid"), 0.55);
     var placed = [];
@@ -4194,16 +4615,77 @@
       var shape = cloudPuffShape(pf, b.wob);
       var px = moon.x + (centerOff + pf.u * b.lenR + shape.dx) * moonR;
       var py = moon.y + (b.yOffR + pf.y + shape.dy
-        + Math.sin(t * 0.09 + b.wob + pf.u * 3) * 0.08) * moonR;
+        + Math.sin(tEff * 0.09 + b.wob + pf.u * 3) * 0.08) * moonR;
       var rx = pf.r * moonR * 1.9 * shape.rx, ry = rx * shape.squash;
       if (px + rx < 0 || px - rx > W) return;
       var ndx = (px - moon.x) / (moonR * 3.4), ndy = (py - moon.y) / (moonR * 2.2);
       var near = Math.exp(-(ndx * ndx + ndy * ndy));
-      placed.push({ px: px, py: py, rx: rx, ry: ry, near: near, a: pf.a * shape.a });
-      var col = mixC(cloudBase, moonCol, 0.14 + 0.38 * near);
-      var a = pf.a * shape.a * b.density * env * (0.14 + 0.17 * near);
+      placed.push({ px: px, py: py, rx: rx, ry: ry, near: near,
+        a: pf.a * shape.a, tilt: shape.tilt });
+      /* 月の下ほど濃く、少し暗い色にして空との境が読めるように
+         する。月の中心より上は今までの濃さに留め、月と輪を
+         隠しすぎない */
+      var below = smooth01((py - (moon.y - moonR * 0.15)) / (moonR * 1.25));
+      var col = mixC(mixC(cloudBase, palColor("skyMid"), 0.30 * below),
+        moonCol, (0.14 + 0.38 * near) * (1 - 0.35 * below));
+      var a = pf.a * shape.a * b.density * env * (0.14 + 0.17 * near)
+        * (0.92 + 1.20 * below);
+      /* 筋が通る月から切れ目への通り道では雲を薄くして、切れ目を
+         作る。付け根は切れ目近くに寄せてあるが、扇状に開く筋が
+         通る分だけ通り道には幅を持たせる。通り道の外の雲は
+         そのまま残るので、光が雲の薄い所から漏れているように見える */
+      var dirX = Math.sin(g.angle), dirY = Math.cos(g.angle);
+      var vx = px - moon.x, vy = py - moon.y;
+      var along = vx * dirX + vy * dirY;
+      var perp = Math.abs(vx * dirY - vy * dirX);
+      if (along > moonR * 0.4 && along < moonR * 2.8) {
+        var corridor = smooth01((along - moonR * 0.4) / (moonR * 0.55))
+          * (1 - smooth01((along - moonR * 2.2) / (moonR * 0.6)));
+        var open = 0.35 + 0.65 * smooth01(perp / (g.rootHalf + moonR * 0.85));
+        a *= 1 - corridor * (1 - open);
+      }
       drawCloudPuff(px, py, rx, ry, col, a, shape);
     });
+    /* 月の下の濃い雲の帯。筋の付け根のあたりに塊を重ね、付け根が
+       空中に浮いて見えないようにする。付け根の真上だけ少し薄く
+       して切れ目を作り、銀色の縁はその切れ目にだけ付く（下の
+       rim 描画）。帯は月の中心より下に置くので、月と輪は隠れない。
+       塊の並びは雲の位相から決定的に導き、漂いは付け根の揺れに
+       合わせるので、切れ目と付け根がずれない */
+    var bankRoots = b.streaks.map(function (ray) {
+      return beamRayState(b, g, ray, moonR);
+    });
+    var bankShiftX = g.rootSwayX + b.dir * (-moonR * 1.1 * (1 - g.settle));
+    /* 帯の体は月の光のにじみより暗くして、空の中で雲として
+       読めるようにする。光るのは切れ目の銀色の縁だけ */
+    var bankCol = mixC(mixC(cloudBase, palColor("skyMid"), 0.68),
+      moonCol, 0.08);
+    for (var bi = 0; bi < 11; bi++) {
+      var bu = bi / 10 - 0.5;
+      var bSeed = b.wob * 31.7 + bi * 17.31;
+      var bx = moon.x + bankShiftX + bu * moonR * 4.4
+        + (hash01(bSeed) - 0.5) * moonR * 0.55;
+      var by = moon.y + moonR * (0.92 + hash01(bSeed + 3.7) * 0.55
+        + Math.abs(bu) * 0.35);
+      var brx = moonR * (0.95 + hash01(bSeed + 7.9) * 0.70);
+      var bry = brx * (0.42 + hash01(bSeed + 11.3) * 0.16);
+      /* 切れ目（付け根の真上）では薄く、付け根の間では濃く */
+      var gapDist = 1e9;
+      bankRoots.forEach(function (st) {
+        gapDist = Math.min(gapDist, Math.abs(bx - st.rootX));
+      });
+      var gapThin = 0.38 + 0.62 * smooth01(gapDist / (moonR * 0.85));
+      var edgeFade = 1 - Math.pow(Math.abs(bu) * 2, 2.4) * 0.55;
+      var ba = Math.min(0.85, b.density * env * 1.05 * gapThin * edgeFade
+        * (0.75 + 0.45 * hash01(bSeed + 15.1)));
+      var bShape = cloudPuffShape(
+        { u: bu * 0.4, y: 0.8, r: 1, a: 1 }, b.wob + bi);
+      drawCloudPuff(bx, by, brx, bry, bankCol, ba, bShape);
+      /* 帯の下縁にもう一重、少し暗い塊をずらして重ね、厚みを出す */
+      drawCloudPuff(bx + moonR * 0.22, by + moonR * 0.55,
+        brx * 0.82, bry * 0.90,
+        mixC(bankCol, palColor("skyTop"), 0.38), ba * 0.90, bShape);
+    }
     /* 雲の縁の光と、透けた月明かりのにじみ。中心が白く潰れない
        よう、どれも淡く重ねる */
     ctx.save();
@@ -4213,7 +4695,7 @@
       var hx = pf.px + (moon.x - pf.px) * 0.12;
       var hy = pf.py + (moon.y - pf.py) * 0.12;
       var hrx = pf.rx * 0.72, hry = pf.ry * 0.72;
-      var ha = pf.a * b.density * env * 0.07 * pf.near;
+      var ha = pf.a * b.density * env * 0.08 * pf.near;
       var hg = ctx.createRadialGradient(hx, hy, 0, hx, hy, hrx);
       hg.addColorStop(0, rgba(mixC(moonCol, [255, 255, 248], 0.25), ha));
       hg.addColorStop(1, rgba(moonCol, 0));
@@ -4225,20 +4707,96 @@
       ctx.beginPath(); ctx.arc(hx, hy, hrx, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     });
+    /* 筋が漏れる雲の切れ目の銀色の光。切れ目のあたりにある雲の
+       塊の下縁を、ぼんやりした帯と細い芯の二重でなぞるので、
+       どこから筋が出ているか分かる。付け根は月の下の切れ目
+       近くに寄せてあるので、銀色の縁も月の下に集まって光る。
+       筋が伸び始める頃に合わせて強まる。月の下を白く潰さない
+       よう、濃さは今までの範囲に留める */
+    var silver = mixC(moonCol, [232, 240, 255], 0.55);
+    var rimK = env * (0.30 + 0.70 * smooth01((g.effElapsed - 0.2) / 1.1))
+      * (0.40 + 0.60 * moonPhase);
+    if (rimK > 0.01) {
+      ctx.lineCap = "round";
+      placed.forEach(function (pf) {
+        var sdx = (pf.px - g.gapX) / (g.rootHalf + moonR * 0.8);
+        var sdy = (pf.py - g.gapY) / (moonR * 0.7);
+        var nearSrc = Math.exp(-(sdx * sdx + sdy * sdy));
+        /* 銀色の縁は切れ目のすぐそばだけ。広く付けると月の下に
+           輪のような弧が並んでしまう */
+        if (nearSrc < 0.28) return;
+        var ra = 0.08 * nearSrc * rimK * clampV(pf.a, 0, 1);
+        if (ra <= 0.004) return;
+        ctx.shadowColor = rgba(silver, 0.55 * nearSrc * rimK);
+        ctx.shadowBlur = 9;
+        ctx.strokeStyle = rgba(silver, ra * 0.30);
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.ellipse(pf.px, pf.py, pf.rx * 0.62, pf.ry * 0.70, pf.tilt,
+          Math.PI * 0.30, Math.PI * 0.70);
+        ctx.stroke();
+        ctx.strokeStyle = rgba(mixC(silver, [255, 255, 255], 0.4), ra * 0.8);
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.ellipse(pf.px, pf.py, pf.rx * 0.62, pf.ry * 0.70, pf.tilt,
+          Math.PI * 0.34, Math.PI * 0.66);
+        ctx.stroke();
+      });
+      /* 切れ目の縁そのもの。寄せた付け根ごとに、雲の縁に沿う
+         短い銀色の弧を置く。弧の幅は細い付け根の太さに合わせ、
+         弧同士が重なって固まらないようにする */
+      b.streaks.forEach(function (ray) {
+        var st = beamRayState(b, g, ray, moonR);
+        var arcRx = Math.max(6, st.w0 * 2.0);
+        var arcRy = arcRx * 0.38;
+        var arcY = st.rootY + moonR * 0.30;
+        ctx.shadowColor = rgba(silver, 0.45 * rimK * ray.a);
+        ctx.shadowBlur = 8;
+        ctx.strokeStyle = rgba(silver, 0.06 * rimK * ray.a);
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.ellipse(st.rootX, arcY, arcRx, arcRy, 0,
+          Math.PI * 0.12, Math.PI * 0.88);
+        ctx.stroke();
+        ctx.strokeStyle = rgba(mixC(silver, [255, 255, 255], 0.4),
+          0.16 * rimK * ray.a);
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.ellipse(st.rootX, arcY, arcRx * 0.82, arcRy * 0.82, 0,
+          Math.PI * 0.16, Math.PI * 0.84);
+        ctx.stroke();
+      });
+      ctx.shadowBlur = 0;
+    }
     var bleedR = moonR * (2.4 + 1.8 * env);
     var bleed = ctx.createRadialGradient(moon.x, moon.y, 0, moon.x, moon.y, bleedR);
-    bleed.addColorStop(0, rgba(moonCol, 0.07 * env * b.density * (1 - 0.55 * panelMoonDim)));
-    bleed.addColorStop(0.55, rgba(moonCol, 0.04 * env * b.density * (1 - 0.55 * panelMoonDim)));
+    bleed.addColorStop(0, rgba(moonCol, 0.05 * env * b.density * (1 - 0.55 * panelMoonDim)));
+    bleed.addColorStop(0.55, rgba(moonCol, 0.028 * env * b.density * (1 - 0.55 * panelMoonDim)));
     bleed.addColorStop(1, rgba(moonCol, 0));
     ctx.fillStyle = bleed;
     ctx.fillRect(moon.x - bleedR, moon.y - bleedR, bleedR * 2, bleedR * 2);
     ctx.restore();
   }
-  /* 月明かりの帯。柔らかい光の楕円を少しずつずらして重ねるので、
-     縁も先端も硬くならず、中心も白く潰れない。山と海の手前に
-     描く（光が稜線を越えて水面へ届くため） */
+  /* 月明かりの筋。月の下の濃い雲の切れ目に隠れた付け根から、
+     3〜5本が水面に広く散らした着地点へ向けて扇状に開いて伸びる。
+     各筋は付け根では細く、水面へ近づくにつれて2〜3倍へ
+     徐々に太くなる台形の光で、太くなるにつれて明るさは少し
+     落ちる。柔らかい光の楕円を少しずつずらして重ね、縁は
+     三重の層でぼかし、長さ方向にも明るさのむらを付けるので、
+     直線の帯ではなく光の筋に見える。中心も白く潰れない。
+     筋の間にはごく淡い halo だけを残して、空の暗さと隙間が
+     読めるようにする。
+     筋そのものは山の稜線で止まる。描く範囲を稜線のシルエット
+     （beamRidgeTopY、場面の山と同じ形）の上だけに切り取り、
+     稜線に近づくほど明るさを落として山に遮られる感じにする
+     ので、筋が山と水面を素通りしない。水面では筋の続きでは
+     なく、着地点から手前へ波で揺れる映り込みとして伸ばし、
+     遠いほど明るく手前ほど淡く広げる。映り込みは玉とその
+     映り込み・水の粒の輪・鶴・水滴の列に重ならない範囲で止める。
+     動きを減らす環境では短い筋が静かに現れるだけで、粒は
+     流れず、映り込みも静止する */
   function drawMoonBeam(t, moon, moonR) {
-    if (!moonBeam || reducedMotion) return;
+    if (!moonBeam) return;
     var b = moonBeam;
     var g = beamGeometry(b, moon, moonR);
     if (g.alpha <= 0.003) return;
@@ -4246,57 +4804,216 @@
       b.sprite = beamSprite();
       b.spriteWarn = warnMix;
     }
-    var topW = b.topWR * moonR;
-    var botW = topW * b.spread;
+    var rayStates = b.streaks.map(function (ray) {
+      return beamRayState(b, g, ray, moonR);
+    });
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
-    ctx.translate(g.srcX, g.srcY);
-    ctx.rotate(-g.angle);
-    var layers = [
-      { off: 0, w: 1.6, a: 0.022, len: 1, n: 14 },  /* 広い淡い halo */
-      { off: 0, w: 1, a: 0.070, len: 1, n: 26 }     /* 帯の本体 */
-    ].concat(b.streaks.map(function (s) {
-      return { off: s.off, w: s.w, a: 0.045 * s.a / 0.5, len: s.len, n: 18 };
-    }));
-    layers.forEach(function (layer) {
-      var len = g.len * layer.len;
-      var spacing = len / layer.n;
-      for (var i = 0; i < layer.n; i++) {
-        var u = (i + 0.5) / layer.n;
-        var along = smooth01(u / 0.16) * (1 - 0.55 * u)
-          * (1 - smooth01((u - 0.90) / 0.10) * 0.75); /* 先端は柔らかく消える */
-        var w = (topW + (botW - topW) * Math.pow(u, 0.85)) * layer.w;
-        var ox = layer.off * (topW + (botW - topW) * u);
-        var ry = spacing * 1.35;
-        ctx.globalAlpha = clampV(layer.a * along * g.alpha, 0, 1);
-        ctx.drawImage(b.sprite, ox - w, u * len - ry, w * 2, ry * 2);
+    /* 筋・halo・粒は稜線より上にだけ描く。切り取りの形は場面の
+       山のシルエットそのものなので、筋は山の形に沿って止まる */
+    ctx.beginPath();
+    ctx.moveTo(-12, -12);
+    ctx.lineTo(W + 12, -12);
+    ctx.lineTo(W + 12, beamRidgeTopY(W));
+    for (var clipX = W; clipX >= 0; clipX -= 6) {
+      ctx.lineTo(clipX, beamRidgeTopY(clipX));
+    }
+    ctx.lineTo(-12, beamRidgeTopY(0));
+    ctx.closePath();
+    ctx.clip();
+    /* 筋全体を包むごく淡い halo。付け根の広がりから着地点の
+       広がりへ移る幅で置き、筋の間の隙間を埋め切らない濃さに
+       留めるので、筋と筋の間に空の暗さが残る。稜線の近くでは
+       筋と同じく淡くなって山に遮られる */
+    var haloN = 14, haloSpacing = g.len / haloN;
+    for (var hi = 0; hi < haloN; hi++) {
+      var hu = (hi + 0.5) / haloN;
+      var hx = g.srcX + (g.footX - g.srcX) * hu;
+      var hy = g.srcY + (g.landY - g.srcY) * hu * g.extend;
+      var hRidge = 1 - 0.85 * smooth01(
+        (hy - (beamRidgeTopY(hx) - 42)) / 42);
+      var hAlong = smooth01(hu / 0.16) * (1 - 0.62 * hu)
+        * (1 - smooth01((hu - 0.90) / 0.10) * 0.75) * hRidge;
+      var hw = g.rootHalf * (1 - hu) + g.landHalf * 0.92 * hu + moonR * 0.22;
+      var hry = haloSpacing * 1.5;
+      ctx.globalAlpha = clampV(0.0035 * hAlong * g.alpha, 0, 1);
+      ctx.drawImage(b.sprite, hx - hw, hy - hry, hw * 2, hry * 2);
+    }
+    /* 筋の付け根と切れ目の光。濃い雲の帯に隠れるので控えめにし、
+       切れ目の銀色の縁（drawMoonBeamCloud 側）と合わせて漏れ口が
+       分かる程度に留める。光の大きさは細い付け根の太さに合わせ、
+       付け根同士が重なって固まらないようにする */
+    b.streaks.forEach(function (ray, ri) {
+      var st = rayStates[ri];
+      var gr = moonR * (0.13 + 0.24 * ray.w + 0.11 * ray.a);
+      ctx.globalAlpha = clampV(0.035 * ray.a * g.alpha, 0, 1);
+      ctx.drawImage(b.sprite, st.rootX - gr,
+        st.rootY + moonR * 0.20 - gr * 0.7, gr * 2, gr * 1.4);
+      var gx = st.rootX + Math.sin(st.ang) * moonR * 0.55;
+      var gy = st.rootY + Math.cos(st.ang) * moonR * 0.55;
+      ctx.globalAlpha = clampV(0.05 * ray.a * g.alpha, 0, 1);
+      ctx.drawImage(b.sprite, gx - gr * 0.8, gy - gr * 0.56,
+        gr * 1.6, gr * 1.12);
+    });
+    /* 扇状に開く筋。太さ・明るさ・長さは筋ごとに違い、各筋は
+       水面へ向けて徐々に太くなる台形になる。外側のぼけた層・
+       中間の層・内側の芯の三重で縁を柔らかくし、雲の近くは
+       明るく、太くなるにつれて少し淡くなり、途中にむらを付ける。
+       付け根は雲に隠れて弱く始まり、稜線に近づくと山に遮られて
+       淡くなって、稜線で止まる */
+    b.streaks.forEach(function (ray, ri) {
+      var st = rayStates[ri];
+      if (st.len < 2) return;
+      ctx.save();
+      ctx.translate(st.rootX, st.rootY);
+      ctx.rotate(-st.ang);
+      var n = 34, spacing = st.len / n;
+      for (var i = 0; i < n; i++) {
+        var u = (i + 0.5) / n;
+        var y = u * st.len;
+        if (y > st.ridgeLen + spacing) continue; /* 稜線より先は描かない */
+        /* 長さ方向の明るさ：切れ目の雲に隠れて弱く始まり、雲を
+           抜けて明るくなり、水面へ向けて太くなる分だけ少し
+           淡くなって（光が広がって薄まる）、途中で濃淡のむらが
+           移る。稜線の手前では山に遮られて淡くなる */
+        var mura = clampV(0.76 + 0.38 * Math.sin(u * 6.3 + ray.ph)
+          * Math.sin(u * 2.7 + ray.ph * 1.7), 0.45, 1.10);
+        var shimmer = reducedMotion ? 1
+          : 0.92 + 0.08 * Math.sin(t * 0.5 + ray.ph + u * 3);
+        var dilution = 1 - 0.38 * u * (ray.flare - 1) / 1.9;
+        var rootFade = 0.04 + 0.96 * smooth01((u - 0.09) / 0.16);
+        var ridgeFade = 1 - 0.86 * smooth01(
+          (y - (st.ridgeLen - 40)) / 40);
+        var along = rootFade * (1 - 0.18 * u) * dilution
+          * mura * shimmer * ridgeFade
+          * (1 - smooth01((u - 0.88) / 0.12) * 0.82);
+        /* 太さは付け根から水面側へ滑らかに広げる。長さ方向に
+           わずかにうねらせ、中心線もそっとずらすので、輪郭が
+           直線にならない。うねりは隙間を潰さない程度に留める */
+        var w = (st.w0 + (st.w1 - st.w0) * Math.pow(u, 1.05))
+          * (1 + 0.08 * Math.sin(u * 4.1 + ray.ph * 2.3) * u);
+        var cx = Math.sin(u * 2.3 + ray.ph) * moonR * 0.03 * u;
+        var ry = spacing * 1.9;
+        ctx.globalAlpha = clampV(0.026 * ray.a * along * g.alpha, 0, 1);
+        ctx.drawImage(b.sprite, cx - w * 1.32, y - ry, w * 2.64, ry * 2);
+        ctx.globalAlpha = clampV(0.105 * ray.a * along * g.alpha, 0, 1);
+        ctx.drawImage(b.sprite, cx - w, y - ry, w * 2, ry * 2);
+        ctx.globalAlpha = clampV(0.050 * ray.a * along * g.alpha, 0, 1);
+        ctx.drawImage(b.sprite, cx - w * 0.42, y - ry, w * 0.84, ry * 2);
       }
+      ctx.restore();
     });
-    /* 帯の中をゆっくり降りる光の粒 */
-    var moonCol = palColor("moon");
-    b.motes.forEach(function (m) {
-      var u = (m.u + b.elapsed * m.speed) % 1;
-      if (u * g.fullLen > g.len) return; /* まだ帯が届いていない所には出さない */
-      var w = topW + (botW - topW) * Math.pow(u, 0.85);
-      var tw = 0.55 + 0.45 * Math.sin(t * 1.3 + m.ph);
-      ctx.globalAlpha = clampV(0.34 * Math.sin(Math.PI * u) * tw * g.alpha, 0, 1);
-      ctx.fillStyle = rgba(mixC(moonCol, [255, 252, 240], 0.3), 1);
-      ctx.beginPath();
-      ctx.arc(m.off * w * 0.8, u * g.fullLen, m.r, 0, Math.PI * 2);
-      ctx.fill();
-    });
+    /* 筋の中を雲の切れ目から稜線へゆっくり流れる光の粒。
+       筋が水面へ向けて太くなるのに合わせて横の位置も広がり、
+       粒の大きさも筋の幅の中に収めて、稜線で消える。流れの
+       速さ（px/秒）は今までと同じくらいに保つ */
+    if (!reducedMotion) {
+      var moonCol = palColor("moon");
+      var moteCol = rgba(mixC(moonCol, [255, 252, 240], 0.35), 1);
+      b.motes.forEach(function (m) {
+        var ray = b.streaks[m.ray % b.streaks.length];
+        var st = rayStates[m.ray % b.streaks.length];
+        var uRidge = clampV(st.ridgeLen / Math.max(st.fullLen, 1), 0.2, 1);
+        var u = ((m.u + b.elapsed * m.speed / uRidge) % 1) * uRidge;
+        var y = u * st.fullLen;
+        if (y > st.len) return; /* まだ筋が届いていない所には出さない */
+        var w = st.w0 + (st.w1 - st.w0) * Math.pow(u, 1.05);
+        var cx = Math.sin(u * 2.3 + ray.ph) * moonR * 0.03 * u;
+        var tw = 0.60 + 0.40 * Math.sin(t * 1.3 + m.ph);
+        var fade = smooth01((u - 0.04) / 0.10)
+          * (1 - smooth01((y - (st.ridgeLen - 30)) / 30));
+        var a = 0.55 * fade * tw * g.alpha * (0.45 + 0.55 * ray.a);
+        if (a <= 0.004) return;
+        ctx.save();
+        ctx.translate(st.rootX, st.rootY);
+        ctx.rotate(-st.ang);
+        var r = Math.min(m.r * (0.8 + 0.5 * u), Math.max(0.7, w * 0.55));
+        var mx = cx + m.off * w * 0.38;
+        ctx.globalAlpha = clampV(a * 0.35, 0, 1);
+        ctx.drawImage(b.sprite, mx - r * 3, y - r * 3, r * 6, r * 6);
+        ctx.globalAlpha = clampV(a, 0, 1);
+        ctx.fillStyle = moteCol;
+        ctx.beginPath();
+        ctx.arc(mx, y, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+    }
     ctx.restore();
-    /* 帯が届いた水面の光のたまり。映り込みの明るさ自体は
-       drawWater 側でも帯に合わせて上がる */
-    if (g.reach > 0.01) {
+    /* 水面の映り込み。筋が水面に届いた先は筋そのものではなく、
+       着地点から手前へ波で揺れる明るい映り込みとして伸ばす。
+       遠い（着地点の）ほど明るく、手前ほど淡く広がり、波の
+       動きで横に揺れて明るさが砕ける。玉とその映り込み・
+       水の粒の輪・鶴・水滴の列に重ならない範囲で止める。
+       映り込みの明るさ自体は drawWater 側でも筋に合わせて上がる */
+    /* 動きを減らす環境では伸びが途中で留まるので、映り込みは
+       静止したまま淡く出す */
+    var reachEff = reducedMotion ? 0.55 : g.reach;
+    if (reachEff > 0.01) {
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
-      var gw = botW * 2.7, gh = botW * 0.62;
-      ctx.globalAlpha = clampV(0.15 * g.alpha * g.reach, 0, 1);
+      var tEff = reducedMotion ? 0 : t;
+      var gw = g.landHalf + moonR * 0.9, gh = moonR * 0.42;
+      ctx.globalAlpha = clampV(0.03 * g.alpha * reachEff, 0, 1);
       ctx.drawImage(b.sprite, g.footX - gw, g.landY - gh, gw * 2, gh * 2);
-      ctx.globalAlpha = clampV(0.10 * g.alpha * g.reach, 0, 1);
-      ctx.drawImage(b.sprite, g.footX - gw * 0.55, g.landY - gh * 0.55,
-        gw * 1.1, gh * 1.1);
+      b.streaks.forEach(function (ray, ri) {
+        if (ray.len < 0.9) return; /* 途中で消える筋は水面に届かない */
+        var st = rayStates[ri];
+        /* 着地点の光のたまり */
+        var pw = Math.max(9, st.w1 * 2.2), ph = pw * 0.28;
+        ctx.globalAlpha = clampV(0.13 * ray.a * g.alpha * reachEff, 0, 1);
+        ctx.drawImage(b.sprite, st.landX - pw, st.landY - ph, pw * 2, ph * 2);
+        ctx.globalAlpha = clampV(0.09 * ray.a * g.alpha * reachEff, 0, 1);
+        ctx.drawImage(b.sprite, st.landX - pw * 0.55, st.landY - ph * 0.55,
+          pw * 1.1, ph * 1.1);
+        /* 手前へ伸ばす長さと、重なってはいけない相手による上限。
+           輪と鶴は玉の下の帯にあるので、玉の下端より少し上で
+           全体を止め、水滴の列の上ではその手前で止める。玉の
+           真上にかかる着地点は玉の上端で止める */
+        var depth = waterDepth();
+        var capY = horizonY + depth * 0.42;
+        if (beamOrbBottomY > 0) capY = Math.min(capY, beamOrbBottomY - 16);
+        if (beamDropTopY > 0 && st.landX > beamDropLeftX - 34) {
+          capY = Math.min(capY, beamDropTopY - 10);
+        }
+        if (beamOrbTopY > 0 && st.landX < beamOrbRightX - st.w1) {
+          capY = Math.min(capY, beamOrbTopY - 12);
+        }
+        var reflLen = clampV(depth * 0.24, 62, 112)
+          * (0.72 + 0.48 * ray.a);
+        var endY = Math.min(st.landY + reflLen, capY);
+        if (endY - st.landY < 10) return;
+        /* 玉の右縁のすぐそばを通る映り込みは、手前へ来るほど
+           少し右へ寄せて玉に被らないようにする */
+        var avoidDrift = (beamOrbRightX > 0
+          && st.landX >= beamOrbRightX - st.w1
+          && st.landX < beamOrbRightX + 30) ? 15 : 0;
+        var segN = 16, segH = (endY - st.landY) / segN;
+        for (var vi = 0; vi < segN; vi++) {
+          var v = (vi + 0.5) / segN; /* 0=着地点（遠い） 1=手前 */
+          var ry2 = st.landY + v * (endY - st.landY);
+          /* 波で横に揺れ、手前ほど揺れ幅が大きい。中心は月の
+             映り込みの柱へわずかに寄る */
+          var rx2 = st.landX + (g.footX - st.landX) * 0.10 * v
+            + avoidDrift * v
+            + Math.sin(tEff * 0.9 + ray.ph * 2 + v * 6.5) * (1.2 + 4.2 * v);
+          /* 手前ほど広く淡い。明るさは波で砕けてむらになる */
+          var halfW = Math.max(4.5, st.w1 * (1.25 + 1.55 * v));
+          var glit = 0.26 + 0.74 * Math.pow(
+            0.5 + 0.5 * Math.sin(v * 24 - tEff * 2.3 + ray.ph * 4.1), 1.4);
+          var va = (1 - v * 0.80) * glit
+            * smooth01(v / 0.07)
+            * (1 - smooth01((v - 0.80) / 0.20) * 0.9);
+          ctx.globalAlpha = clampV(
+            0.22 * ray.a * va * g.alpha * reachEff, 0, 1);
+          ctx.drawImage(b.sprite, rx2 - halfW, ry2 - segH * 1.15,
+            halfW * 2, segH * 2.3);
+          ctx.globalAlpha = clampV(
+            0.07 * ray.a * va * g.alpha * reachEff, 0, 1);
+          ctx.drawImage(b.sprite, rx2 - halfW * 0.45, ry2 - segH * 0.8,
+            halfW * 0.9, segH * 1.6);
+        }
+      });
       ctx.restore();
     }
     ctx.globalAlpha = 1;
@@ -4554,10 +5271,12 @@
       var invHw = CELL / hwPx;
       var wash = (0.075 * (1 - sf * 0.5) + glowPulse * 0.04
         + recordBreath * 0.028 * (1 - sf * 0.4)) * moonLight();
-      /* 帯の道は通常の映り込みより手前まで減衰が緩いので、
-         光の帯に合わせて月の道が伸びて見える */
+      /* 帯の映り込みは着地点のあたりが一番明るく、手前へ来るほど
+         淡くなって消える。筋が水面の中を同じ明るさで続く柱には
+         ならないよう、深さで強く減衰させる */
       var invHwBeam = CELL / Math.max(18, beamGlowWidth * 0.75 + sf * W * 0.10);
-      var washBeam = 0.11 * beamS * (1 - sf * 0.30);
+      var washBeam = 0.11 * beamS
+        * (1 - smooth01((sf - 0.10) / 0.30));
       var rowOff = fy * GW;
       for (var fx = 0; fx < GW; fx++) {
         var i2 = rowOff + fx;
@@ -4649,12 +5368,13 @@
     pool.addColorStop(1, rgba(moonCol, 0));
     ctx.fillStyle = pool;
     ctx.fillRect(0, horizonY, W, depth);
-    /* 帯の着地点にも光のたまりが休む */
+    /* 帯の着地点にも光のたまりが休む。手前へ広がりすぎて玉や
+       水滴の列に被らないよう、広がりは控えめにする */
     if (beamGlowStrength > 0.01) {
-      var beamPoolY = horizonY + depth * 0.20;
+      var beamPoolY = horizonY + depth * 0.17;
       var beamPool = ctx.createRadialGradient(beamGlowX, beamPoolY, 0,
-        beamGlowX, beamPoolY, W * 0.34);
-      beamPool.addColorStop(0, rgba(moonCol, 0.13 * beamGlowStrength));
+        beamGlowX, beamPoolY, W * 0.25);
+      beamPool.addColorStop(0, rgba(moonCol, 0.10 * beamGlowStrength));
       beamPool.addColorStop(1, rgba(moonCol, 0));
       ctx.fillStyle = beamPool;
       ctx.fillRect(0, horizonY, W, depth);
@@ -7335,8 +8055,10 @@
   /* 粒と光の輪の居場所は、玉の下の余白の下端（名前があった頃の
      文字の下端に当たる場所）と、その下に残した余白の上端の間の、
      水面の帯の中に置く。実測から決めるので、画面の高さや
-     安全領域が変わっても玉に重ならない。中心は少し左へ寄せ、
-     輪の右に鶴の場所を空ける。測れないとき（別の画面を
+     安全領域が変わっても玉に重ならない。中心は左寄せした玉の
+     並びに合わせて少し左へ寄せ、輪の右に鶴の場所を空ける。
+     鶴も右の水滴ボタンや月明かりの着地点とは重ならない。
+     測れないとき（別の画面を
      表示中など）は直前の値か水平線からの割合で代用する */
   function waterRingGeom() {
     /* 輪は平均水面の高さに固定する。画面寸法が同じ間は一度測った
@@ -7370,7 +8092,7 @@
       var gap = bandBottom - bandTop;
       waterGeomCache = {
         w: W, h: H,
-        cx: W * 0.44,
+        cx: W * 0.40,
         cy: (bandTop + bandBottom) / 2,
         rx: Math.min(W * 0.27, 200),
         ry: Math.max(11, Math.min(19, gap / 2 - 7)),
@@ -7384,7 +8106,7 @@
     }
     var cy = horizonY + waterDepth() * 0.42;
     return {
-      w: W, h: H, cx: W * 0.44, cy: cy,
+      w: W, h: H, cx: W * 0.40, cy: cy,
       rx: Math.min(W * 0.27, 200),
       ry: Math.max(11, Math.min(19, waterDepth() * 0.045)),
       top: cy - 26, bottom: cy + 26
@@ -14333,7 +15055,7 @@
     renderCalendar();
   });
 
-  /* ---------- 振り返り（この7日間・この30日間） ---------- */
+  /* ---------- 振り返り（今週・今月／この7日間・この30日間） ---------- */
   function reviewRangeLabel(startKey, endKey) {
     var s = keyToDate(startKey), e = keyToDate(endKey);
     var start = (s.getMonth() + 1) + "月" + s.getDate() + "日";
@@ -14351,23 +15073,27 @@
   }
   function renderReviewPeriod(days) {
     var today = todayKey();
-    var sum = periodSummary(state.records, today, days, state.settings.warnDays);
+    var mode = state.settings.reviewMode === "rolling" ? "rolling" : "calendar";
+    var title = mode === "calendar"
+      ? (days === 7 ? "今週" : "今月")
+      : "この" + days + "日間";
+    var sum = periodSummary(state.records, today, days, state.settings.warnDays, mode);
     /* 期間内の記録を古い順に。ミニ束は直近36件までを頁として積む */
     var periodRecs = [];
-    for (var pi = 0; pi < days; pi++) {
+    for (var pi = 0; pi < sum.span; pi++) {
       dayRecords(state.records, addDaysKey(sum.start, pi)).forEach(function (rec) {
         periodRecs.push(rec);
       });
     }
-    var html = '<section class="review-period" aria-label="この' + days + '日間の振り返り">';
-    html += '<div class="review-head"><h3>この' + days + '日間</h3>' +
+    var html = '<section class="review-period" aria-label="' + title + 'の振り返り">';
+    html += '<div class="review-head"><h3>' + title + '</h3>' +
       '<span class="review-range">' + reviewRangeLabel(sum.start, sum.end) + "</span></div>";
 
     if (sum.total) {
       html += '<p class="review-total"><strong>' + sum.total + "</strong>件</p>";
       html += '<div class="review-stack-slot"></div>';
     } else {
-      html += '<p class="review-empty">この' + days + "日間は、まだ光が灯っていません。</p>";
+      html += '<p class="review-empty">' + title + "は、まだ光が灯っていません。</p>";
     }
     /* 量のバーは0件でも出す。下地の光で器の形が見える */
     html += '<div class="review-breakdown">';
@@ -14383,7 +15109,7 @@
 
     var maxDots = days === 7 ? 3 : 2;
     html += '<div class="review-days ' + (days === 7 ? "week" : "month") + '">';
-    for (var i = 0; i < days; i++) {
+    for (var i = 0; i < sum.span; i++) {
       var key = addDaysKey(sum.start, i);
       var d = keyToDate(key);
       var list = dayRecords(state.records, key);
@@ -14418,7 +15144,7 @@
       "</div>";
 
     var waterSum = waterPeriodSummary(state.water, state.weights,
-      state.settings.waterCoef, today, days);
+      state.settings.waterCoef, today, days, mode);
     html += '<p class="review-water">水の粒　' + (waterSum.totalMl
       ? "<strong>" + waterPhrase(waterSum.totalMl) + "</strong>" +
         '<span class="review-water-ml">（' + waterSum.totalMl + "ml）</span>・満ちた日 " +
@@ -14427,7 +15153,10 @@
 
     if (sum.hasBefore) {
       var diff = sum.total - sum.prevTotal;
-      html += '<p class="review-compare">前の' + days + "日間（" + sum.prevTotal + "件）より " +
+      var prevLabel = mode === "calendar"
+        ? (days === 7 ? "先週" : "先月")
+        : "前の" + days + "日間";
+      html += '<p class="review-compare">' + prevLabel + "（" + sum.prevTotal + "件）より " +
         (diff > 0 ? diff + "件多い" : diff < 0 ? (-diff) + "件少ない" : "同じ件数") + "</p>";
     }
     html += "</section>";
@@ -14444,7 +15173,7 @@
         maxStep: 9,
         interactive: false,
         showTimes: false,
-        ariaLabel: "この" + days + "日間の光の頁の束、" + sum.total + "件" +
+        ariaLabel: title + "の光の頁の束、" + sum.total + "件" +
           (shown.length < periodRecs.length ? "（直近" + shown.length + "件を表示）" : "")
       }));
       if (shown.length < periodRecs.length) {
@@ -14815,6 +15544,19 @@
     }
   });
 
+  if (els.reviewModeChoices) {
+    els.reviewModeChoices.addEventListener("click", function (e) {
+      var btn = e.target.closest ? e.target.closest("[data-review-mode]") : null;
+      if (!btn) return;
+      var mode = btn.getAttribute("data-review-mode");
+      if (mode !== "calendar" && mode !== "rolling") return;
+      if (state.settings.reviewMode === mode) return;
+      state.settings.reviewMode = mode;
+      saveState();
+      refresh();
+    });
+  }
+
   /* ---------- JSON 書き出し / 読み込み ---------- */
   $("exportBtn").addEventListener("click", function () {
     var data = buildExportData(state, new Date().toISOString(), timeOf(new Date()));
@@ -14909,6 +15651,8 @@
       if (typeof pendingImport.settings.forceMotion === "boolean") state.settings.forceMotion = pendingImport.settings.forceMotion;
       if (typeof pendingImport.settings.tidePanelOpen === "boolean") state.settings.tidePanelOpen = pendingImport.settings.tidePanelOpen;
       if (isFinite(Number(pendingImport.settings.waterCoef))) state.settings.waterCoef = sanitizeWaterCoef(pendingImport.settings.waterCoef);
+      /* 数え方が入っていない古いファイルでは「週と月で数える」にする */
+      state.settings.reviewMode = pendingImport.settings.reviewMode || "calendar";
     }
     applyMotionSetting();
     /* 空の様子（雲と光の帯）も引き継ぐ。帯が出ている状態なら
