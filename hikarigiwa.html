@@ -334,14 +334,17 @@
 
   .orbs {
     margin-top: auto;
+    /* 連なりの文字と玉があった頃の下の余白をそのまま残し、玉の位置と
+       水の粒が浮かぶ帯を変えない。連なりは月の輪で表す */
+    margin-bottom: calc(clamp(26px, 6vh, 54px) + 137px
+      + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
     display: flex; align-items: flex-end; justify-content: center;
     gap: clamp(10px, 5vw, 52px);
     padding: 0 16px;
   }
   /* 水辺の玉には名前の表記を出さず、玉だけを見せる。下の余白は
      名前があった頃の高さ（間隔16px＋文字約23px＋下余白6px）を
-     そのまま残し、玉の位置とタップ範囲、水の粒が浮かぶ帯と
-     「光の連なり」の位置を変えない */
+     そのまま残し、玉の位置とタップ範囲、水の粒が浮かぶ帯を変えない */
   .orb {
     display: flex; flex-direction: column; align-items: center;
     padding: 26px 4px 45px;
@@ -384,30 +387,12 @@
   .orb:active .orb-ball { filter: brightness(1.18); }
   /* 選択中は輪郭で示さず、粒が集まって明るくなる（JS側） */
 
-  .streak {
-    margin-top: clamp(26px, 6vh, 54px);
-    margin-bottom: calc(96px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
-    text-align: center;
-    text-shadow: 0 1px 10px rgba(2, 8, 24, .85);
-  }
-  .streak p {
-    margin: 0;
-    font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
-    font-size: 15px; letter-spacing: .22em; text-indent: .22em;
-    color: rgba(220, 234, 255, .85);
-  }
-  .streak strong { font-size: 19px; color: #fff3d6; font-weight: 600; transition: color 1.6s ease; }
-  body.warned .streak strong { color: #ffc9b8; }
-  #streakDots { margin-top: 10px; display: flex; justify-content: center; flex-wrap: wrap; gap: 7px; max-width: 86vw; min-height: 8px; }
-  #streakDots i {
-    width: 7px; height: 7px; border-radius: 50%;
-    background: radial-gradient(circle, #fff8e6 0%, #ffd98c 60%, rgba(255, 190, 90, 0) 100%);
-    box-shadow: 0 0 8px 2px rgba(255, 205, 120, .5);
-    transition: background 1.6s ease, box-shadow 1.6s ease;
-  }
-  body.warned #streakDots i {
-    background: radial-gradient(circle, #fff0e8 0%, #ff9a7a 60%, rgba(255, 110, 80, 0) 100%);
-    box-shadow: 0 0 8px 2px rgba(255, 120, 90, .5);
+  /* 連なりの日数は画面に出さず、月の輪で表す。読み上げ用にだけ残す */
+  .visually-hidden {
+    position: absolute; width: 1px; height: 1px;
+    margin: -1px; padding: 0; overflow: hidden;
+    clip: rect(0 0 0 0); clip-path: inset(50%);
+    white-space: nowrap; border: 0;
   }
 
   /* ---------- 水の粒（左上の水滴の印） ----------
@@ -521,6 +506,21 @@
     box-shadow: 0 0 9px 2px rgba(150, 210, 255, .55);
   }
   .day-water-add { width: 100%; margin-top: 10px; }
+  /* 一覧で消した粒の知らせと復元。一覧の中で完結させる */
+  .day-water-restore {
+    display: flex; align-items: center; justify-content: center; gap: 12px;
+    margin: 0 0 10px; padding: 8px 12px; border-radius: 14px;
+    font-size: 12.5px; letter-spacing: .05em; color: rgba(220, 240, 255, .92);
+    background: rgba(120, 190, 255, .10);
+    border: 1px solid rgba(170, 220, 255, .32);
+  }
+  .day-water-restore button {
+    flex: none; padding: 5px 16px; border-radius: 999px;
+    font-size: 12.5px; letter-spacing: .14em; text-indent: .14em; color: #fff3d6;
+    background: rgba(10, 26, 52, .58);
+    border: 1px solid rgba(255, 220, 160, .5);
+  }
+  .day-water-restore button:active { background: rgba(60, 42, 14, .8); }
   /* 水の粒の量選び（記録シートの中だけ量の数字を出す） */
   .water-choices { display: flex; flex-wrap: wrap; gap: 8px; }
   .water-choices button {
@@ -1223,8 +1223,8 @@
     text-align: center;
   }
   #toast.show { opacity: 1; transform: translate(-50%, 0); }
-  /* 水辺の知らせ（「水の粒を消しました」「水の粒が満ちました」など）は
-     粒が浮かぶ水面の帯と「光の連なり」の文字に重ならないよう、
+  /* 水辺の知らせ（「水の粒が満ちました」など）は
+     粒が浮かぶ水面の帯に重ならないよう、
      山並みの上の空の帯へ出す。頁の束の下端より下、玉の光より上で、
      粒が最大数浮かんでも満ちた輪と鶴があっても届かない場所 */
   body.water-screen #toast {
@@ -1256,8 +1256,8 @@
   }
   #undoBtn.show { opacity: 1; visibility: visible; transform: translateY(0); pointer-events: auto; }
   /* 水辺でも「戻す」は画面の右下、タブバーの上に小さく出す。
-     知らせの札は空の帯のまま。水の粒が浮かぶ帯と「光の連なり」
-     の文字、タブバーには重ならない */
+     知らせの札は空の帯のまま。水の粒が浮かぶ帯と
+     タブバーには重ならない */
   #undoBtn:active { background: rgba(60, 42, 14, .8); }
   body.warned #undoBtn { background: rgba(56, 14, 22, .72); border-color: rgba(255, 170, 145, .45); }
   /* 束の場面では知らせをパネルの上端のすぐ上へ置き、鶴や岩に
@@ -1339,7 +1339,7 @@
     .orb[data-amount="3"] .orb-ball { width: 92px; height: 92px; }
     .orb[data-amount="2"] .orb-ball { width: 68px; height: 68px; }
     .orb[data-amount="1"] .orb-ball { width: 48px; height: 48px; }
-    .streak { margin-top: 16px; }
+    .orbs { margin-bottom: calc(153px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
     body { --page-w: 224px; --page-h: 77px; }
     .page-stack { margin-top: 22px; height: 140px; }
   }
@@ -1403,10 +1403,7 @@
       </button>
     </div>
 
-    <div class="streak">
-      <p>光の連なり　<strong id="streakCount">0日</strong></p>
-      <div id="streakDots" aria-hidden="true"></div>
-    </div>
+    <p class="visually-hidden" id="streakLabel">光の連なり 0日</p>
   </section>
 
   <!-- 光の暦 -->
@@ -2168,18 +2165,21 @@
     }
     return sortWater(out);
   }
-  /* 読み込んだ粒を既存へ統合する。「日付＋時刻＋量」が一致する
-     粒は同一とみなして重複させない。追加した件数を返す */
+  /* 読み込んだ粒を既存へ統合する。「日付＋時刻＋量」の個数で引き当て、
+     既存の個数を超えた分だけ加える（同じ分に落とした同じ量の粒を
+     潰さない。同じファイルを読み直しても増えない）。追加した件数を返す */
   function mergeWater(water, incoming) {
+    var counts = {};
+    water.forEach(function (e) {
+      var k = e.date + "|" + e.time + "|" + e.ml;
+      counts[k] = (counts[k] || 0) + 1;
+    });
     var added = 0;
     (incoming || []).forEach(function (w) {
-      var dup = water.some(function (e) {
-        return e.date === w.date && e.time === w.time && e.ml === w.ml;
-      });
-      if (!dup) {
-        water.push({ date: w.date, time: w.time, ml: w.ml });
-        added++;
-      }
+      var k = w.date + "|" + w.time + "|" + w.ml;
+      if (counts[k] > 0) { counts[k]--; return; }
+      water.push({ date: w.date, time: w.time, ml: w.ml });
+      added++;
     });
     sortWater(water);
     return added;
@@ -2388,16 +2388,23 @@
     };
   }
 
-  /* 読み込んだ記録を既存へ統合する。「日付＋時刻＋量」が一致する記録は
-     同一とみなして重複させず、それ以外は追加する（既存記録は消さない）。
-     追加した件数を返す */
+  /* 読み込んだ記録を既存へ統合する。「時刻＋量」の個数で引き当て、
+     既存の個数を超えた分だけ加える（同じ分・同じ量の記録を潰さない。
+     既存が1件あるときはその記録とメモをそのまま残す）。追加した件数を返す */
   function mergeRecords(records, incoming) {
     var added = 0;
     Object.keys(incoming).forEach(function (k) {
       if (!Array.isArray(records[k])) records[k] = [];
+      var counts = {};
+      records[k].forEach(function (e) {
+        var key = e.time + "|" + e.amount;
+        counts[key] = (counts[key] || 0) + 1;
+      });
       incoming[k].forEach(function (r) {
-        var dup = records[k].some(function (e) { return e.time === r.time && e.amount === r.amount; });
-        if (!dup) { records[k].push({ amount: r.amount, time: r.time, memo: r.memo }); added++; }
+        var key = r.time + "|" + r.amount;
+        if (counts[key] > 0) { counts[key]--; return; }
+        records[k].push({ amount: r.amount, time: r.time, memo: r.memo });
+        added++;
       });
       sortRecords(records[k]);
       if (!records[k].length) delete records[k];
@@ -2516,7 +2523,7 @@
     dayBackdrop: $("dayBackdrop"), dayTitle: $("dayTitle"), daySub: $("daySub"),
     dayStack: $("dayStack"),
     dayList: $("dayList"), dayAdd: $("dayAdd"), dayClose: $("dayClose"),
-    streakCount: $("streakCount"), streakDots: $("streakDots"),
+    streakLabel: $("streakLabel"),
     calTitle: $("calTitle"), calGrid: $("calGrid"), calPrev: $("calPrev"), calNext: $("calNext"),
     reviewBody: $("reviewBody"),
     warnVal: $("warnVal"), warnMinus: $("warnMinus"), warnPlus: $("warnPlus"),
@@ -2584,6 +2591,10 @@
   /* ---------- 画面の更新 ---------- */
   var warnTarget = 0; /* キャンバス側が参照する赤みの目標値 */
   var moonPhase = 1, moonPhaseTarget = 1; /* 月の満ち具合。警告までの日数で欠ける */
+  /* 連なりは月の輪で表す。表示中の日数（小数）を目標へ約1秒で
+     滑らかに寄せるので、記録で増えたとき輪がそっと育つ。
+     開いた直後の最初の更新だけは、その日の輪をそのまま出す */
+  var streakHaloDays = 0, streakHaloTarget = 0, streakHaloReady = false;
   function refresh() {
     var now = new Date();
     var today = dateKeyOf(now);
@@ -2620,6 +2631,7 @@
 
     if (latest) {
       els.todayChip.hidden = false;
+      els.todayChip.setAttribute("aria-label", "今日の記録の一覧を開く");
       els.todayChipText.textContent = "今日の光 " + todayList.length + "件・最新 " + (isValidTime(latest.time) ? latest.time : timeOf(now));
       if (latest.memo) {
         els.todayChipMemo.hidden = false;
@@ -2628,6 +2640,17 @@
         els.todayChipMemo.hidden = true;
         els.todayChipMemo.textContent = "";
       }
+    } else if (waterDayList(state.water, today).length) {
+      /* 光がなくても水の粒があれば、上の一行から今日の一覧を
+         開けるようにする（粒を消すのは一覧からだけのため） */
+      var waterToday = waterDayList(state.water, today);
+      var latestWater = waterToday[waterToday.length - 1];
+      els.todayChip.hidden = false;
+      els.todayChip.setAttribute("aria-label", "今日の記録の一覧を開く");
+      els.todayChipText.textContent = "今日の水の粒 " + waterToday.length +
+        "件・最新 " + (isValidTime(latestWater.time) ? latestWater.time : timeOf(now));
+      els.todayChipMemo.hidden = true;
+      els.todayChipMemo.textContent = "";
     } else {
       els.todayChip.hidden = true;
     }
@@ -2640,11 +2663,9 @@
     renderStack();
 
     var streak = computeStreak(state.records, today);
-    els.streakCount.textContent = streak + "日";
-    var dots = Math.min(streak, 30);
-    var html = "";
-    for (var i = 0; i < dots; i++) html += "<i></i>";
-    els.streakDots.innerHTML = html;
+    streakHaloTarget = streak;
+    if (!streakHaloReady) { streakHaloDays = streak; streakHaloReady = true; }
+    els.streakLabel.textContent = "光の連なり " + streak + "日";
 
     els.warnVal.textContent = state.settings.warnDays + "日";
     els.warnMinus.disabled = state.settings.warnDays <= 2;
@@ -2876,8 +2897,10 @@
   }
   /* delay は着水までの残り秒数。山（0.13秒）が着水に合うよう
      開始を早め、残りが短いときは開始位置を山へ寄せる */
-  function playWaterDropSample(ml, delay) {
+  function playWaterDropSample(ml, delay, volumeScale, rateScale) {
     var stage = waterDropStage(ml);
+    stage = { rate: stage.rate * (rateScale || 1),
+      volume: stage.volume * (volumeScale || 1) };
     var lead = (WATER_DROP_PEAK - WATER_DROP_OFFSET) / stage.rate;
     var startDelay, offset;
     if (delay >= lead) {
@@ -2903,10 +2926,11 @@
   }
   /* 合成のぽちゃん（実録音が読めない環境用）。delay は着水までの
      残り秒数で、山は鳴らし始めにあるので着水の瞬間に鳴らす */
-  function synthWaterDrop(ml, delay) {
+  function synthWaterDrop(ml, delay, volumeScale, rateScale) {
     var t0 = audioCtx.currentTime + (delay || 0) + 0.01;
-    var base = ml <= 50 ? 1280 : ml <= 150 ? 980 : 980 * Math.sqrt(150 / ml);
-    var vol = ml <= 50 ? 0.07 : ml <= 150 ? 0.115 : 0.14;
+    var base = (ml <= 50 ? 1280 : ml <= 150 ? 980 : 980 * Math.sqrt(150 / ml)) *
+      (rateScale || 1);
+    var vol = (ml <= 50 ? 0.07 : ml <= 150 ? 0.115 : 0.14) * (volumeScale || 1);
     [[base, 1, 0.30], [base * 2.02, 0.24, 0.16]].forEach(function (part) {
       var osc = audioCtx.createOscillator();
       var g = audioCtx.createGain();
@@ -2941,23 +2965,32 @@
   /* delayUntilLanding は着水までの残り秒数（省略時は着水の瞬間）。
      落下中は残り約0.12秒で呼ばれ、実録音の山が着水・波紋・数が
      増える瞬間に合う。続けて落とした粒は粒ごとに鳴る */
-  function playWaterDrop(ml, delayUntilLanding) {
+  function playWaterDrop(ml, delayUntilLanding, volumeScale, rateScale) {
     if (!state.settings.sound) return;
     ensureAudio();
     if (!audioCtx || !masterGain) return;
     var delay = Math.max(0, delayUntilLanding || 0);
-    if (waterDropBuffer) { playWaterDropSample(ml, delay); return; }
-    if (waterDropFailed) { synthWaterDrop(ml, delay); return; }
+    if (waterDropBuffer) {
+      playWaterDropSample(ml, delay, volumeScale, rateScale); return;
+    }
+    if (waterDropFailed) {
+      synthWaterDrop(ml, delay, volumeScale, rateScale); return;
+    }
     var landAt = audioCtx.currentTime + delay;
     var p = decodeWaterDrop();
-    if (!p) { synthWaterDrop(ml, delay); return; }
+    if (!p) { synthWaterDrop(ml, delay, volumeScale, rateScale); return; }
     p.then(function (buf) {
       if (!state.settings.sound || !audioCtx) return;
       var remain = landAt - audioCtx.currentTime;
       if (remain < -0.05) return; /* 遅れすぎた音は鳴らさない */
-      if (buf) playWaterDropSample(ml, Math.max(0, remain));
-      else synthWaterDrop(ml, Math.max(0, remain));
+      if (buf) playWaterDropSample(ml, Math.max(0, remain), volumeScale, rateScale);
+      else synthWaterDrop(ml, Math.max(0, remain), volumeScale, rateScale);
     });
+  }
+  /* 粒に触れて跳ねたときの小さな水の音。着水音を小さく高くしたもの。
+     音オフでは playWaterDrop 側で無音になる */
+  function playWaterBounce(ml) {
+    playWaterDrop(ml, 0, 0.32, 1.28);
   }
 
   /* ---------- 頁の音 ----------
@@ -7017,13 +7050,15 @@
      昨日の粒は静かに沈んで消える（日めくりの邪魔はしない）。
      粒の位置は記録そのもの（オブジェクト）で追うので、編集や
      取り消しで粒が入れ替わっても見た目が飛ばない */
-  var waterVisuals = []; /* {entry, x, y, drawX, drawY, phase, fall, jelly, jellyV} */
-  var waterSinking = []; /* {ml, x, y, r, alpha, phase} */
+  var waterVisuals = []; /* {entry, x, y, drawX, drawY, phase, fall, jelly, jellyV,
+                              bounceY, bounceVy} */
+  var waterSinking = []; /* {entry, ml, x, y, r, alpha, phase} */
+  var waterBubbles = []; /* 潜った粒から上がる小さな泡 */
+  var waterSplash = [];  /* 跳ね出るときの小さな水しぶき */
   var waterFullP = 0; /* 0=漂う、1=光の輪に集まった */
   var waterCraneP = 0; /* 鶴の到着具合 */
   var waterVisualDay = null;
   var waterGeomCache = null;
-  var waterGeomCacheAt = 0;
   /* 満ちた瞬間の演出（約3秒）。大きな光の波紋の輪が数本水面
      全体へ広がり、水面から光の粒が噴水のように立ち上がり、
      鶴が羽ばたいて光の羽根を散らしながら輪の上を一回りし、
@@ -7035,36 +7070,51 @@
   var waterCelebEnv = 0; /* 演出の盛り上がり具合 0〜1 */
   var waterMoonPulse = 0; /* 月明かりの強まり 0〜1 */
   /* 粒と光の輪の居場所は、玉の下の余白の下端（名前があった頃の
-     文字の下端に当たる場所）と「光の連なり」の上端の間の、
+     文字の下端に当たる場所）と、その下に残した余白の上端の間の、
      水面の帯の中に置く。実測から決めるので、画面の高さや
-     安全領域が変わっても文字に重ならない。中心は少し左へ寄せ、
+     安全領域が変わっても玉に重ならない。中心は少し左へ寄せ、
      輪の右に鶴の場所を空ける。測れないとき（別の画面を
      表示中など）は直前の値か水平線からの割合で代用する */
   function waterRingGeom() {
-    var now = performance.now();
-    if (waterGeomCache && waterGeomCache.w === W && waterGeomCache.h === H &&
-        now - waterGeomCacheAt < 350) return waterGeomCache;
+    /* 輪は平均水面の高さに固定する。画面寸法が同じ間は一度測った
+       居場所を使い続け、玉や画面の上下のずれ（タブ切り替えの
+       ふわりとした移動など）を測り直して輪全体が上下しないように
+       する。寸法が変わったときだけ測り直す */
+    if (waterGeomCache && waterGeomCache.w === W && waterGeomCache.h === H) {
+      return waterGeomCache;
+    }
+    /* 切り替えの途中は画面が数pxずれているので、その位置を
+       居場所として覚えない。落ち着いてから測る */
+    if (document.body.classList.contains("screen-switching")) {
+      if (waterGeomCache) return waterGeomCache;
+    } else {
     var orbs = document.querySelectorAll("#screen-water .orb");
-    var streak = document.querySelector("#screen-water .streak");
-    var bandTop = 0, streakTop = 0;
+    var bandTop = 0, bandBottom = 0;
     for (var i = 0; i < orbs.length; i++) {
       /* ボタンの下端から、名前があった頃の下余白6pxを引く */
       bandTop = Math.max(bandTop,
         orbs[i].getBoundingClientRect().bottom - 6);
     }
-    if (streak) streakTop = streak.getBoundingClientRect().top;
-    if (bandTop > 0 && streakTop > bandTop + 18) {
-      var gap = streakTop - bandTop;
+    bandTop = Math.round(bandTop);
+    /* 帯の下端は、連なりの文字があった頃のその上端の場所。
+       玉の下の余白（画面が低いときは16px、それ以外は画面高の
+       6%を26〜54pxに収めた分）だけ下に取る */
+    if (bandTop > 0) {
+      bandBottom = bandTop + 6 + (H <= 620 ? 16
+        : Math.max(26, Math.min(H * 0.06, 54)));
+    }
+    if (bandTop > 0 && bandBottom > bandTop + 18) {
+      var gap = bandBottom - bandTop;
       waterGeomCache = {
         w: W, h: H,
         cx: W * 0.44,
-        cy: (bandTop + streakTop) / 2,
+        cy: (bandTop + bandBottom) / 2,
         rx: Math.min(W * 0.27, 200),
         ry: Math.max(11, Math.min(19, gap / 2 - 7)),
-        top: bandTop, bottom: streakTop
+        top: bandTop, bottom: bandBottom
       };
-      waterGeomCacheAt = now;
       return waterGeomCache;
+    }
     }
     if (waterGeomCache && waterGeomCache.w === W && waterGeomCache.h === H) {
       return waterGeomCache;
@@ -7090,7 +7140,7 @@
     var seed = waterGrainSeed(entry, i);
     var ang = hash01(seed) * Math.PI * 2;
     var rad = 0.30 + 0.70 * hash01(seed + 91.7);
-    /* 漂う粒も、玉の下と連なりの文字の間の帯の中で漂う */
+    /* 漂う粒も、玉の下の水面の帯の中で漂う */
     var sx = geom.cx + Math.cos(ang) * geom.rx * 1.30 * rad;
     var sy = geom.cy + Math.sin(ang) * geom.ry * 0.9 * rad;
     sx = clampV(sx, 28, Math.max(28, W - 28));
@@ -7116,7 +7166,9 @@
           x: target ? target.x : null, y: target ? target.y : null,
           drawX: target ? target.x : 0, drawY: target ? target.y : 0,
           phase: hash01(waterGrainSeed(entry, i) + 7.3) * Math.PI * 2,
-          fall: null, jelly: 0, jellyV: 0, depth: 0, floatY: null
+          fall: null, jelly: 0, jellyV: 0, depth: 0, floatY: null,
+          bounceY: 0, bounceVy: 0, dive: null,
+          dragY: 0, dragVy: 0, dragging: false
         };
       }
       kept.push(found);
@@ -7125,6 +7177,7 @@
     waterVisuals.forEach(function (v) {
       if (kept.indexOf(v) < 0 && v.x !== null) {
         waterSinking.push({
+          entry: v.entry,
           ml: v.entry.ml, x: v.drawX || v.x, y: v.drawY || v.y,
           r: waterGrainRadius(v.entry.ml), alpha: 1, phase: v.phase
         });
@@ -7375,7 +7428,7 @@
            一瞬だけで、止まる区間は作らない */
         var f = v.fall;
         /* 着水する水面は帯の上寄りに取り、沈んでも粒の下端が
-           「光の連なり」に届かない深さに収める。落ち着いたら
+           帯の下端に届かない深さに収める。落ち着いたら
            本来の居場所へ漂って移る */
         if (f.landY == null) {
           f.landY = clampV(target.y, geom.top + 12, geom.bottom - 28);
@@ -7392,7 +7445,8 @@
             : 0;
           if (tImpact <= 0.12) {
             f.soundPlayed = true;
-            playWaterDrop(v.entry.ml, tImpact);
+            f.soundPeakAt = performance.now() + tImpact * 1000;
+            playWaterDrop(v.entry.ml, tImpact, f.flicked ? 1.25 : 1);
           }
         }
         var steps = 3, sdt = dt / steps;
@@ -7406,18 +7460,23 @@
               /* 着水。波紋と水の音はこの瞬間 */
               v.y = f.landY;
               f.phase = "plunge";
-              f.vy *= 0.22; /* 水の抵抗。止めずに沈み続ける */
+              /* 水の抵抗。止めずに沈み続ける。はじいて速く
+                 着水したときは、沈みも少し大きくなる */
+              f.vy *= f.flicked ? 0.34 : 0.22;
               f.vx *= 0.45;
-              v.jellyV += 6.0; /* ぷるっと潰れる */
+              v.jellyV += f.flicked ? 8.5 : 6.0; /* ぷるっと潰れる */
               addRipple(v.x, f.landY,
-                v.entry.ml <= 50 ? 0.28 : v.entry.ml <= 150 ? 0.45 : 0.65);
+                (v.entry.ml <= 50 ? 0.28 : v.entry.ml <= 150 ? 0.45 : 0.65) *
+                (f.flicked ? 1.5 : 1));
               rings.push({ x: v.x, y: f.landY, life: 0, maxLife: 0.9,
-                amount: v.entry.ml <= 50 ? 1 : 2, tinted: false, delay: 0 });
+                amount: (v.entry.ml <= 50 ? 1 : 2) + (f.flicked ? 1 : 0),
+                tinted: false, delay: 0 });
               /* 音は通常、山がこの瞬間に合うよう先に鳴らし始めて
                  いる。間に合わなかったときだけここで鳴らす */
               if (!f.soundPlayed) {
                 f.soundPlayed = true;
-                playWaterDrop(v.entry.ml);
+                f.soundPeakAt = performance.now();
+                playWaterDrop(v.entry.ml, 0, f.flicked ? 1.25 : 1);
               }
               /* 数は着水のこの瞬間に増える。続けて落とした粒も、
                  着水した順に増えていく */
@@ -7438,7 +7497,7 @@
             if (wasBelow && v.y <= f.landY && f.vy < 0 && !f.resurfaced) {
               /* 浮いてきた瞬間。小さな輪と、もう一度ぷるっと */
               f.resurfaced = true;
-              v.jellyV += 2.2;
+              v.jellyV += f.flicked ? 3.6 : 2.2;
               rings.push({ x: v.x, y: f.landY, life: 0, maxLife: 0.7,
                 amount: 1, tinted: false, delay: 0 });
             }
@@ -7448,9 +7507,11 @@
           Math.max(6, waterGrainRadius(v.entry.ml) * 1.7), 0, 1);
         /* 揺れが小さくなったら、速度がほぼ0の区間を作らずに
            浮遊（波の上下とゼリーの揺れ）へ渡す */
+        /* 跳ねて落下が長引いても、落下の途中で打ち切らない */
         if ((f.phase === "plunge" && f.t > 1.15 &&
              Math.abs(v.y - f.landY) < 2.2 && Math.abs(f.vy) < 42 &&
-             Math.abs(v.x - target.x) < 3) || f.t > 3.2) {
+             Math.abs(v.x - target.x) < 3) ||
+            (f.phase === "plunge" && f.t > 3.2) || f.t > 12) {
           var wasFalling = f.phase === "fall";
           v.fall = null;
           v.depth = 0;
@@ -7465,6 +7526,92 @@
         var k = Math.min(1, dt * 2.1);
         v.x += (target.x - v.x) * k;
         v.y += (target.y - v.y) * k;
+      }
+      /* 浮いている粒に触れたときの弾み。居場所は変えず、描画の
+         縦位置だけがばねで沈んで跳ね返り、減衰して戻る。
+         速度が止まる区間は作らない */
+      if (reducedMotion || v.fall) {
+        v.bounceY = 0; v.bounceVy = 0;
+      } else if (v.bounceY || v.bounceVy) {
+        var bSteps = 3, bdt = dt / bSteps;
+        for (var bs = 0; bs < bSteps; bs++) {
+          v.bounceVy += (-v.bounceY * 210 - v.bounceVy * 5.2) * bdt;
+          v.bounceY += v.bounceVy * bdt;
+        }
+        if (Math.abs(v.bounceY) < 0.05 && Math.abs(v.bounceVy) < 2) {
+          v.bounceY = 0; v.bounceVy = 0;
+        }
+      }
+      /* 指に付いて沈んだ分。指が動いている間は pointermove が
+         そのまま位置を決め（即時の手応え）、ゆっくりした下移動で
+         指を離したら、ばねでぽよっと元の浮きへ戻る。潜りや跳ねへ
+         渡した分は dragY を0にしてあるので、ここでは戻らない */
+      if (reducedMotion) {
+        v.dragY = 0; v.dragVy = 0; v.dragging = false;
+      } else if (!v.dragging && (v.dragY || v.dragVy)) {
+        var gSteps = 3, gdt = dt / gSteps;
+        for (var gs = 0; gs < gSteps; gs++) {
+          v.dragVy += (-v.dragY * 170 - v.dragVy * 13) * gdt;
+          v.dragY += v.dragVy * gdt;
+        }
+        if (Math.abs(v.dragY) < 0.05 && Math.abs(v.dragVy) < 2) {
+          v.dragY = 0; v.dragVy = 0;
+        }
+      }
+      /* 下へはじかれて潜った粒。浮力のばねで沈んでから戻り、
+         水面を上向きに横切った瞬間に水しぶきと一緒に跳ね出て、
+         弾みのばねへ速度をつないで渡す。沈み切る点で速度が
+         0になるのは一瞬だけで、止まる区間は作らない。
+         別の画面へ移っている間は、戻ったら浮いた状態にする */
+      if (v.dive) {
+        if (reducedMotion || v.fall ||
+            (typeof currentScreen !== "undefined" &&
+             currentScreen !== "water")) {
+          v.dive = null;
+        } else {
+          var dv = v.dive;
+          dv.t += dt;
+          dv.surfaceY = v.floatY != null ? v.floatY : v.y;
+          var dSteps = 3, ddt = dt / dSteps;
+          for (var ds = 0; ds < dSteps && v.dive; ds++) {
+            var wasAbove = dv.y <= 0;
+            dv.vy += (-dv.y * 26 - dv.vy * 0.9) * ddt;
+            dv.y += dv.vy * ddt;
+            if (!wasAbove && dv.y <= 0 && dv.vy < 0 && dv.t > 0.25) {
+              /* 跳ね出る。水しぶき・波紋・小さな水の音 */
+              v.dive = null;
+              v.bounceY = 0;
+              v.bounceVy = dv.vy * 0.62;
+              v.jellyV += 7.0;
+              addRipple(v.x, dv.surfaceY, 0.45);
+              rings.push({ x: v.x, y: dv.surfaceY, life: 0, maxLife: 0.9,
+                amount: 2, tinted: false, delay: 0 });
+              for (var sp = 0; sp < 7; sp++) {
+                waterSplash.push({
+                  x: v.x + rand(-7, 7), y: dv.surfaceY - 2,
+                  vx: rand(-55, 55), vy: -rand(85, 175),
+                  r: rand(1.1, 2.3), life: 0, surfaceY: dv.surfaceY
+                });
+              }
+              playWaterDrop(v.entry.ml, 0, 0.45, 1.15);
+            }
+          }
+          if (v.dive) {
+            /* 潜っている間、小さな泡がゆらゆら上がる */
+            dv.bubbleAt -= dt;
+            if (dv.t > 0.06 && dv.bubbleAt <= 0) {
+              dv.bubbleAt = rand(0.10, 0.16);
+              waterBubbles.push({
+                x: v.x + rand(-8, 8),
+                y: dv.surfaceY + rand(7, 16),
+                vy: -rand(17, 29), r: rand(1.2, 2.6),
+                phase: Math.random() * Math.PI * 2,
+                life: 0, surfaceY: dv.surfaceY
+              });
+            }
+            if (dv.t > 2.4) v.dive = null; /* 万一の取り残し防止 */
+          }
+        }
       }
       /* ゼリーの揺れ。着水と浮上の衝撃で励起され、縦横の伸縮が
          減衰しながら続くばね。浮いている間は波に合わせた
@@ -7485,6 +7632,19 @@
       g.y += dt * (reducedMotion ? 4 : 13);
       return g.alpha > 0;
     });
+    waterBubbles = waterBubbles.filter(function (b) {
+      b.life += dt;
+      b.y += b.vy * dt;
+      b.x += Math.sin(b.life * 5.2 + b.phase) * 7 * dt;
+      return b.life < 1.1 && b.y > b.surfaceY - 2;
+    });
+    waterSplash = waterSplash.filter(function (d) {
+      d.life += dt;
+      d.vy += 560 * dt;
+      d.x += d.vx * dt;
+      d.y += d.vy * dt;
+      return d.life < 0.75 && !(d.vy > 0 && d.y > d.surfaceY + 4);
+    });
   }
   /* 透明でぷるっとした水の粒。背景が透ける薄い体に、縁の光と
      内部の明るい点、下側の屈折の明るさで水滴らしく見せる。
@@ -7494,11 +7654,15 @@
     opts = opts || {};
     var depth = clampV(opts.depth || 0, 0, 1);
     var wave = waveAt(x, y);
+    /* 位置は共有の波の高さ場では動かさない。一つの粒の跳ね・
+       潜り・着水で立った波紋が、輪や他の粒を一緒に上下させて
+       しまうため。揺れは粒ごとの位相で小さく独立に付け、波は
+       明るさだけにそっと効かせる */
     var bob = (reducedMotion || opts.falling || depth > 0) ? 0
-      : Math.sin(t * 1.35 + phase) * 1.6;
-    var dx = x + wave.off * 0.35;
-    var dy = y + bob + wave.off * 0.08;
-    var bright = clampV(wave.bright, 0.45, 1.5);
+      : Math.sin(t * 1.35 + phase) * 1.25;
+    var dx = x;
+    var dy = y + bob;
+    var bright = clampV(wave.bright, 0.6, 1.25);
     var col = mixC(palColor("accent"), [190, 232, 255], 0.55);
     if (depth > 0) col = mixC(col, palColor("deep"), depth * 0.45);
     var a = alpha * (1 - depth * 0.42);
@@ -7730,13 +7894,18 @@
     }
     drawWaterCelebration(t, geom, "under");
     if (waterFullP > 0.02) {
-      /* 集まった粒を結ぶ小さな光の輪。満ちた演出の間は強く光る */
+      /* 集まった粒を結ぶ小さな光の輪。中心は平均水面の高さに
+         固定し、上下には動かさない。明るさだけが呼吸のように
+         ゆっくり満ち引きし、満ちた演出の間は強く光る */
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
       var ringCol = mixC(palColor("glow"), [205, 238, 255], 0.45);
+      var ringBreath = reducedMotion ? 1
+        : 0.92 + 0.08 * Math.sin(t * 0.85);
       [[1, 0.42], [0.86, 0.20]].forEach(function (pass) {
         ctx.strokeStyle = rgba(ringCol,
-          Math.min(0.95, pass[1] * (1 + 1.5 * waterCelebEnv)) *
+          Math.min(0.95, pass[1] * ringBreath *
+            (1 + 1.5 * waterCelebEnv)) *
           smooth01(waterFullP));
         ctx.lineWidth = (pass[0] === 1 ? 1.6 : 3.2) +
           waterCelebEnv * 1.4;
@@ -7754,23 +7923,71 @@
     waterVisuals.forEach(function (v) {
       if (v.x === null) return;
       var falling = !!(v.fall && v.fall.phase === "fall");
-      var pos = drawWaterGrain(v.x, v.y,
-        waterGrainRadius(v.entry.ml) * (falling ? 1.12 : 1) *
+      var grainR = waterGrainRadius(v.entry.ml);
+      /* 潜るほど姿が薄れて消え、跳ね出るときに戻る */
+      var diveY = v.dive ? v.dive.y : 0;
+      var diveAlpha = 1;
+      if (v.dive) {
+        var da = clampV(1 - Math.max(0, diveY) / 17, 0, 1);
+        diveAlpha = da * da * (3 - 2 * da);
+      }
+      /* 指に付いて沈んだ分もそのまま描く。沈むほど少し潰れて、
+         水面下へ入った分だけ姿が薄くなる */
+      var dragY = v.dragY || 0;
+      var pos = drawWaterGrain(v.x,
+        v.y + (v.bounceY || 0) + diveY + dragY,
+        grainR * (falling ? 1.12 : 1) *
           (1 + 0.17 * waterCelebEnv *
             (0.6 + 0.4 * Math.sin(t * 6.2 + v.phase))),
-        1, t, v.phase, {
-          jelly: v.jelly || 0,
-          depth: v.depth || 0,
-          floatY: v.floatY,
+        diveAlpha, t, v.phase, {
+          jelly: (v.jelly || 0) + clampV(dragY, 0, 14) * 0.018,
+          depth: v.dive
+            ? clampV(diveY / Math.max(6, grainR * 1.7), 0, 1)
+            : Math.max(v.depth || 0,
+                falling ? 0 : clampV((dragY - 3) / 16, 0, 0.55)),
+          floatY: v.dive ? v.dive.surfaceY : v.floatY,
           falling: falling
         });
-      v.drawX = pos.x; v.drawY = pos.y;
+      v.drawX = pos.x;
+      /* 潜っている間も、水面の居場所で触れられるようにする */
+      v.drawY = v.dive ? v.y : pos.y;
     });
+    /* 潜った粒から上がる泡と、跳ね出るときの水しぶき。
+       どちらも控えめな小さな粒だけにする */
+    if (waterBubbles.length || waterSplash.length) {
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      waterBubbles.forEach(function (b) {
+        var ba = clampV(1 - b.life / 1.1, 0, 1) *
+          clampV((b.y - (b.surfaceY - 2)) / 8, 0, 1);
+        if (ba <= 0.01) return;
+        ctx.strokeStyle = "rgba(215,242,255," + (0.55 * ba) + ")";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = "rgba(255,255,255," + (0.7 * ba) + ")";
+        ctx.beginPath();
+        ctx.arc(b.x - b.r * 0.35, b.y - b.r * 0.35,
+          Math.max(0.5, b.r * 0.28), 0, Math.PI * 2);
+        ctx.fill();
+      });
+      waterSplash.forEach(function (d) {
+        var sa = clampV(1 - d.life / 0.75, 0, 1);
+        ctx.fillStyle = "rgba(220,244,255," + (0.75 * sa) + ")";
+        ctx.beginPath();
+        ctx.ellipse(d.x, d.y, d.r * 0.72,
+          d.r * (1 + Math.min(1.1, Math.abs(d.vy) / 220)),
+          0, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.restore();
+    }
     drawWaterCelebration(t, geom, "over");
     if (waterCraneP > 0.02 || (waterCeleb && !waterCeleb.reduced)) {
       /* 鶴が輪の右そばへ来て、水面にくちばしを近づける。
-         玉の下と連なりの文字の間の帯の中を、右から同じ
-         高さで入ってくるので、途中で文字にかからない。
+         玉の下の水面の帯の中を、右から同じ
+         高さで入ってくるので、途中で玉にかからない。
          満ちた演出の間は輪の上を一回りして同じ場所へ戻る */
       var pose = waterCranePose(t, geom);
       drawTideCrane(ctx, {
@@ -7796,7 +8013,143 @@
     }
     return best;
   }
-
+  /* 指に付いて沈んだ分を、ばねの戻りに任せて離す。vy は離した
+     瞬間の沈む速さ（px/秒）で、少しだけ沈み続けてから戻る */
+  function releaseWaterDrag(v, vy) {
+    if (!v) return;
+    v.dragging = false;
+    v.dragVy = vy || 0;
+  }
+  /* 粒に触れたら消えずにぽよっと跳ねる。落下中はつぶれて少し
+     跳ね上がり（落下速度が一瞬上向きになる程度）、ゼリーの
+     揺れを伴ってそのまま落ちて着水する。跳ねた分だけ落下が
+     少し長くなる。浮いている粒は少し沈んで跳ね返り、波紋が
+     広がって元の浮きに戻る。どちらも記録と数は変わらない。
+     指で沈めた分は跳ねの沈みに引き継ぎ、位置が飛ばない */
+  function bounceWaterGrain(v) {
+    if (!v || v.x === null) return;
+    var dragY = v.dragY || 0;
+    v.dragging = false;
+    v.dragY = 0;
+    v.dragVy = 0;
+    if (reducedMotion) {
+      addRipple(v.drawX, v.floatY != null ? v.floatY : v.drawY, 0.25);
+      playWaterBounce(v.entry.ml);
+      return;
+    }
+    if (v.dive) {
+      /* 潜っている最中は、波紋と泡だけが応える */
+      v.dive.y += dragY * 0.5;
+      addRipple(v.x, v.dive.surfaceY, 0.28);
+      playWaterBounce(v.entry.ml);
+      return;
+    }
+    if (v.fall && v.fall.phase === "fall") {
+      var f = v.fall;
+      v.y += dragY * 0.5;
+      /* 着水音を先に鳴らし始めていて、まだ山が来ていないときは、
+         新しい着水に合わせて鳴らし直す。山が迫っているときは
+         小さな跳ねに留め、音と着水が大きくずれないようにする */
+      var peakSoon = f.soundPlayed && f.soundPeakAt &&
+        performance.now() >= f.soundPeakAt - 60;
+      if (f.soundPlayed && !peakSoon) {
+        f.soundPlayed = false;
+        f.soundPeakAt = 0;
+      }
+      f.vy = peakSoon ? -70
+        : -Math.max(105, Math.min(215, Math.abs(f.vy) * 0.30));
+      f.vx *= 0.55;
+      v.jellyV += 7.5; /* つぶれてから伸びる */
+    } else if (v.fall) {
+      /* 着水して沈んでいる途中。少し押し込んで跳ね返らせる */
+      v.y += dragY * 0.5;
+      v.fall.vy += 85;
+      v.jellyV += 6.0;
+      addRipple(v.x, v.fall.landY, 0.3);
+      rings.push({ x: v.x, y: v.fall.landY, life: 0, maxLife: 0.8,
+        amount: 1, tinted: false, delay: 0 });
+    } else {
+      v.bounceY = (v.bounceY || 0) + dragY;
+      v.bounceVy = (v.bounceVy || 0) + 115; /* まず少し沈む */
+      v.jellyV += 6.5;
+      var surfaceY = v.floatY != null ? v.floatY : v.y;
+      addRipple(v.x, surfaceY, 0.32);
+      rings.push({ x: v.x, y: surfaceY, life: 0, maxLife: 0.85,
+        amount: 1, tinted: false, delay: 0 });
+    }
+    playWaterBounce(v.entry.ml);
+  }
+  /* 粒を下へはじいたとき。浮いている粒は水に潜って泡を上げ、
+     しばらくして水しぶきと一緒に跳ね出る。落下中の水滴は
+     落下が速くなり、大きめにちゃぽんと着水する。どちらも
+     記録と数は変わらず、数は着水で増える今のまま。
+     opts.vy ははじいた指の速さ（px/秒）で、指で沈めた位置から
+     その勢いのまま潜り始めるので、判定の瞬間に止まって見えない */
+  function flickWaterGrain(v, opts) {
+    if (!v || v.x === null) return;
+    opts = opts || {};
+    var dragY = Math.max(0, v.dragY || 0);
+    var fingerVy = Math.max(0, opts.vy || 0);
+    v.dragging = false;
+    v.dragY = 0;
+    v.dragVy = 0;
+    if (reducedMotion) {
+      addRipple(v.drawX, v.floatY != null ? v.floatY : v.drawY, 0.3);
+      playWaterBounce(v.entry.ml);
+      return;
+    }
+    if (v.fall && v.fall.phase === "fall") {
+      var f = v.fall;
+      v.y += dragY;
+      f.flicked = true;
+      f.vy = Math.min(1500,
+        Math.max(f.vy * 1.6, 900, fingerVy * 1.1));
+      f.vx *= 0.6;
+      v.jellyV -= 4.0; /* 縦に伸びて落ちる */
+      /* 着水が早まるので、先に鳴らし始めた着水音の山がまだ
+         先なら、新しい着水に合わせて鳴らし直す */
+      if (f.soundPlayed && f.soundPeakAt &&
+          performance.now() < f.soundPeakAt - 50) {
+        f.soundPlayed = false;
+        f.soundPeakAt = 0;
+      }
+      return;
+    }
+    if (v.fall) {
+      /* 着水して沈んでいる途中。押し込んで、浮き上がりを大きく */
+      v.y += dragY;
+      v.fall.flicked = true;
+      v.fall.vy += 260 + Math.min(160, fingerVy * 0.2);
+      v.jellyV += 6.0;
+      addRipple(v.x, v.fall.landY, 0.42);
+      rings.push({ x: v.x, y: v.fall.landY, life: 0, maxLife: 0.9,
+        amount: 2, tinted: false, delay: 0 });
+      playWaterDrop(v.entry.ml, 0, 0.3, 0.92);
+      return;
+    }
+    if (v.dive) {
+      /* 連続ではじいたら、もう少し深く潜るだけ */
+      v.dive.y += dragY * 0.7;
+      v.dive.vy = Math.min(320,
+        v.dive.vy + 130 + Math.min(90, fingerVy * 0.12));
+      addRipple(v.x, v.dive.surfaceY, 0.36);
+      playWaterDrop(v.entry.ml, 0, 0.22, 0.9);
+      return;
+    }
+    v.bounceY = 0;
+    v.bounceVy = 0;
+    v.dive = {
+      t: 0, y: dragY,
+      vy: clampV(185 + fingerVy * 0.22, 195, 300),
+      bubbleAt: 0.05,
+      surfaceY: v.floatY != null ? v.floatY : v.y
+    };
+    v.jellyV += 5.0;
+    addRipple(v.x, v.dive.surfaceY, 0.4);
+    rings.push({ x: v.x, y: v.dive.surfaceY, life: 0, maxLife: 0.85,
+      amount: 1, tinted: false, delay: 0 });
+    playWaterDrop(v.entry.ml, 0, 0.22, 0.9);
+  }
   function frame(now) {
     requestAnimationFrame(frame);
     var dt = Math.min((now - lastFrame) / 1000 || 0.016, 0.05);
@@ -7812,6 +8165,10 @@
     var phaseDiff = moonPhaseTarget - moonPhase;
     if (Math.abs(phaseDiff) > 0.001) moonPhase += phaseDiff * Math.min(1, dt / 0.8);
     else moonPhase = moonPhaseTarget;
+    /* 月の輪は約1秒かけて育ち、途切れたら静かに引く */
+    var haloDiff = streakHaloTarget - streakHaloDays;
+    if (reducedMotion || Math.abs(haloDiff) < 0.001) streakHaloDays = streakHaloTarget;
+    else streakHaloDays += haloDiff * Math.min(1, dt / 0.32);
     glowPulse = Math.max(0, glowPulse - dt * 0.35);
     reliefPulse = Math.max(0, reliefPulse - dt * 0.42); /* 約2.4秒で落ち着く */
     /* 実時刻の空は目標へゆっくり寄せる（開いた直後は即時） */
@@ -7905,6 +8262,57 @@
     moonGlow.addColorStop(1, rgba(moonCol, 0));
     ctx.fillStyle = moonGlow;
     ctx.fillRect(moonX - glowR, moonY - glowR, glowR * 2, glowR * 2);
+    /* 連なりの月の輪。1日はかすかで小さく、連なるほど大きく明るく
+       なり、30日で最も大きく明るい（それ以上は30日で止まる）。
+       6日までは淡い銀青、7日以上は金色で、6日から7日へ育つ間は
+       色も滑らかに移る。30日では金色が一段と明るくなり、外側に
+       もう一重の淡い光が添う。0日では輪は出ない。輪は約7秒の
+       周期でゆっくり呼吸し、欠けた月にもそのまま添う。赤い警告の
+       場面では場面の色に染めて、金色だけが浮かないようにする。
+       薄雲とパネル表示では月の光と同じように少し引く */
+    if (streakHaloDays > 0.02) {
+      var haloDays = Math.min(streakHaloDays, 30);
+      var haloP = Math.sqrt(haloDays / 30);
+      var goldP = clampV(haloDays - 6, 0, 1);
+      var outerP = clampV(haloDays - 29, 0, 1);
+      var haloBreathe = reducedMotion ? 1
+        : 0.90 + 0.10 * Math.sin(t * Math.PI * 2 / 7.3 + 1.1);
+      var haloCol = mixC(mixC([168, 205, 242], [255, 205, 105], goldP),
+        [255, 145, 110], warnMix * 0.78);
+      var haloA = (0.05 + 0.27 * haloP) * (1 + 0.18 * outerP) * haloBreathe
+        * (1 - 0.34 * cloudDim) * (1 - 0.55 * panelMoonDim);
+      var haloR = moonR * (1.42 + 0.73 * haloP)
+        * (reducedMotion ? 1
+          : 1 + 0.014 * Math.sin(t * Math.PI * 2 / 7.3 + 0.4));
+      var haloRings = [{ r: haloR, a: haloA, w: 2.0 }];
+      if (outerP > 0.01) {
+        haloRings.push({ r: haloR * 1.20, a: haloA * 0.45 * outerP, w: 1.6 });
+      }
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      haloRings.forEach(function (ring) {
+        var bandR = ring.r * 1.38;
+        var band = ctx.createRadialGradient(moonX, moonY, moonR * 0.92,
+          moonX, moonY, bandR);
+        var peakAt = clampV((ring.r - moonR * 0.92) / (bandR - moonR * 0.92), 0, 1);
+        band.addColorStop(0, rgba(haloCol, 0));
+        band.addColorStop(Math.max(0, peakAt - 0.34), rgba(haloCol, ring.a * 0.18));
+        band.addColorStop(peakAt, rgba(haloCol, ring.a));
+        band.addColorStop(Math.min(1, peakAt + 0.36), rgba(haloCol, ring.a * 0.16));
+        band.addColorStop(1, rgba(haloCol, 0));
+        ctx.fillStyle = band;
+        ctx.fillRect(moonX - bandR, moonY - bandR, bandR * 2, bandR * 2);
+        ctx.shadowColor = rgba(haloCol, ring.a * 0.9);
+        ctx.shadowBlur = 12 + 12 * haloP;
+        ctx.strokeStyle = rgba(haloCol, ring.a * 0.60);
+        ctx.lineWidth = ring.w;
+        ctx.beginPath();
+        ctx.arc(moonX, moonY, ring.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+      });
+      ctx.restore();
+    }
     /* 影の部分（地球照） */
     ctx.fillStyle = rgba(moonCol, (0.07 + 0.06 * (1 - moonPhase)) * dimF);
     ctx.beginPath(); ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2); ctx.fill();
@@ -8189,15 +8597,96 @@
 
   /* 水面に触れる */
   var pointerDownAt = null, lastTrailAt = 0, lastStirX = 0, lastStirY = 0;
-  /* 間違えたら、その粒をタップして取り消せる。粒は玉の光と
-     重なる場所にも浮かぶので、canvas だけでなく画面全体で
-     先に拾い、触れた粒そのものを消す（離したときに確定）。
-     その間は波紋・鈴・玉の記録を出さない。消した粒は
-     「戻す」で戻せる */
+  /* 粒に触れたら消えずにぽよっと跳ね、下へはじいたら潜って
+     跳ね出る（落下中は速く着水する）。粒は玉の光と重なる場所
+     にも浮かぶので、canvas だけでなく画面全体で先に拾う。
+     はじきは指を離すのを待たず、指が動いている最中に判定する：
+     指が下へ動く間、粒は指の移動量の0.55倍（最大14px）だけ
+     沈んで付いてきて手応えを即出し、下向きの速さが0.35px/ms
+     以上（下へ12px以上動いた時点）か、下へ24px以上を250ms
+     以内に動いた瞬間に、その場で潜り始める。ゆっくりした
+     下移動では潜らず、離すとばねで元の浮きへ戻る。跳ねは
+     小さく短いタップ（移動18px未満・600ms未満）で離したとき
+     だけ。長押し（600ms以上ほぼ動かずにいた後の動き）や
+     横・上への大きな動きでは、跳ねも潜りもしない。粒の上から
+     始まった下向きの動きは粒が受け取り、波紋・鈴・玉の記録や
+     タブ切り替えのスワイプとは競合しない。
+     水の記録を消すのは、その日の一覧からだけ */
   var waterTapCandidate = null;
+  function waterEventTime(e) {
+    return e.timeStamp || performance.now();
+  }
+  /* 直近約120msの指の位置から下向きの速さ（px/ms）を出す */
+  function waterCandidateVelocity(candidate, x, y, now) {
+    var samples = candidate.samples;
+    while (samples.length > 1 && samples[0].t < now - 120) {
+      samples.shift();
+    }
+    samples.push({ t: now, x: x, y: y });
+    var s = samples[0];
+    var dt = now - s.t;
+    if (dt >= 20) candidate.velY = (y - s.y) / dt;
+    return candidate.velY;
+  }
+  function waterFlickTrigger(candidate, x, y, now) {
+    if (candidate.decided || candidate.cancelled ||
+        candidate.longPress) return false;
+    var dx = x - candidate.x, dy = y - candidate.y;
+    var held = now - candidate.t;
+    if (dy < 12) return false;
+    if (Math.abs(dx) > dy * 1.15) return false; /* 下向きが主でない */
+    if (candidate.velY >= 0.35) return true;
+    if (dy >= 24 && held <= 250) return true;
+    return false;
+  }
+  function waterCandidateMove(candidate, x, y, now) {
+    var dx = x - candidate.x, dy = y - candidate.y;
+    var held = now - candidate.t;
+    /* ほぼ動かずに600msを過ぎたら長押し。その後の動きでは
+       潜らない（指に付いて沈む手応えだけ出して、離せば戻る） */
+    if (held > 600 && candidate.maxDy < 8 &&
+        Math.hypot(candidate.lastX - candidate.x,
+          candidate.lastY - candidate.y) < 18) {
+      candidate.longPress = true;
+    }
+    candidate.maxDy = Math.max(candidate.maxDy, dy);
+    waterCandidateVelocity(candidate, x, y, now);
+    candidate.lastX = x;
+    candidate.lastY = y;
+    candidate.lastT = now;
+    if (candidate.decided || candidate.cancelled) return;
+    /* 横や上への大きな動きは粒のはじきではない。沈んだ分を
+       戻して、この指では跳ねも潜りもしない */
+    if ((Math.abs(dx) >= 24 && Math.abs(dx) > Math.abs(dy) * 1.6) ||
+        (dy <= -24 && Math.abs(dy) > Math.abs(dx) * 1.6)) {
+      candidate.cancelled = true;
+      candidate.visual.jellyV +=
+        Math.max(0, candidate.visual.dragY || 0) * 0.2;
+      releaseWaterDrag(candidate.visual, 0);
+      return;
+    }
+    /* 指に付いて沈む。判定前から手応えが出るので重く感じない */
+    if (!reducedMotion) {
+      var v = candidate.visual;
+      v.dragging = true;
+      v.dragY = dy >= 0
+        ? Math.min(14, candidate.dragBase + dy * 0.55)
+        : Math.max(-3, candidate.dragBase + dy * 0.25);
+      v.dragVy = candidate.velY * 550;
+    }
+    if (waterFlickTrigger(candidate, x, y, now)) {
+      candidate.decided = true;
+      flickWaterGrain(candidate.visual,
+        { vy: candidate.velY * 1000 });
+    }
+  }
   document.addEventListener("pointerdown", function (e) {
     if (waterTapCandidate) {
-      if (e.pointerId !== waterTapCandidate.id) waterTapCandidate = null;
+      if (e.pointerId !== waterTapCandidate.id) {
+        /* 2本目の指で中止。沈んだ分はばねで戻る */
+        releaseWaterDrag(waterTapCandidate.visual, 0);
+        waterTapCandidate = null;
+      }
       return;
     }
     if (!e.isPrimary) return;
@@ -8209,12 +8698,41 @@
         ".water-drops, .tabbar, #undoBtn, .backdrop, .page-hit, #todayChip, .day-turn")) return;
     var hit = waterGrainHit(e.clientX, e.clientY);
     if (!hit) return;
+    var now = waterEventTime(e);
     waterTapCandidate = {
-      id: e.pointerId, entry: hit.entry, target: e.target,
-      x: e.clientX, y: e.clientY, t: performance.now()
+      id: e.pointerId, entry: hit.entry, visual: hit, target: e.target,
+      x: e.clientX, y: e.clientY, t: now,
+      decided: false, cancelled: false, longPress: false,
+      velY: 0, maxDy: 0, dragBase: hit.dragY || 0,
+      samples: [{ t: now, x: e.clientX, y: e.clientY }],
+      lastX: e.clientX, lastY: e.clientY, lastT: now
     };
+    hit.dragging = true;
+    hit.dragVy = 0;
+    /* 触れた瞬間に少し潰れて応える */
+    if (!reducedMotion) hit.jellyV += 2.2;
     e.preventDefault();
     e.stopPropagation();
+  }, true);
+  document.addEventListener("pointermove", function (e) {
+    var candidate = waterTapCandidate;
+    if (!candidate || e.pointerId !== candidate.id) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (candidate.decided || candidate.cancelled) return;
+    /* 間引かれた指の位置も拾い、判定を1フレームでも早くする */
+    var points = [e];
+    if (e.getCoalescedEvents) {
+      try {
+        var coalesced = e.getCoalescedEvents();
+        if (coalesced && coalesced.length) points = coalesced;
+      } catch (err) { points = [e]; }
+    }
+    for (var i = 0; i < points.length; i++) {
+      if (candidate.decided || candidate.cancelled) break;
+      waterCandidateMove(candidate, points[i].clientX,
+        points[i].clientY, waterEventTime(points[i]));
+    }
   }, true);
   document.addEventListener("pointerup", function (e) {
     if (!waterTapCandidate || e.pointerId !== waterTapCandidate.id) return;
@@ -8226,12 +8744,35 @@
        玉が記録されてしまわないようにする */
     suppressClickTarget = candidate.target;
     suppressClickUntil = performance.now() + 700;
-    var moved = Math.hypot(e.clientX - candidate.x, e.clientY - candidate.y);
-    var held = performance.now() - candidate.t;
-    if (moved < 18 && held < 600) removeWaterEntry(candidate.entry);
+    /* 離しても記録は消えない。はじきは移動中に判定済みで、
+       ここは移動の知らせが粗かったときの受け皿。小さく短い
+       タップなら跳ね、ゆっくりした下移動や長押しでは
+       沈んだ分がばねで元の浮きへ戻るだけ */
+    if (candidate.decided || candidate.cancelled) return;
+    var now = waterEventTime(e);
+    waterCandidateVelocity(candidate, e.clientX, e.clientY, now);
+    if (waterFlickTrigger(candidate, e.clientX, e.clientY, now)) {
+      flickWaterGrain(candidate.visual,
+        { vy: candidate.velY * 1000 });
+      return;
+    }
+    var moved = Math.hypot(e.clientX - candidate.x,
+      e.clientY - candidate.y);
+    var held = now - candidate.t;
+    if (moved < 18 && held < 600 && !candidate.longPress) {
+      bounceWaterGrain(candidate.visual);
+    } else {
+      var v = candidate.visual;
+      if (!reducedMotion) {
+        v.jellyV += Math.max(0, v.dragY || 0) * 0.22;
+      }
+      releaseWaterDrag(v,
+        clampV(candidate.velY * 550, -60, 160));
+    }
   }, true);
   document.addEventListener("pointercancel", function (e) {
     if (waterTapCandidate && e.pointerId === waterTapCandidate.id) {
+      releaseWaterDrag(waterTapCandidate.visual, 0);
       waterTapCandidate = null;
     }
   }, true);
@@ -8450,10 +8991,10 @@
 
   /* ---------- 水の粒の記録 ----------
      左上の水滴の印をタップすると粒が水面へ落ちて波紋が立ち、
-     今日の粒として水面に残る。長押しで量を選べる。間違えたら、
-     その粒をタップするか、その日の一覧から消せる（水の粒では
-     「戻す」は出さない）。時刻は今の時刻で、記録シートで
-     時刻も量も直せる */
+     今日の粒として水面に残る。長押しで量を選べる。場面の粒に
+     触れるとぽよっと跳ねるだけで消えず、消すのはその日の
+     一覧からだけ（一覧の中で戻せる）。時刻は今の時刻で、
+     記録シートで時刻も量も直せる */
   function addWaterEntry(ml, opts) {
     opts = opts || {};
     var now = new Date();
@@ -8475,6 +9016,8 @@
         drawX: r.left + r.width / 2, drawY: r.top + r.height / 2,
         phase: Math.random() * Math.PI * 2,
         jelly: 0, jellyV: 0, depth: 0, floatY: null,
+        bounceY: 0, bounceVy: 0, dive: null,
+        dragY: 0, dragVy: 0, dragging: false,
         fall: {
           phase: "fall", t: 0, landY: null, resurfaced: false,
           vx: (W * 0.44 - (r.left + r.width / 2)) * 1.1, vy: 20,
@@ -8495,15 +9038,56 @@
     if (date !== today) toast("水の粒を落としました");
     return entry;
   }
+  /* 一覧で消した粒の復元用。知らせと「戻す」は一覧の中に出し、
+     場面には出さない。保存はしないので、開き直すと消えたまま */
+  var waterRestore = null; /* {entry, key, x, y} */
   function removeWaterEntry(entry) {
     var index = state.water.indexOf(entry);
     if (index < 0) return;
+    var visual = null;
+    for (var i = 0; i < waterVisuals.length; i++) {
+      if (waterVisuals[i].entry === entry) { visual = waterVisuals[i]; break; }
+    }
+    waterRestore = {
+      entry: entry, key: entry.date,
+      x: visual ? visual.drawX : null, y: visual ? visual.drawY : null
+    };
     state.water.splice(index, 1);
     saveState();
     refresh(); /* 粒は水面で静かに沈んで消える */
     renderCalendar();
     if (daySheetKey && !els.dayBackdrop.hidden) renderDaySheet();
-    toast("水の粒を消しました");
+  }
+  function restoreWaterEntry() {
+    if (!waterRestore) return;
+    var r = waterRestore;
+    waterRestore = null;
+    if (state.water.indexOf(r.entry) < 0) {
+      state.water.push(r.entry);
+      sortWater(state.water);
+    }
+    /* 沈みかけの見た目を取り消し、元の場所へぷるっと戻す */
+    waterSinking = waterSinking.filter(function (g) {
+      return g.entry !== r.entry;
+    });
+    saveState();
+    refresh();
+    renderCalendar();
+    if (r.x !== null && r.key === todayKey()) {
+      for (var i = 0; i < waterVisuals.length; i++) {
+        if (waterVisuals[i].entry === r.entry) {
+          waterVisuals[i].x = r.x;
+          waterVisuals[i].y = r.y;
+          waterVisuals[i].drawX = r.x;
+          waterVisuals[i].drawY = r.y;
+          waterVisuals[i].bounceY = 0;
+          waterVisuals[i].bounceVy = 0;
+          waterVisuals[i].jellyV += 3.0;
+          break;
+        }
+      }
+    }
+    if (daySheetKey && !els.dayBackdrop.hidden) renderDaySheet();
   }
   function bindWaterDropButton(btn, ml) {
     var timer = null, suppressUntil = 0;
@@ -13468,6 +14052,23 @@
         (waterTotal >= waterGoal ? "・満ちました" : "")
       : "まだ粒がありません";
     els.dayWater.appendChild(wSub);
+    /* 消した粒の知らせと復元は、一覧の中で完結させる */
+    if (waterRestore && waterRestore.key === key) {
+      var restoreRow = document.createElement("div");
+      restoreRow.className = "day-water-restore";
+      restoreRow.setAttribute("role", "status");
+      var restoreText = document.createElement("span");
+      restoreText.textContent = waterRestore.entry.time + "の水の粒を消しました";
+      var restoreBtn = document.createElement("button");
+      restoreBtn.type = "button";
+      restoreBtn.textContent = "戻す";
+      restoreBtn.setAttribute("aria-label",
+        waterRestore.entry.time + "の水の粒を戻す");
+      restoreBtn.addEventListener("click", restoreWaterEntry);
+      restoreRow.appendChild(restoreText);
+      restoreRow.appendChild(restoreBtn);
+      els.dayWater.appendChild(restoreRow);
+    }
     var wListEl = document.createElement("div");
     wListEl.className = "day-list";
     waterList.forEach(function (entry) {
