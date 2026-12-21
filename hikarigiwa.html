@@ -325,6 +325,72 @@
     will-change: opacity;
   }
 
+  /* 月末の綴じ。前月の頁が集まってひと束に重なり、細い光の紐で
+     綴じられる。束は水辺には残さず、綴じ終わったら薄れて消える */
+  .month-bind { position: fixed; inset: 0; z-index: 27; pointer-events: none; overflow: hidden; }
+  .bind-page {
+    position: absolute; pointer-events: none;
+    will-change: transform, opacity;
+  }
+  .bind-string {
+    position: absolute; pointer-events: none; overflow: visible;
+    will-change: opacity;
+  }
+  .bind-label {
+    position: absolute;
+    transform: translateX(-50%);
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+    font-size: 14px; letter-spacing: .3em; text-indent: .3em; white-space: nowrap;
+    color: rgba(255, 248, 230, .95);
+    text-shadow: 0 1px 8px rgba(2, 8, 24, .9), 0 0 14px rgba(255, 205, 125, .55);
+    opacity: 0; pointer-events: none;
+    will-change: opacity;
+  }
+  /* 光の暦の中で控えめに見える、綴じた月の束 */
+  .cal-bundle {
+    margin: 16px 2px 4px;
+    display: flex; align-items: center; justify-content: center; gap: 14px;
+  }
+  .cal-bundle[hidden] { display: none; }
+  .cal-bundle-pages { position: relative; flex: none; width: 58px; height: 34px; }
+  .cal-bundle-pages i {
+    position: absolute; left: 0; top: 0; width: 58px; height: 22px;
+    -webkit-clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+    clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+    background: linear-gradient(135deg,
+      rgba(255, 240, 205, .5), rgba(255, 205, 125, .28) 55%,
+      rgba(190, 214, 255, .18));
+  }
+  .cal-bundle-pages i:nth-child(1) { transform: translateY(9px); opacity: .45; }
+  .cal-bundle-pages i:nth-child(2) { transform: translateY(6px); opacity: .6; }
+  .cal-bundle-pages i:nth-child(3) { transform: translateY(3px); opacity: .8; }
+  .cal-bundle-pages i:nth-child(4) { transform: translateY(0); opacity: 1; }
+  /* 細い光の紐と結び目 */
+  .cal-bundle-pages::before {
+    content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px;
+    transform: translateX(-.5px);
+    background: linear-gradient(180deg,
+      rgba(255, 240, 205, 0), rgba(255, 232, 190, .95) 30%,
+      rgba(255, 232, 190, .95) 70%, rgba(255, 240, 205, 0));
+    box-shadow: 0 0 7px 1px rgba(255, 205, 125, .65);
+  }
+  .cal-bundle-pages::after {
+    content: ""; position: absolute; left: 50%; top: 50%;
+    width: 5px; height: 5px; border-radius: 50%;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(circle, #fffdf6 0%, rgba(255, 220, 160, .9) 60%, rgba(255, 205, 125, 0) 100%);
+    box-shadow: 0 0 8px 2px rgba(255, 205, 125, .6);
+  }
+  .cal-bundle-text {
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+    font-size: 13.5px; letter-spacing: .22em; color: rgba(255, 243, 214, .94);
+    white-space: nowrap;
+  }
+  .cal-bundle-sub {
+    margin-left: 10px; font-size: 11.5px; letter-spacing: .08em;
+    color: rgba(205, 224, 252, .68); white-space: nowrap;
+  }
+
   .orbs {
     margin-top: auto;
     /* 玉は水面の上にゆるい弧で置く（真ん中のともしびが
@@ -695,6 +761,32 @@
   .water-ml-row { display: flex; align-items: center; gap: 10px; }
   .water-ml-row input { flex: 1; min-width: 0; }
   .water-ml-row span { font-size: 13px; color: rgba(215, 231, 255, .85); letter-spacing: .06em; }
+  /* よく使う量。長押しの量選びの先頭に、直近30日で多い量だけを出す */
+  .water-frequent { display: flex; flex-direction: column; gap: 7px; }
+  .water-frequent[hidden] { display: none; }
+  .water-frequent-label { font-size: 13px; letter-spacing: .12em; color: rgba(215, 231, 255, .85); }
+  .water-frequent .water-choices button {
+    flex: 0 1 calc(33.333% - 6px);
+    border-color: rgba(255, 220, 160, .42);
+    background: rgba(255, 205, 125, .10);
+  }
+  .water-frequent .water-choices button[aria-pressed="true"] {
+    background: rgba(255, 205, 125, .26);
+    border-color: rgba(255, 232, 190, .8);
+    box-shadow: 0 0 14px rgba(255, 205, 125, .3);
+  }
+  /* 時刻を指定して足すシートの、静かな知らせ */
+  .water-past-hint {
+    margin: 0; min-height: 18px; text-align: center;
+    font-size: 12px; letter-spacing: .06em; color: rgba(255, 220, 170, .9);
+  }
+  /* 今日の一覧の水の粒の入口（粒を落とす／時刻を指定して足す） */
+  .day-water-actions { display: flex; gap: 10px; margin-top: 10px; }
+  .day-water-actions .day-water-add { flex: 1; width: auto; margin-top: 0; }
+  .day-water-actions button {
+    padding: 12px 6px; font-size: 13px; letter-spacing: .08em; text-indent: .08em;
+    white-space: nowrap;
+  }
 
   /* ---------- パネル（暦・設定） ---------- */
   .panel-wrap {
@@ -1635,6 +1727,10 @@
           <span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span>
         </div>
         <div class="cal-grid" id="calGrid"></div>
+        <div class="cal-bundle" id="calBundle" hidden>
+          <span class="cal-bundle-pages" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <span><span class="cal-bundle-text" id="calBundleText"></span><span class="cal-bundle-sub" id="calBundleSub"></span></span>
+        </div>
         <div class="cal-legend" aria-hidden="true">
           <span class="lg1"><i></i>ほのか</span>
           <span class="lg2"><i></i>ともしび</span>
@@ -2002,6 +2098,10 @@
     <h3 id="waterSheetTitle">水の粒</h3>
     <p class="sheet-sub" id="waterSheetSub"></p>
     <div class="sheet-fields">
+      <div class="water-frequent" id="waterFrequent" hidden>
+        <span class="water-frequent-label">よく使う</span>
+        <div class="water-choices" id="waterFrequentChoices" role="group" aria-label="よく使う量"></div>
+      </div>
       <div class="water-choices" id="waterChoices" role="group" aria-label="粒の量">
         <button type="button" data-water-ml="50" aria-pressed="false">小粒 50ml</button>
         <button type="button" data-water-ml="100" aria-pressed="false">100ml</button>
@@ -2031,6 +2131,42 @@
         <button class="btn-ghost btn-clear" id="waterDelete" type="button">この粒を消す</button>
         <button class="btn-ghost" id="waterClose" type="button">閉じる</button>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- 時刻を指定して今日の粒を足すシート（今日の一覧から開く） -->
+<div class="backdrop" id="waterPastBackdrop" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="waterPastTitle">
+    <h3 id="waterPastTitle">水の粒</h3>
+    <p class="sheet-sub">時刻を指定して、今日の粒を足します</p>
+    <div class="sheet-fields">
+      <label>時刻
+        <input type="text" id="waterPastTime" inputmode="numeric" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="例 9:30" aria-label="粒を落とした時刻、時と分" />
+      </label>
+      <div class="water-frequent" id="waterPastFrequent" hidden>
+        <span class="water-frequent-label">よく使う</span>
+        <div class="water-choices" id="waterPastFrequentChoices" role="group" aria-label="よく使う量"></div>
+      </div>
+      <div class="water-choices" id="waterPastChoices" role="group" aria-label="粒の量">
+        <button type="button" data-water-ml="50" aria-pressed="false">小粒 50ml</button>
+        <button type="button" data-water-ml="100" aria-pressed="false">100ml</button>
+        <button type="button" data-water-ml="150" aria-pressed="false">1粒 150ml</button>
+        <button type="button" data-water-ml="200" aria-pressed="false">200ml</button>
+        <button type="button" data-water-ml="300" aria-pressed="false">300ml</button>
+        <button type="button" data-water-ml="500" aria-pressed="false">500ml</button>
+      </div>
+      <label>量
+        <span class="water-ml-row">
+          <input type="text" id="waterPastMl" inputmode="numeric" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="量、ミリリットル" />
+          <span>ml</span>
+        </span>
+      </label>
+      <p class="water-past-hint" id="waterPastHint" role="status"></p>
+    </div>
+    <div class="sheet-actions">
+      <button class="btn-primary" id="waterPastSave" type="button">足す</button>
+      <button class="btn-ghost" id="waterPastClose" type="button">閉じる</button>
     </div>
   </div>
 </div>
@@ -2828,6 +2964,133 @@
       longestGapMin: longestGapMin };
   }
 
+  /* よく使う量。直近30日（今日を含む）の粒のうち、1粒150ml以外で
+     頻度の高い上位3つまで。頻度が同じなら新しい方を先にする。
+     候補がなければ空を返し、量選びには何も出さない */
+  function frequentWaterAmounts(water, today) {
+    if (!isValidKey(today)) return [];
+    var start = addDaysKey(today, -29);
+    var counts = {}, latest = {};
+    (water || []).forEach(function (e) {
+      if (!e || !isValidKey(e.date) || e.date < start || e.date > today) return;
+      var ml = Math.round(Number(e.ml));
+      if (!isValidWaterMl(ml) || ml === WATER_GRAIN_ML) return;
+      counts[ml] = (counts[ml] || 0) + 1;
+      var stamp = e.date + " " + (isValidTime(e.time) ? e.time : "00:00");
+      if (!latest[ml] || stamp > latest[ml]) latest[ml] = stamp;
+    });
+    return Object.keys(counts).map(Number).sort(function (a, b) {
+      if (counts[b] !== counts[a]) return counts[b] - counts[a];
+      if (latest[a] !== latest[b]) return latest[a] < latest[b] ? 1 : -1;
+      return b - a;
+    }).slice(0, 3);
+  }
+  /* 時刻の入力を「HH:MM」へ直す。半角・全角のどちらでも打て、
+     「9:30」「９：３０」「930」「0930」「9時30分」を受ける。
+     読めない形や範囲外は null */
+  function parseClockInput(raw) {
+    var t = String(raw == null ? "" : raw)
+      .replace(/[０-９]/g, function (ch) {
+        return String.fromCharCode(ch.charCodeAt(0) - 0xFEE0);
+      })
+      .replace(/：/g, ":")
+      .replace(/[ 　]/g, "");
+    var m = /^(\d{1,2}):(\d{1,2})$/.exec(t) ||
+      /^(\d{1,2})時(\d{1,2})分?$/.exec(t) ||
+      /^(\d{1,2})時$/.exec(t);
+    var hour, minute;
+    if (m) {
+      hour = Number(m[1]);
+      minute = m[2] === undefined ? 0 : Number(m[2]);
+    } else if (/^\d{3,4}$/.test(t)) {
+      hour = Number(t.slice(0, t.length - 2));
+      minute = Number(t.slice(t.length - 2));
+    } else {
+      return null;
+    }
+    if (hour > 23 || minute > 59) return null;
+    return pad2(hour) + ":" + pad2(minute);
+  }
+
+  /* ---------- 月末の綴じ ----------
+     月が替わった最初の表示で、前月の記録のある日ごとに頁が集まって
+     ひと束に重なり、細い光の紐で綴じられる。綴じた月は
+     boundMonths（[{month:"2026-11", days:記録のある日数}]）に保存し、
+     閉じて開き直しても繰り返し出ない。綴じが控えている月は
+     monthBindPending に置く（本番の待ち状態のまま閉じても、
+     次に開いたときに本番の後へ続けるため）。前月に記録が
+     1件もない月は綴じを出さない */
+  function monthKeyOfKey(key) {
+    return isValidKey(key) ? key.slice(0, 7) : null;
+  }
+  function isValidMonthKey(month) {
+    if (typeof month !== "string") return false;
+    var m = /^(\d{4})-(\d{2})$/.exec(month);
+    return !!m && +m[2] >= 1 && +m[2] <= 12;
+  }
+  function prevMonthKeyOf(today) {
+    if (!isValidKey(today)) return null;
+    var d = keyToDate(today.slice(0, 8) + "01");
+    d.setDate(0); /* 前月の末日 */
+    return dateKeyOf(d).slice(0, 7);
+  }
+  /* その月に記録のある日（頁になる日）を日付順に返す */
+  function monthRecordDayKeys(records, month) {
+    if (!isValidMonthKey(month)) return [];
+    return Object.keys(records || {}).filter(function (k) {
+      return k.slice(0, 7) === month && dayRecords(records, k).length;
+    }).sort();
+  }
+  function sanitizeBoundMonths(raw) {
+    var byMonth = {};
+    if (Array.isArray(raw)) {
+      raw.forEach(function (entry) {
+        var month = typeof entry === "string" ? entry
+          : entry && typeof entry === "object" ? entry.month : null;
+        if (!isValidMonthKey(month)) return;
+        var days = entry && typeof entry === "object"
+          ? Math.round(Number(entry.days)) : 0;
+        if (!isFinite(days) || days < 0) days = 0;
+        days = Math.min(31, days);
+        if (!byMonth[month] || days > byMonth[month].days) {
+          byMonth[month] = { month: month, days: days };
+        }
+      });
+    }
+    return Object.keys(byMonth).sort().map(function (month) {
+      return byMonth[month];
+    });
+  }
+  function mergeBoundMonths(boundMonths, incoming) {
+    var merged = sanitizeBoundMonths(
+      (boundMonths || []).concat(incoming || []));
+    boundMonths.length = 0;
+    merged.forEach(function (entry) { boundMonths.push(entry); });
+    return boundMonths;
+  }
+  function isMonthBound(boundMonths, month) {
+    return (boundMonths || []).some(function (entry) {
+      return entry && entry.month === month;
+    });
+  }
+  function sanitizeMonthBindPending(v) {
+    return isValidMonthKey(v) ? v : null;
+  }
+  /* 綴じる月を決める。前月に記録があり、まだ綴じておらず、
+     月が替わってから最初の表示（前回開いた月が今月より前）か、
+     綴じが控えているときだけ、その月を返す。月の中ほどで
+     機能が増えた場合など、前回開いたのが今月なら出さない */
+  function monthBindCandidate(records, boundMonths, pending, lastSeen, today) {
+    if (!isValidKey(today)) return null;
+    var prev = prevMonthKeyOf(today);
+    if (!prev || isMonthBound(boundMonths, prev)) return null;
+    if (!monthRecordDayKeys(records, prev).length) return null;
+    if (pending === prev) return prev;
+    if (isValidKey(lastSeen) &&
+        monthKeyOfKey(lastSeen) < monthKeyOfKey(today)) return prev;
+    return null;
+  }
+
   function sanitizeSettings(s) {
     if (!s || typeof s !== "object") return null;
     var out = {};
@@ -2944,8 +3207,10 @@
     /* 日の控えも古いファイルにはないので、なければ空で受ける。
        控えのない過去の日は、今の設定で計算して表示する */
     var waterDaySummaries = sanitizeWaterDaySummaries(data.waterDaySummaries);
+    /* 綴じた月も古いファイルにはないので、なければ空で受ける */
+    var boundMonths = sanitizeBoundMonths(data.boundMonths);
     if (!Object.keys(out).length && !weights.length && !water.length &&
-        !Object.keys(waterDaySummaries).length &&
+        !Object.keys(waterDaySummaries).length && !boundMonths.length &&
         data.app !== "hikari-migiwa") return null;
     return {
       records: out,
@@ -2958,7 +3223,9 @@
         ? data.waterSummaryThrough : null,
       tide: sanitizeTide(data.tide),
       settings: sanitizeSettings(data.settings),
-      moonBeam: sanitizeMoonBeam(data.moonBeam)
+      moonBeam: sanitizeMoonBeam(data.moonBeam),
+      boundMonths: boundMonths,
+      monthBindPending: sanitizeMonthBindPending(data.monthBindPending)
     };
   }
 
@@ -3009,7 +3276,7 @@
     Object.keys(waterCfg).forEach(function (key) { settings[key] = waterCfg[key]; });
     return {
       app: "hikari-migiwa",
-      version: 5,
+      version: 6,
       exportedAt: exportedAt,
       settings: settings,
       moonBeam: sanitizeMoonBeam(state.moonBeam) || { active: false, lastReturnHadBeam: false },
@@ -3021,7 +3288,9 @@
         ? state.waterSummarySince : null,
       waterSummaryThrough: isValidKey(state.waterSummaryThrough)
         ? state.waterSummaryThrough : null,
-      tide: sanitizeTide(state.tide) || defaultTide()
+      tide: sanitizeTide(state.tide) || defaultTide(),
+      boundMonths: sanitizeBoundMonths(state.boundMonths),
+      monthBindPending: sanitizeMonthBindPending(state.monthBindPending)
     };
   }
   /*LOGIC_END*/
@@ -3059,6 +3328,8 @@
     waterSummarySince: null,
     waterSummaryThrough: null,
     tide: defaultTide(),
+    boundMonths: [],
+    monthBindPending: null,
     settings: {
       warnDays: 3, sound: true, forceMotion: false, tidePanelOpen: true,
       reviewMode: "calendar",
@@ -3085,7 +3356,7 @@
       var data = JSON.parse(raw);
       if (data && typeof data === "object") {
         var checked = validateImportData(
-          { app: "hikari-migiwa", records: data.records || {}, weights: data.weights, water: data.water, waterDaySummaries: data.waterDaySummaries, waterSummarySince: data.waterSummarySince, waterSummaryThrough: data.waterSummaryThrough, tide: data.tide, settings: data.settings, moonBeam: data.moonBeam },
+          { app: "hikari-migiwa", records: data.records || {}, weights: data.weights, water: data.water, waterDaySummaries: data.waterDaySummaries, waterSummarySince: data.waterSummarySince, waterSummaryThrough: data.waterSummaryThrough, tide: data.tide, settings: data.settings, moonBeam: data.moonBeam, boundMonths: data.boundMonths, monthBindPending: data.monthBindPending },
           timeOf(new Date()),
           todayKey()
         );
@@ -3099,6 +3370,9 @@
           state.waterSummarySince = checked.waterSummarySince || null;
           state.waterSummaryThrough = checked.waterSummaryThrough || null;
           state.tide = checked.tide || defaultTide();
+          /* 旧データには綴じた月がないので、空で補う */
+          state.boundMonths = checked.boundMonths || [];
+          state.monthBindPending = checked.monthBindPending || null;
           if (state.weights.length && !isValidKg(state.tide.baselineKg)) {
             state.tide.baselineKg = state.weights[0].kg;
             state.tide.baselineDate = state.weights[0].date;
@@ -3132,6 +3406,7 @@
     dayList: $("dayList"), dayAdd: $("dayAdd"), dayClose: $("dayClose"),
     streakLabel: $("streakLabel"),
     calTitle: $("calTitle"), calGrid: $("calGrid"), calPrev: $("calPrev"), calNext: $("calNext"),
+    calBundle: $("calBundle"), calBundleText: $("calBundleText"), calBundleSub: $("calBundleSub"),
     reviewBody: $("reviewBody"),
     warnVal: $("warnVal"), warnMinus: $("warnMinus"), warnPlus: $("warnPlus"),
     soundSwitch: $("soundSwitch"), motionSwitch: $("motionSwitch"), setSummary: $("setSummary"),
@@ -3173,6 +3448,13 @@
     waterChoices: $("waterChoices"), waterMl: $("waterMl"),
     waterDate: $("waterDate"), waterTime: $("waterTime"),
     waterSave: $("waterSave"), waterDelete: $("waterDelete"), waterClose: $("waterClose"),
+    waterFrequent: $("waterFrequent"), waterFrequentChoices: $("waterFrequentChoices"),
+    waterPastBackdrop: $("waterPastBackdrop"), waterPastTime: $("waterPastTime"),
+    waterPastFrequent: $("waterPastFrequent"),
+    waterPastFrequentChoices: $("waterPastFrequentChoices"),
+    waterPastChoices: $("waterPastChoices"), waterPastMl: $("waterPastMl"),
+    waterPastHint: $("waterPastHint"), waterPastSave: $("waterPastSave"),
+    waterPastClose: $("waterPastClose"),
     waterCoefVal: $("waterCoefVal"), waterCoefMinus: $("waterCoefMinus"),
     waterCoefPlus: $("waterCoefPlus"), waterGoalInfo: $("waterGoalInfo"),
     waterSessionGoal: $("waterSessionGoal"),
@@ -7694,7 +7976,7 @@
     }
     return 1;
   }
-  function finishDayTurn(skipped) {
+  function finishDayTurn(skipped, opts) {
     if (!dayTurnState) return;
     var st = dayTurnState;
     dayTurnState = null;
@@ -7707,6 +7989,12 @@
     stopPageSounds(st.pageSources); /* スキップしたら頁の音も止める */
     if (skipped) stopShineSounds(st.shineSources); /* 輝きも止める */
     st.overlay.remove();
+    /* 本番が終わったら（スキップでも）、月末の綴じが控えていれば
+       その後に続ける。別の画面へ移るときや日付が替わったときは
+       opts.leave で続けず、控えはそのまま残す */
+    if (!(opts && opts.leave) && !$("screen-water").hidden) {
+      checkDayTurnOnOpen();
+    }
   }
   /* pages は [{key, amount}, ...]。amount 0 は記録がなかった日の空白の頁。
      本番（日付が替わった最初の表示）と設定の「日めくりを見る」の
@@ -7771,7 +8059,8 @@
   function playDayTurnPages(pages, opts) {
     opts = opts || {};
     if (!pages.length || $("screen-water").hidden) return false;
-    finishDayTurn(true);
+    finishDayTurn(true, { leave: true });
+    finishMonthBinding(true, { leave: true });
     var center = stackTopCenter();
     var reduced = !!reducedMotion;
     var timing = dayTurnTiming(pages.length);
@@ -8241,11 +8530,21 @@
      にいるときなど）は最後に開いた日を進めず、水辺へ戻ったとき
      に改めて確認するので、見ないまま消費されることはない */
   function checkDayTurnOnOpen() {
-    if (dayTurnState) return;
+    if (dayTurnState || monthBindState) return;
     var today = todayKey();
     var last = storedLastDay();
+    /* 月末の綴じが要る月なら、本番が始まって最後に開いた日が
+       進む前に控えておく。本番の待ち状態と重なる朝は本番を先に
+       出し、綴じは本番の後に続ける（本番を消費・省略しない） */
+    var bindMonth = monthBindCandidate(state.records, state.boundMonths,
+      state.monthBindPending, last, today);
+    if (bindMonth && state.monthBindPending !== bindMonth) {
+      state.monthBindPending = bindMonth;
+      saveState();
+    }
     if (dayTurnDays(last, today) <= 0) {
       saveLastDay(today);
+      maybeStartMonthBinding();
       return;
     }
     if ($("screen-water").hidden) return;
@@ -8259,10 +8558,238 @@
           })
         : playDayTurn(last, today);
     } catch (e) {
-      finishDayTurn(true);
+      finishDayTurn(true, { leave: true });
       return;
     }
     if (started && !waits) saveLastDay(today);
+    if (!started) maybeStartMonthBinding();
+  }
+
+  /* ---------- 月末の綴じの演出 ----------
+     前月の記録のある日ごとに頁が集まってひと束に重なり、細い
+     光の紐で綴じられる。綴じた束は水辺には残さず、薄れて消えて
+     光の暦の中で「○月の束」として見られる。綴じた月は演出の
+     始まりに保存するので、途中で閉じても繰り返し出ない。
+     動きを減らす環境では、頁が静かに集まって束が現れる形にする。
+     音は既存の頁の音を静かに1回だけ（音オフなら無音） */
+  var monthBindState = null;
+  function finishMonthBinding(skipped, opts) {
+    if (!monthBindState) return;
+    var st = monthBindState;
+    monthBindState = null;
+    cancelAnimationFrame(st.raf);
+    document.removeEventListener("pointerdown", st.onSkip);
+    stopPageSounds(st.pageSources);
+    st.overlay.remove();
+    if (!(opts && opts.leave) && !$("screen-water").hidden) {
+      checkDayTurnOnOpen();
+    }
+  }
+  function maybeStartMonthBinding() {
+    if (monthBindState || dayTurnState) return false;
+    if ($("screen-water").hidden) return false;
+    var month = monthBindCandidate(state.records, state.boundMonths,
+      state.monthBindPending, storedLastDay(), todayKey());
+    if (!month) return false;
+    if (state.monthBindPending !== month) {
+      state.monthBindPending = month;
+      saveState();
+    }
+    return playMonthBinding(month);
+  }
+  function playMonthBinding(month) {
+    var dayKeys = monthRecordDayKeys(state.records, month);
+    if (!dayKeys.length) return false;
+    /* 綴じた月を先に保存する。演出の途中で閉じても繰り返さない */
+    mergeBoundMonths(state.boundMonths,
+      [{ month: month, days: dayKeys.length }]);
+    if (state.monthBindPending === month) state.monthBindPending = null;
+    saveState();
+    renderCalendar();
+    var reduced = !!reducedMotion;
+    var n = dayKeys.length;
+    var step = n > 1 ? Math.min(3.2, 64 / (n - 1)) : 0;
+    var stackH = (n - 1) * step;
+    var stagger = reduced ? 0 : (n > 1 ? Math.min(80, 800 / (n - 1)) : 0);
+    var pageDur = 1500;
+    var gatherEnd = reduced ? 900 : 250 + (n - 1) * stagger + pageDur;
+    var stringStart = reduced ? 550 : gatherEnd - 250;
+    var stringDur = reduced ? 700 : 850;
+    var total = reduced ? 2600 : gatherEnd + 1750;
+    var overlay = document.createElement("div");
+    overlay.className = "month-bind";
+    overlay.setAttribute("aria-hidden", "true");
+    var glow = document.createElement("div");
+    glow.className = "turn-glow";
+    glow.style.zIndex = "5";
+    overlay.appendChild(glow);
+    var items = dayKeys.map(function (key, idx) {
+      var list = dayRecords(state.records, key);
+      var amount = 0;
+      list.forEach(function (rec) {
+        amount = Math.max(amount, rec.amount || 0);
+      });
+      var el = document.createElement("div");
+      el.className = "turn-page bind-page";
+      el.setAttribute("data-amount", String(amount || 1));
+      el.style.opacity = "0";
+      /* 古い日が下、新しい日が上になるよう重ねる */
+      el.style.zIndex = String(10 + idx);
+      el.appendChild(makePageFace(amount));
+      overlay.appendChild(el);
+      var seed = (idx + 1) * 23.71 + n * 5.13 + amount * 9.37;
+      var h1 = hash01(seed), h2 = hash01(seed + 37.7);
+      var h3 = hash01(seed + 71.3), h4 = hash01(seed + 113.9);
+      return {
+        el: el,
+        /* 集まる前の置き場所。束の周りへ散らしておく */
+        sx: (h1 - 0.5) * Math.min(W * 0.78, 320),
+        sy: -50 - h2 * 150 + (idx % 3) * 26,
+        srot: (h3 - 0.5) * 26,
+        /* 束の中の置き場所。少しずつずらして立体感を出す */
+        dx: (h4 - 0.5) * 7,
+        dy: (n - 1 - idx) * step,
+        rot: (h3 - 0.5) * 2.2,
+        scale: (PAGE_SCALE[amount] || 1) * 0.96,
+        start: 250 + idx * stagger
+      };
+    });
+    /* 細い光の紐。束を縦に回る輪と、上の結び目 */
+    var stringSvg = document.createElementNS(
+      "http://www.w3.org/2000/svg", "svg");
+    stringSvg.setAttribute("class", "bind-string");
+    stringSvg.setAttribute("width", "180");
+    stringSvg.setAttribute("height", "240");
+    stringSvg.setAttribute("viewBox", "0 0 180 240");
+    stringSvg.style.zIndex = "60";
+    stringSvg.style.opacity = "0";
+    var stringRy = 54 + stackH / 2;
+    var stringPath = document.createElementNS(
+      "http://www.w3.org/2000/svg", "ellipse");
+    stringPath.setAttribute("cx", "90");
+    stringPath.setAttribute("cy", "120");
+    stringPath.setAttribute("rx", "30");
+    stringPath.setAttribute("ry", String(stringRy));
+    stringPath.setAttribute("fill", "none");
+    stringPath.setAttribute("stroke", "rgba(255,232,190,.95)");
+    stringPath.setAttribute("stroke-width", "1.6");
+    stringPath.setAttribute("stroke-linecap", "round");
+    stringPath.setAttribute("pathLength", "100");
+    stringPath.setAttribute("stroke-dasharray", "100");
+    stringPath.setAttribute("stroke-dashoffset", "100");
+    stringPath.setAttribute("transform", "rotate(-4 90 120)");
+    var stringHalo = stringPath.cloneNode(false);
+    stringHalo.setAttribute("stroke", "rgba(255,205,125,.28)");
+    stringHalo.setAttribute("stroke-width", "5");
+    stringSvg.appendChild(stringHalo);
+    stringSvg.appendChild(stringPath);
+    var knot = document.createElementNS(
+      "http://www.w3.org/2000/svg", "circle");
+    knot.setAttribute("cx", "90");
+    knot.setAttribute("cy", String(120 - stringRy));
+    knot.setAttribute("r", "3.2");
+    knot.setAttribute("fill", "rgba(255,248,230,.98)");
+    knot.setAttribute("opacity", "0");
+    stringSvg.appendChild(knot);
+    overlay.appendChild(stringSvg);
+    var label = document.createElement("span");
+    label.className = "bind-label";
+    label.style.zIndex = "61";
+    label.textContent = Number(month.slice(5, 7)) + "月の束";
+    overlay.appendChild(label);
+    document.body.appendChild(overlay);
+    var st = {
+      overlay: overlay, raf: 0, elapsed: 0, lastNow: 0,
+      pageSources: [], soundPlayed: false, burstDone: false,
+      rippleDone: false, startedAt: performance.now(),
+      onSkip: function (e) {
+        if (performance.now() - st.startedAt < 450) return;
+        if (e.target && e.target.closest &&
+            e.target.closest("button, input, textarea, select, a")) return;
+        finishMonthBinding(true);
+      }
+    };
+    monthBindState = st;
+    document.addEventListener("pointerdown", st.onSkip);
+    function stepBind(now) {
+      if (monthBindState !== st) return;
+      if (st.lastNow) st.elapsed += Math.min(now - st.lastNow, 120);
+      st.lastNow = now;
+      var t = st.elapsed;
+      if (t >= total) { finishMonthBinding(false); return; }
+      var center = stackTopCenter();
+      var cx = center.x, cy = center.y;
+      var bundleCy = cy + stackH / 2;
+      /* 終わりは束ごと薄れて、少し沈んで消える */
+      var fadeOut = 1 - smootherStep(
+        clampV((t - (total - 750)) / 750, 0, 1));
+      var sink = (1 - fadeOut) * 12;
+      if (!st.soundPlayed && t >= stringStart) {
+        st.soundPlayed = true;
+        playPageSound("rustle", {
+          rate: 0.92, volume: 0.42, synthVolume: 0.13,
+          track: st.pageSources
+        });
+      }
+      if (!reduced && !st.burstDone &&
+          t >= stringStart + stringDur) {
+        st.burstDone = true;
+        burst(cx, bundleCy - stringRy, 18, 72, 2);
+      }
+      if (!reduced && !st.rippleDone && t >= total - 750) {
+        st.rippleDone = true;
+        addRipple(cx, horizonY + waterDepth() * 0.10, 0.35);
+        rings.push({ x: cx, y: horizonY + waterDepth() * 0.10,
+          life: 0, maxLife: 1.15, amount: 2, tinted: true, delay: 0 });
+      }
+      items.forEach(function (item) {
+        var x, y, rot, alpha;
+        if (reduced) {
+          /* 静かな形。頁は束の姿で現れて、そのまま留まる */
+          var fadeIn = smootherStep(clampV(t / 750, 0, 1));
+          x = item.dx; y = item.dy; rot = item.rot;
+          alpha = fadeIn * fadeOut;
+        } else {
+          var p = smootherStep(
+            clampV((t - item.start) / pageDur, 0, 1));
+          /* 集まる途中で少し浮き上がる弧を付ける */
+          var arc = Math.sin(Math.PI * p) * 22;
+          x = item.sx + (item.dx - item.sx) * p;
+          y = item.sy + (item.dy - item.sy) * p - arc;
+          rot = item.srot + (item.rot - item.srot) * p;
+          alpha = smootherStep(
+            clampV((t - item.start) / 320, 0, 1)) * fadeOut;
+        }
+        item.el.style.left = cx + "px";
+        item.el.style.top = (cy + sink) + "px";
+        item.el.style.opacity = String(clampV(alpha, 0, 1));
+        item.el.style.transform = "translate(" + x.toFixed(1) + "px, " +
+          y.toFixed(1) + "px) rotate(" + rot.toFixed(2) +
+          "deg) scale(" + item.scale.toFixed(3) + ")";
+      });
+      var sp = clampV((t - stringStart) / stringDur, 0, 1);
+      var stringEase = smootherStep(sp);
+      stringSvg.style.left = (cx - 90) + "px";
+      stringSvg.style.top = (bundleCy + sink - 120) + "px";
+      stringSvg.style.opacity = String(
+        (reduced ? stringEase : clampV(sp / 0.18, 0, 1)) * fadeOut);
+      var dash = reduced ? 0 : 100 * (1 - stringEase);
+      stringPath.setAttribute("stroke-dashoffset", String(dash));
+      stringHalo.setAttribute("stroke-dashoffset", String(dash));
+      knot.setAttribute("opacity",
+        String(smootherStep(clampV((sp - 0.82) / 0.18, 0, 1))));
+      label.style.left = cx + "px";
+      label.style.top = (cy + stackH + 56 + sink) + "px";
+      label.style.opacity = String(smootherStep(
+        clampV((t - stringStart - 380) / 550, 0, 1)) * fadeOut);
+      glow.style.left = cx + "px";
+      glow.style.top = (bundleCy + sink) + "px";
+      glow.style.opacity = String(
+        smootherStep(clampV(t / 700, 0, 1)) * 0.62 * fadeOut);
+      st.raf = requestAnimationFrame(stepBind);
+    }
+    st.raf = requestAnimationFrame(stepBind);
+    return true;
   }
 
   /* 赤い光が解けた瞬間。水辺全体の光（月・星・玉・漂う粒・水面）が
@@ -10975,7 +11502,19 @@
     }
     refresh();
     renderCalendar();
-    if (date === today && !spawnedGather) {
+    if (date === today && opts.quiet) {
+      /* 過去の時刻へ足した粒は、落下も音も出さず、浮かぶ粒として
+         静かに現れる。ほんの少しだけぷるっとさせて、増えたことが
+         分かるようにする（動きを減らす環境ではそのまま現れる） */
+      if (!reducedMotion) {
+        for (var qi = 0; qi < waterVisuals.length; qi++) {
+          if (waterVisuals[qi].entry === entry) {
+            waterVisuals[qi].jellyV += 1.6;
+            break;
+          }
+        }
+      }
+    } else if (date === today && !spawnedGather) {
       var geom = W ? waterRingGeom() : { cx: W / 2, cy: H * 0.6 };
       addRipple(geom.cx, geom.cy, entry.ml <= 50 ? 0.28 : 0.45);
       playWaterDrop(entry.ml);
@@ -11069,16 +11608,40 @@
      数値入力は半角・全角対応で、タップすると空欄から打てる */
   var waterEditingEntry = null;
   var waterReturnDayKey = null;
+  /* よく使う量の行を描く。候補がなければ行ごと出さない */
+  function renderFrequentChoices(wrap, choicesEl, onPick) {
+    var amounts = frequentWaterAmounts(state.water, todayKey());
+    choicesEl.innerHTML = "";
+    wrap.hidden = !amounts.length;
+    amounts.forEach(function (ml) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.setAttribute("data-water-ml", String(ml));
+      btn.setAttribute("aria-pressed", "false");
+      btn.setAttribute("aria-label", "よく使う量 " + ml + "ミリリットル");
+      btn.textContent = ml + "ml";
+      btn.addEventListener("click", function () { onPick(ml); });
+      choicesEl.appendChild(btn);
+    });
+    return amounts;
+  }
+  function markWaterChoicesPressed(containers, ml) {
+    containers.forEach(function (box) {
+      if (!box) return;
+      Array.prototype.forEach.call(
+        box.querySelectorAll("[data-water-ml]"), function (btn) {
+          btn.setAttribute("aria-pressed",
+            Number(btn.getAttribute("data-water-ml")) === Math.round(ml)
+              ? "true" : "false");
+        });
+    });
+  }
   function setWaterSheetMl(ml) {
     els.waterMl.value = String(Math.round(ml));
     els.waterMl.dataset.lastValid = els.waterMl.value;
     els.waterMl.placeholder = els.waterMl.value;
-    Array.prototype.forEach.call(
-      els.waterChoices.querySelectorAll("[data-water-ml]"), function (btn) {
-        btn.setAttribute("aria-pressed",
-          Number(btn.getAttribute("data-water-ml")) === Math.round(ml)
-            ? "true" : "false");
-      });
+    markWaterChoicesPressed(
+      [els.waterChoices, els.waterFrequentChoices], ml);
   }
   function openWaterSheet(entry, opts) {
     opts = opts || {};
@@ -11094,6 +11657,8 @@
       : date === todayKey()
         ? "今日の水面に粒を落とします"
         : dateLabel + "に粒を落とします";
+    renderFrequentChoices(els.waterFrequent, els.waterFrequentChoices,
+      setWaterSheetMl);
     setWaterSheetMl(entry ? entry.ml : (opts.ml || WATER_GRAIN_ML));
     els.waterDate.value = date;
     els.waterDate.max = todayKey();
@@ -11215,6 +11780,155 @@
   els.waterClose.addEventListener("click", closeWaterSheet);
   els.waterBackdrop.addEventListener("click", function (e) {
     if (e.target === els.waterBackdrop) closeWaterSheet();
+  });
+
+  /* 時刻を指定して今日の粒を足す。今日の一覧から開き、時刻
+     （時:分、半角・全角可、空欄から打てる）と量を選んで、今日の
+     過去の時刻へ粒を足す。足した粒は時刻順に並び直し、回数
+     （30分ルール）・時間の帯・一番長い空きは元の再計算で更新
+     される。未来の時刻は受け付けず静かに知らせる。落下は出さず
+     浮かぶ粒として静かに現れ、量と回数の両方が満ちたら満ちた
+     演出は通常どおり出す */
+  function setWaterPastMl(ml) {
+    els.waterPastMl.value = String(Math.round(ml));
+    els.waterPastMl.dataset.lastValid = els.waterPastMl.value;
+    els.waterPastMl.placeholder = els.waterPastMl.value;
+    markWaterChoicesPressed(
+      [els.waterPastChoices, els.waterPastFrequentChoices], ml);
+  }
+  function openWaterPastSheet() {
+    els.waterPastHint.textContent = "";
+    els.waterPastTime.value = "";
+    els.waterPastTime.placeholder = "例 9:30";
+    delete els.waterPastTime.dataset.lastValid;
+    renderFrequentChoices(els.waterPastFrequent,
+      els.waterPastFrequentChoices, setWaterPastMl);
+    setWaterPastMl(WATER_GRAIN_ML);
+    els.dayBackdrop.hidden = true;
+    els.waterPastBackdrop.hidden = false;
+  }
+  function closeWaterPastSheet(returnToDay) {
+    els.waterPastBackdrop.hidden = true;
+    if (returnToDay && daySheetKey) {
+      renderDaySheet();
+      els.dayBackdrop.hidden = false;
+    }
+  }
+  Array.prototype.forEach.call(
+    els.waterPastChoices.querySelectorAll("[data-water-ml]"),
+    function (btn) {
+      btn.addEventListener("click", function () {
+        setWaterPastMl(Number(btn.getAttribute("data-water-ml")));
+      });
+    });
+  els.waterPastTime.addEventListener("focus", function () {
+    var current = parseClockInput(els.waterPastTime.value || "");
+    if (current) {
+      els.waterPastTime.dataset.lastValid = current;
+      els.waterPastTime.placeholder = current;
+    }
+    els.waterPastTime.value = "";
+  });
+  function tidyWaterPastTimeInput() {
+    var converted = toHalfWidthNumeric(els.waterPastTime.value || "")
+      .replace(/[^0-9:時分]/g, "");
+    if (converted !== els.waterPastTime.value) {
+      els.waterPastTime.value = converted;
+    }
+  }
+  els.waterPastTime.addEventListener("input", function (e) {
+    if (!e.isComposing) tidyWaterPastTimeInput();
+  });
+  els.waterPastTime.addEventListener("compositionend",
+    tidyWaterPastTimeInput);
+  els.waterPastTime.addEventListener("blur", function () {
+    var parsed = parseClockInput(els.waterPastTime.value || "");
+    if (parsed) {
+      els.waterPastTime.value = parsed;
+      els.waterPastTime.dataset.lastValid = parsed;
+      els.waterPastTime.placeholder = parsed;
+    }
+  });
+  els.waterPastTime.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); els.waterPastTime.blur(); }
+    else if (e.key === "Escape") {
+      els.waterPastTime.value = "";
+      els.waterPastTime.blur();
+    }
+  });
+  els.waterPastMl.addEventListener("focus", function () {
+    var current = toHalfWidthNumeric(els.waterPastMl.value || "");
+    if (current !== "" && isValidWaterMl(Number(current))) {
+      els.waterPastMl.dataset.lastValid =
+        String(Math.round(Number(current)));
+    }
+    if (els.waterPastMl.dataset.lastValid) {
+      els.waterPastMl.placeholder = els.waterPastMl.dataset.lastValid;
+    }
+    els.waterPastMl.value = "";
+  });
+  els.waterPastMl.addEventListener("input", function (e) {
+    if (e.isComposing) return;
+    var converted = toHalfWidthNumeric(els.waterPastMl.value || "")
+      .replace(/[^0-9]/g, "");
+    if (converted !== els.waterPastMl.value) els.waterPastMl.value = converted;
+  });
+  els.waterPastMl.addEventListener("compositionend", function () {
+    els.waterPastMl.value = toHalfWidthNumeric(els.waterPastMl.value || "")
+      .replace(/[^0-9]/g, "");
+  });
+  function normalizeWaterPastMl() {
+    var raw = toHalfWidthNumeric(els.waterPastMl.value || "")
+      .replace(/[^0-9]/g, "");
+    var v = Number(raw);
+    if (raw === "" || !isFinite(v) || v <= 0) {
+      v = Number(els.waterPastMl.dataset.lastValid) || WATER_GRAIN_ML;
+    } else if (v < 10 || v > 2000) {
+      els.waterPastHint.textContent = "量は10〜2000mlの範囲で入れてね";
+      v = Math.max(10, Math.min(2000, v));
+    }
+    setWaterPastMl(v);
+    return Math.round(v);
+  }
+  els.waterPastMl.addEventListener("blur", normalizeWaterPastMl);
+  els.waterPastMl.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); els.waterPastMl.blur(); }
+    else if (e.key === "Escape") {
+      els.waterPastMl.value = "";
+      els.waterPastMl.blur();
+    }
+  });
+  els.waterPastSave.addEventListener("click", function () {
+    var time = parseClockInput(els.waterPastTime.value || "") ||
+      parseClockInput(els.waterPastTime.dataset.lastValid || "");
+    if (!time) {
+      els.waterPastHint.textContent = "時刻は 9:30 のように入れてね";
+      return;
+    }
+    var now = new Date();
+    if (waterTimeToMinutes(time) >
+        now.getHours() * 60 + now.getMinutes()) {
+      els.waterPastHint.textContent = "未来の時刻には足せません";
+      return;
+    }
+    var ml = normalizeWaterPastMl();
+    var today = todayKey();
+    var beforeBothFull = waterFullState(today).bothFull;
+    addWaterEntry(ml, { date: today, time: time, quiet: true });
+    var afterBothFull = waterFullState(today).bothFull;
+    if (!beforeBothFull && afterBothFull) {
+      /* 満ちた演出が見えるよう、一覧も閉じて水辺へ戻る */
+      closeWaterPastSheet(false);
+      closeDaySheet();
+    } else {
+      closeWaterPastSheet(true);
+    }
+  });
+  els.waterPastClose.addEventListener("click", function () {
+    closeWaterPastSheet(true);
+  });
+  els.waterPastBackdrop.addEventListener("click", function (e) {
+    if (e.target === els.waterPastBackdrop) closeWaterPastSheet(true);
   });
 
   /* ---------- 束（頁の束の場面・入力・グラフ） ----------
@@ -15835,6 +16549,23 @@
     Array.prototype.forEach.call(els.calGrid.querySelectorAll(".cal-cell[data-key]"), function (cell) {
       cell.addEventListener("click", function () { openDaySheet(cell.getAttribute("data-key")); });
     });
+    /* 綴じた月の束は、暦の中で控えめに見える。終わった月で
+       記録のある日があれば、その月の束として添える */
+    var shownMonth = y + "-" + pad2(m + 1);
+    var bundleDays = monthRecordDayKeys(state.records, shownMonth);
+    if (bundleDays.length &&
+        (shownMonth < today.slice(0, 7) ||
+         isMonthBound(state.boundMonths, shownMonth))) {
+      els.calBundle.hidden = false;
+      els.calBundleText.textContent =
+        (y !== now.getFullYear() ? y + "年" : "") + (m + 1) + "月の束";
+      els.calBundleSub.textContent = bundleDays.length + "日分";
+      els.calBundle.setAttribute("aria-label",
+        els.calBundleText.textContent + "、記録のある日" +
+        bundleDays.length + "日分");
+    } else {
+      els.calBundle.hidden = true;
+    }
   }
   els.calPrev.addEventListener("click", function () {
     calCursor.m--; if (calCursor.m < 0) { calCursor.m = 11; calCursor.y--; }
@@ -16290,6 +17021,8 @@
       wListEl.appendChild(row);
     });
     els.dayWater.appendChild(wListEl);
+    var wActions = document.createElement("div");
+    wActions.className = "day-water-actions";
     var wAdd = document.createElement("button");
     wAdd.type = "button";
     wAdd.className = "btn-ghost day-water-add";
@@ -16297,7 +17030,16 @@
     wAdd.addEventListener("click", function () {
       openWaterSheet(null, { date: key, ml: WATER_GRAIN_ML, returnDayKey: key });
     });
-    els.dayWater.appendChild(wAdd);
+    wActions.appendChild(wAdd);
+    if (isToday) {
+      var wPastAdd = document.createElement("button");
+      wPastAdd.type = "button";
+      wPastAdd.className = "btn-ghost day-water-add";
+      wPastAdd.textContent = "時刻を指定して足す";
+      wPastAdd.addEventListener("click", openWaterPastSheet);
+      wActions.appendChild(wPastAdd);
+    }
+    els.dayWater.appendChild(wActions);
   }
   els.dayAdd.addEventListener("click", function () {
     if (daySheetKey) openEditSheet(daySheetKey, null, "day");
@@ -16765,6 +17507,15 @@
     var count = mergeRecords(state.records, pendingImport.records);
     var weightCount = mergeWeights(state.weights, pendingImport.weights || []);
     var waterCount = mergeWater(state.water, pendingImport.water || []);
+    mergeBoundMonths(state.boundMonths, pendingImport.boundMonths || []);
+    if (pendingImport.monthBindPending && !state.monthBindPending &&
+        !isMonthBound(state.boundMonths, pendingImport.monthBindPending)) {
+      state.monthBindPending = pendingImport.monthBindPending;
+    }
+    if (state.monthBindPending &&
+        isMonthBound(state.boundMonths, state.monthBindPending)) {
+      state.monthBindPending = null;
+    }
     if (pendingImport.tide) {
       if (!hadWeights) {
         state.tide = pendingImport.tide;
@@ -16886,6 +17637,7 @@
       else if (!els.tideBackdrop.hidden) closeTideSheet();
       else if (!els.tideHistoryBackdrop.hidden) els.tideHistoryBackdrop.hidden = true;
       else if (!els.tideSettingsBackdrop.hidden) els.tideSettingsBackdrop.hidden = true;
+      else if (!els.waterPastBackdrop.hidden) closeWaterPastSheet(true);
       else if (!els.waterBackdrop.hidden) closeWaterSheet();
       else if (!els.sheetBackdrop.hidden) closeSheet();
       else if (!els.dayBackdrop.hidden) closeDaySheet();
@@ -16922,7 +17674,7 @@
     return !els.sheetBackdrop.hidden || !els.dayBackdrop.hidden ||
       !els.tideBackdrop.hidden || !els.tideHistoryBackdrop.hidden ||
       !els.tideSettingsBackdrop.hidden || !els.confirmBackdrop.hidden ||
-      !els.waterBackdrop.hidden;
+      !els.waterBackdrop.hidden || !els.waterPastBackdrop.hidden;
   }
   /* 背景（月・星・山・海）のぼやけと引き具合。水辺の画面が
      どれだけ残っているかから導出するので、パネル画面にいる間は
@@ -17039,7 +17791,11 @@
       }
       return;
     }
-    if (name !== "water") { finishDayTurn(true); hideUndo(); }
+    if (name !== "water") {
+      finishDayTurn(true, { leave: true });
+      finishMonthBinding(true, { leave: true });
+      hideUndo();
+    }
     var prevScreen = currentScreen;
     currentScreen = name;
     document.body.classList.toggle("tide-screen", name === "tide");
@@ -17242,7 +17998,8 @@
          含めてめくる（保存済みの最後の日が始点になる）。保存が
          なければ、開いていた昨日を始点にする */
       if (!isValidKey(storedLastDay())) saveLastDay(prevDay);
-      if (dayTurnState) finishDayTurn(true);
+      if (dayTurnState) finishDayTurn(true, { leave: true });
+      if (monthBindState) finishMonthBinding(true, { leave: true });
       try { finalizeWaterDaySummaries(today); } catch (e) {}
       refresh();
       renderCalendar();
