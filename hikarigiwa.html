@@ -115,7 +115,7 @@
      めくれずに整然と縦へ積み上がる。量は明るさと縁の厚みに加え、
      頁の大きさ（ほのか0.78／ともしび1.0／かがりび1.22倍）と
      縁の光の色（淡い白金／金／深い琥珀）でも分かるようにする。
-     各頁の時刻は紙の縁から伸びる小さな帯に横書きで出し、その帯と
+     各頁の時刻は頁の左側の小さな札に横書きで出し、その札と
      紙の面がタップ範囲になる */
   body { --page-w: 268px; --page-h: 92px; }
   .page-stack {
@@ -147,7 +147,8 @@
     -webkit-touch-callout: none;
     user-select: none; -webkit-user-select: none;
   }
-  /* タップ範囲は紙の菱形と時刻の帯の形に切り抜く。描画側
+  /* タップ範囲は紙の菱形の形に切り抜く。時刻の札は菱形の左側に
+     別に置き、札そのものもタップ範囲にする。描画側
      （.page-visual）は切り抜きを受けないよう別に置く */
   .page-hit {
     position: absolute; inset: 0;
@@ -158,20 +159,8 @@
     touch-action: manipulation;
     -webkit-touch-callout: none;
     user-select: none; -webkit-user-select: none;
-    -webkit-clip-path: polygon(76.1% 78.3%, 100% 78.3%, 100% 95.7%, 50% 95.7%, 22% 67.4%, 50% 39.1%, 78% 67.4%);
-    clip-path: polygon(76.1% 78.3%, 100% 78.3%, 100% 95.7%, 50% 95.7%, 22% 67.4%, 50% 39.1%, 78% 67.4%);
-  }
-  .page-sheet.tab-left .page-hit {
-    -webkit-clip-path: polygon(0% 78.3%, 23.9% 78.3%, 22% 67.4%, 50% 39.1%, 78% 67.4%, 50% 95.7%, 0% 95.7%);
-    clip-path: polygon(0% 78.3%, 23.9% 78.3%, 22% 67.4%, 50% 39.1%, 78% 67.4%, 50% 95.7%, 0% 95.7%);
-  }
-  .page-sheet.tab-left-near .page-hit {
-    -webkit-clip-path: polygon(5.2% 78.3%, 23.9% 78.3%, 22% 67.4%, 50% 39.1%, 78% 67.4%, 50% 95.7%, 5.2% 95.7%);
-    clip-path: polygon(5.2% 78.3%, 23.9% 78.3%, 22% 67.4%, 50% 39.1%, 78% 67.4%, 50% 95.7%, 5.2% 95.7%);
-  }
-  .page-sheet.tab-right-near .page-hit {
-    -webkit-clip-path: polygon(76.1% 78.3%, 94.8% 78.3%, 94.8% 95.7%, 50% 95.7%, 22% 67.4%, 50% 39.1%, 78% 67.4%);
-    clip-path: polygon(76.1% 78.3%, 94.8% 78.3%, 94.8% 95.7%, 50% 95.7%, 22% 67.4%, 50% 39.1%, 78% 67.4%);
+    -webkit-clip-path: polygon(22% 67.4%, 50% 39.1%, 78% 67.4%, 50% 95.7%);
+    clip-path: polygon(22% 67.4%, 50% 39.1%, 78% 67.4%, 50% 95.7%);
   }
   .page-hit:focus-visible { outline: none; }
   .page-visual {
@@ -213,10 +202,12 @@
     opacity: 0;
     will-change: transform, opacity;
   }
-  /* 頁の縁の帯。時刻を横書きで小さく出し、帯そのものがタップ範囲 */
+  /* 時刻の札。すべて頁の左側に出し、束の近くに寄せる。置き場所は
+     JS（placePageTime）が左側の列に割り振るので、記録が多い日でも
+     札同士が重ならない。札そのものもタップ範囲になる */
   .page-time {
-    position: absolute; top: 78.3%;
-    width: 23.9%; height: 17.4%;
+    position: absolute;
+    width: 52px; height: 16px;
     display: flex; align-items: center; justify-content: center;
     font-size: 9.5px; letter-spacing: .07em; white-space: nowrap;
     color: rgba(255, 248, 230, .94);
@@ -225,8 +216,14 @@
     border-radius: 999px;
     background: rgba(255, 205, 125, .20);
     box-shadow: 0 0 10px rgba(255, 176, 84, .27), inset 0 0 8px rgba(255, 216, 142, .22);
-    pointer-events: none;
+    pointer-events: auto;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-touch-callout: none;
+    user-select: none; -webkit-user-select: none;
   }
+  .page-sheet.awaiting .page-time { pointer-events: none; }
+  .page-time:active { opacity: .82; }
   /* 帯の色も縁と同じ色分け：ほのかは淡い白金、かがりびは深い琥珀 */
   .page-sheet[data-amount="1"] .page-time {
     font-size: 8.5px;
@@ -245,10 +242,6 @@
     background: rgba(255, 190, 160, .20);
     box-shadow: 0 0 10px rgba(255, 150, 118, .27), inset 0 0 8px rgba(255, 224, 204, .22);
   }
-  .page-sheet.tab-left .page-time { left: 0; }
-  .page-sheet.tab-left-near .page-time { left: 5.2%; }
-  .page-sheet.tab-right .page-time { right: 0; }
-  .page-sheet.tab-right-near .page-time { right: 5.2%; }
   .page-sheet:focus-within .page-time { border-color: rgba(255, 240, 205, .95); }
   /* 頁が多いときは時刻の帯が重なるので、一番上だけ文字を出す */
   .page-stack.many .page-time { color: transparent; text-shadow: none; }
@@ -334,12 +327,17 @@
 
   .orbs {
     margin-top: auto;
-    /* 連なりの文字と玉があった頃の下の余白をそのまま残し、玉の
-       高さと水の粒が浮かぶ帯を変えない。連なりは月の輪で表す。
-       並びは左へ寄せ、月の下の右側の水面を開けて、月明かりの
-       筋の着地点が玉の光に埋もれないようにする。広い画面では
-       左端に張り付かず、束の置き方に合わせて少し内側へ寄せる */
-    margin-bottom: calc(clamp(26px, 6vh, 54px) + 137px
+    /* 玉は水面の上にゆるい弧で置く（真ん中のともしびが
+       少し高く、両端が少し低い。下の .orb の margin で弧を作る）。
+       玉の丸い形と水面の映り込みが分かれて見えるよう、弧全体を
+       以前より38px上げてある。連なりは月の輪で表す。並びは左へ
+       寄せ、月の下の右側の水面を開けて、月明かりの帯の着地点が
+       玉の光に埋もれないようにする。右端のかがりびは水滴の
+       縦列から離す。広い画面では左端に張り付かず、束の置き方に
+       合わせて少し内側へ寄せる。水の粒の輪と鶴の位置は今のまま
+       保つため、輪の居場所の計算（waterRingGeom）では上げた
+       38pxを戻して測る */
+    margin-bottom: calc(clamp(26px, 6vh, 54px) + 153px
       + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
     /* 器は画面幅いっぱいに広げる。親が中央寄せなので、器が
        内容幅のままだと左余白の分だけ全体が右へ寄ってしまう */
@@ -357,6 +355,8 @@
        隙間は gap で保ち、タップ範囲は玉の大きさ分そのまま残る */
     padding: 26px 1px 45px;
     min-width: 0;
+    /* 弧の両端（ほのか・かがりび）は低く、真ん中は下の指定で
+       少し上げる。タップ範囲も玉と一緒に移る */
     touch-action: manipulation;
     -webkit-touch-callout: none;
     user-select: none; -webkit-user-select: none;
@@ -380,6 +380,7 @@
      段階を付ける。タップ範囲は玉の大きさ分（ほのかでも横60px）
      あるので、ほのかでも押しにくくならない。玉の光はこの器の中に収まるよう
      描くので、浮遊で下がっても下の水の粒の帯へ被らない */
+  .orb[data-amount="2"] { margin-bottom: 15px; } /* 弧の真ん中を少し高く */
   .orb[data-amount="1"] .orb-ball { width: 58px; height: 58px; }
   .orb[data-amount="2"] .orb-ball { width: 82px; height: 82px; }
   .orb[data-amount="3"] .orb-ball { width: 108px; height: 108px; }
@@ -474,6 +475,28 @@
   .water-drop-btn:focus-visible {
     outline: 1px solid rgba(205, 238, 255, .8); outline-offset: -6px;
   }
+  /* 空き時間が促しの時間に達したら、水滴そのものがほんのり
+     光って誘う。長い空きでは少し強くし、波紋はキャンバス側で
+     時々広げる。動きを減らす環境ではこの静かな光だけが残る */
+  .water-drops.prompt .water-drop-btn {
+    background: radial-gradient(ellipse 68% 52% at 50% 78%,
+      rgba(170, 226, 255, .30) 0%, rgba(170, 226, 255, 0) 74%);
+  }
+  .water-drops.prompt .water-drop-btn svg {
+    filter: drop-shadow(0 0 12px rgba(170, 226, 255, .92))
+      drop-shadow(0 0 26px rgba(120, 200, 255, .42));
+  }
+  .water-drops.long-gap .water-drop-btn {
+    background: radial-gradient(ellipse 74% 58% at 50% 78%,
+      rgba(190, 235, 255, .42) 0%, rgba(190, 235, 255, 0) 76%);
+  }
+  .water-drops.long-gap .water-drop-btn svg {
+    filter: drop-shadow(0 0 16px rgba(190, 235, 255, 1))
+      drop-shadow(0 0 34px rgba(120, 205, 255, .58));
+  }
+  .water-drop-btn, .water-drop-btn svg {
+    transition: background .8s ease, filter .8s ease;
+  }
   body.warned .water-drop-btn::after { border-color: rgba(255, 200, 180, .36); }
   /* 水滴の上に小さく「○/○」と（○ml）だけ。札は付けず、
      文字だけ静かに置く。今の粒数換算／目安の粒数換算で、
@@ -503,6 +526,11 @@
   }
   #waterCountMl.full { color: rgba(255, 238, 200, .78); }
   @media (prefers-reduced-motion: reduce) {
+    .water-drop-btn, .water-drop-btn svg { transition: none; }
+    body.force-motion .water-drop-btn,
+    body.force-motion .water-drop-btn svg {
+      transition: background .8s ease, filter .8s ease;
+    }
     .water-drop-btn svg, .water-drop-btn::after { animation: none; }
     body.force-motion .water-drop-btn svg {
       animation: waterDropBob 5.6s ease-in-out infinite;
@@ -547,7 +575,83 @@
     font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
     font-size: 14px; letter-spacing: .22em; text-indent: .22em; color: rgba(226, 242, 255, .92);
   }
-  .day-water-sub { margin: 0 0 10px; text-align: center; font-size: 12px; letter-spacing: .06em; color: rgba(205, 224, 252, .7); }
+  .day-water-sub { margin: 0 0 10px; text-align: center; font-size: 12px; line-height: 1.7; letter-spacing: .06em; color: rgba(205, 224, 252, .7); }
+  /* その日の時間の帯。見守る時間帯の線の上に粒が光の点で並び、
+     区切りごとの量が淡い棒で見える。空いた時間帯が一目で分かる */
+  .water-timeline {
+    margin: 2px 0 14px; padding: 10px 10px 7px;
+    border-radius: 16px;
+    background: rgba(120, 190, 255, .06);
+    border: 1px solid rgba(170, 220, 255, .16);
+  }
+  .water-timeline-plot {
+    position: relative; height: 64px; margin: 0 4px;
+  }
+  .water-timeline-bucket {
+    position: absolute; bottom: 17px;
+    border-left: 1px solid rgba(170, 220, 255, .10);
+  }
+  .water-timeline-bucket:first-child { border-left-color: rgba(170, 220, 255, .18); }
+  .water-timeline-bar {
+    position: absolute; left: 18%; right: 18%; bottom: 0;
+    min-height: 2px; border-radius: 5px 5px 2px 2px;
+    background: linear-gradient(180deg,
+      rgba(205, 242, 255, .52), rgba(120, 200, 255, .20));
+    box-shadow: 0 0 10px rgba(150, 215, 255, .20);
+  }
+  .water-timeline-bar.empty {
+    background: rgba(170, 220, 255, .10);
+    box-shadow: none;
+  }
+  .water-timeline-ml {
+    position: absolute; left: 50%; transform: translateX(-50%);
+    font-size: 9px; line-height: 1; letter-spacing: 0;
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+    color: rgba(205, 235, 255, .72);
+  }
+  .water-timeline-axis {
+    position: absolute; left: 0; right: 0; bottom: 16px; height: 1px;
+    background: linear-gradient(90deg,
+      rgba(170, 220, 255, .12), rgba(205, 242, 255, .48),
+      rgba(170, 220, 255, .12));
+  }
+  .water-timeline-point {
+    position: absolute; bottom: 16px; z-index: 2;
+    border-radius: 50%; transform: translate(-50%, 50%);
+    background: radial-gradient(circle, #ffffff 0%,
+      rgba(190, 235, 255, .95) 48%, rgba(120, 200, 255, 0) 100%);
+    box-shadow: 0 0 9px 2px rgba(150, 215, 255, .55);
+  }
+  .water-timeline-point.outside {
+    background: radial-gradient(circle, rgba(255,255,255,.82) 0%,
+      rgba(190, 235, 255, .38) 55%, rgba(120, 200, 255, 0) 100%);
+    box-shadow: 0 0 6px 1px rgba(150, 215, 255, .32);
+  }
+  .water-timeline-now {
+    position: absolute; top: 2px; bottom: 16px; z-index: 1;
+    width: 1px; transform: translateX(-.5px);
+    background: repeating-linear-gradient(180deg,
+      rgba(255, 232, 190, .72) 0 4px, rgba(255, 232, 190, 0) 4px 8px);
+  }
+  .water-timeline-now::after {
+    content: ""; position: absolute; left: 50%; top: -2px;
+    width: 5px; height: 5px; border-radius: 50%;
+    transform: translateX(-50%);
+    background: #fff3d6;
+    box-shadow: 0 0 8px 2px rgba(255, 220, 160, .55);
+  }
+  .water-timeline-labels {
+    position: relative; height: 15px; margin: 1px 4px 0;
+    font-size: 10px; letter-spacing: .02em;
+    font-variant-numeric: tabular-nums;
+    color: rgba(190, 220, 250, .62);
+  }
+  .water-timeline-label {
+    position: absolute; top: 0; transform: translateX(-50%);
+    white-space: nowrap;
+  }
+  .water-timeline-label:first-child { transform: none; }
+  .water-timeline-label:last-child { transform: translateX(-100%); }
   .day-row-dot.water {
     width: 13px; height: 13px;
     background: radial-gradient(circle, #ffffff 0%, rgba(170, 224, 255, .9) 55%, rgba(120, 190, 255, 0) 100%);
@@ -773,6 +877,62 @@
   }
   .stepper button:disabled { opacity: .3; cursor: default; }
   .stepper .step-val { min-width: 58px; text-align: center; font-size: 17px; letter-spacing: .06em; }
+  /* 水の粒の回数・間隔・見守る時間帯。数値はステッパーと
+     直接入力の両方で変えられ、全角でも打てる */
+  .water-setting-list {
+    display: flex; flex-direction: column;
+    border-top: 1px solid rgba(170, 205, 255, .10);
+  }
+  .water-setting-row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; padding: 11px 0;
+    border-bottom: 1px solid rgba(170, 205, 255, .08);
+  }
+  .water-setting-row:last-child { border-bottom: 0; }
+  .water-setting-label {
+    min-width: 0; font-size: 13.5px; line-height: 1.5;
+    letter-spacing: .05em; color: rgba(232, 242, 255, .90);
+  }
+  .water-setting-label small {
+    display: block; margin-top: 2px; font-size: 11px;
+    line-height: 1.5; letter-spacing: .03em;
+    color: rgba(202, 222, 252, .58);
+  }
+  .water-setting-stepper { flex: none; }
+  .water-setting-stepper button { width: 38px; height: 38px; font-size: 18px; }
+  .water-setting-input-wrap {
+    display: inline-flex; align-items: baseline; justify-content: center;
+    min-width: 74px; gap: 2px;
+  }
+  .water-setting-input {
+    width: 52px; min-width: 0; padding: 6px 2px;
+    font: inherit; font-size: 16px; line-height: 1.2;
+    text-align: center; letter-spacing: .03em;
+    font-variant-numeric: tabular-nums;
+    color: #f2f7ff;
+    background: rgba(140, 180, 240, .08);
+    border: 1px solid rgba(170, 205, 255, .20);
+    border-radius: 10px;
+  }
+  .water-setting-input.time { width: 64px; }
+  .water-setting-input::placeholder { color: rgba(190, 212, 248, .45); }
+  .water-setting-unit {
+    font-size: 11.5px; letter-spacing: .03em;
+    color: rgba(205, 230, 255, .68); white-space: nowrap;
+  }
+  .water-setting-note {
+    margin: 8px 0 0; text-align: center;
+    font-size: 11px; letter-spacing: .06em;
+    color: rgba(190, 220, 250, .48);
+  }
+  @media (max-width: 380px) {
+    .water-setting-row { gap: 8px; }
+    .water-setting-label { font-size: 12.5px; }
+    .water-setting-stepper button { width: 34px; height: 34px; }
+    .water-setting-input-wrap { min-width: 66px; }
+    .water-setting-input { width: 46px; }
+    .water-setting-input.time { width: 58px; }
+  }
   .switch {
     flex: none; width: 58px; height: 34px; border-radius: 999px; position: relative;
     background: rgba(150, 185, 240, .22);
@@ -1397,7 +1557,7 @@
     .orb[data-amount="3"] .orb-ball { width: 92px; height: 92px; }
     .orb[data-amount="2"] .orb-ball { width: 68px; height: 68px; }
     .orb[data-amount="1"] .orb-ball { width: 48px; height: 48px; }
-    .orbs { margin-bottom: calc(153px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+    .orbs { margin-bottom: calc(169px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
     body { --page-w: 224px; --page-h: 77px; }
     .page-stack { margin-top: 22px; height: 140px; }
   }
@@ -1572,6 +1732,65 @@
             <span class="step-val" id="waterCoefVal">32.5</span>
             <button id="waterCoefPlus" type="button" aria-label="目安の係数を増やす">＋</button>
           </div>
+          <div class="water-setting-list" aria-label="水の粒の回数と間隔の設定">
+            <div class="water-setting-row">
+              <div class="water-setting-label">回数の目安<small>輪の弧が1つずつ光ります</small></div>
+              <div class="stepper water-setting-stepper">
+                <button id="waterSessionGoalMinus" type="button" aria-label="回数の目安を減らす">−</button>
+                <span class="water-setting-input-wrap"><input class="water-setting-input" id="waterSessionGoal" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="回数の目安、回" /><span class="water-setting-unit">回</span></span>
+                <button id="waterSessionGoalPlus" type="button" aria-label="回数の目安を増やす">＋</button>
+              </div>
+            </div>
+            <div class="water-setting-row">
+              <div class="water-setting-label">回数を数える間隔<small>前の粒からこれだけ空くと新しい回です</small></div>
+              <div class="stepper water-setting-stepper">
+                <button id="waterSessionGapMinus" type="button" aria-label="回数を数える間隔を減らす">−</button>
+                <span class="water-setting-input-wrap"><input class="water-setting-input" id="waterSessionGap" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="回数を数える間隔、分" /><span class="water-setting-unit">分</span></span>
+                <button id="waterSessionGapPlus" type="button" aria-label="回数を数える間隔を増やす">＋</button>
+              </div>
+            </div>
+            <div class="water-setting-row">
+              <div class="water-setting-label">促しの時間<small>水滴がほんのり光ります</small></div>
+              <div class="stepper water-setting-stepper">
+                <button id="waterPromptAfterMinus" type="button" aria-label="促しの時間を減らす">−</button>
+                <span class="water-setting-input-wrap"><input class="water-setting-input" id="waterPromptAfter" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="促しの時間、時間" /><span class="water-setting-unit">時間</span></span>
+                <button id="waterPromptAfterPlus" type="button" aria-label="促しの時間を増やす">＋</button>
+              </div>
+            </div>
+            <div class="water-setting-row">
+              <div class="water-setting-label">長い空きの知らせ<small>水滴の列から波紋が広がります</small></div>
+              <div class="stepper water-setting-stepper">
+                <button id="waterLongGapMinus" type="button" aria-label="長い空きの知らせを減らす">−</button>
+                <span class="water-setting-input-wrap"><input class="water-setting-input" id="waterLongGap" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="長い空きの知らせ、時間" /><span class="water-setting-unit">時間</span></span>
+                <button id="waterLongGapPlus" type="button" aria-label="長い空きの知らせを増やす">＋</button>
+              </div>
+            </div>
+            <div class="water-setting-row">
+              <div class="water-setting-label">見守る始まり</div>
+              <div class="stepper water-setting-stepper">
+                <button id="waterWatchStartMinus" type="button" aria-label="見守る始まりを早くする">−</button>
+                <span class="water-setting-input-wrap"><input class="water-setting-input time" id="waterWatchStart" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="見守る始まりの時刻" /></span>
+                <button id="waterWatchStartPlus" type="button" aria-label="見守る始まりを遅くする">＋</button>
+              </div>
+            </div>
+            <div class="water-setting-row">
+              <div class="water-setting-label">見守る終わり</div>
+              <div class="stepper water-setting-stepper">
+                <button id="waterWatchEndMinus" type="button" aria-label="見守る終わりを早くする">−</button>
+                <span class="water-setting-input-wrap"><input class="water-setting-input time" id="waterWatchEnd" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="見守る終わりの時刻" /></span>
+                <button id="waterWatchEndPlus" type="button" aria-label="見守る終わりを遅くする">＋</button>
+              </div>
+            </div>
+            <div class="water-setting-row">
+              <div class="water-setting-label">時間帯の区切り<small>時間の帯の棒の幅です</small></div>
+              <div class="stepper water-setting-stepper">
+                <button id="waterBucketMinus" type="button" aria-label="時間帯の区切りを細かくする">−</button>
+                <span class="water-setting-input-wrap"><input class="water-setting-input" id="waterBucket" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="時間帯の区切り、時間" /><span class="water-setting-unit">時間</span></span>
+                <button id="waterBucketPlus" type="button" aria-label="時間帯の区切りを広くする">＋</button>
+              </div>
+            </div>
+          </div>
+          <p class="water-setting-note">回数や間隔は、この帖の目安です</p>
         </div>
         <div class="set-row count-set-row">
           <div>
@@ -1593,7 +1812,7 @@
           <button class="file-btn" id="exportBtn" type="button">JSONファイルに書き出す</button>
           <button class="file-btn" id="importBtn" type="button">JSONファイルから読み込む</button>
         </div>
-        <p class="set-note">書き出したファイルには、光の記録と束の記録、水の粒の記録、設定、今の空の様子（雲と光の帯）が入ります。機種変更のときや、念のための控えにどうぞ。読み込むと、同じ記録は重ならず、新しい記録が加わります。</p>
+        <p class="set-note">書き出したファイルには、光の記録と束の記録、水の粒の記録と日の控え、設定、今の空の様子（雲と光の帯）が入ります。機種変更のときや、念のための控えにどうぞ。読み込むと、同じ記録は重ならず、新しい記録が加わります。</p>
         <p class="set-summary" id="setSummary"></p>
       </div>
     </div>
@@ -2305,6 +2524,250 @@
   function waterGoalMlForDay(weights, coef, key) {
     return waterGoalMlForKg(latestWeightKgAsOf(weights, key), coef);
   }
+  /* 回数と空き時間の目安。量の目安は体重連動のままにし、
+     回数は「前の実際の粒から設定間隔以上空いたら新しい回」
+     として記録から数える。短い間隔の粒は量だけが加わり、
+     回数は増えない。判定の基準は最後に回が増えた時刻では
+     なく、最後に実際に落とした時刻である */
+  function defaultWaterSettings() {
+    return {
+      waterCoef: 32.5,
+      waterSessionGoal: 6,
+      waterSessionGapMin: 30,
+      waterPromptAfterMin: 120,
+      waterLongGapMin: 180,
+      waterWatchStart: "08:00",
+      waterWatchEnd: "20:00",
+      waterBucketMin: 120
+    };
+  }
+  function clampWaterSettingInt(v, lo, hi, fallback) {
+    v = Math.round(Number(v));
+    if (!isFinite(v)) return fallback;
+    return Math.max(lo, Math.min(hi, v));
+  }
+  function waterTimeToMinutes(t) {
+    if (!isValidTime(t)) return null;
+    return Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+  }
+  function waterMinutesToTime(mins) {
+    mins = Math.max(0, Math.min(23 * 60 + 59, Math.round(Number(mins) || 0)));
+    return pad2(Math.floor(mins / 60)) + ":" + pad2(mins % 60);
+  }
+  function sanitizeWaterSettings(s) {
+    var out = defaultWaterSettings();
+    if (!s || typeof s !== "object" || Array.isArray(s)) return out;
+    if (s.waterCoef !== null && s.waterCoef !== undefined && s.waterCoef !== "" &&
+        isFinite(Number(s.waterCoef))) {
+      out.waterCoef = sanitizeWaterCoef(s.waterCoef);
+    }
+    out.waterSessionGoal = clampWaterSettingInt(
+      s.waterSessionGoal, 1, 20, out.waterSessionGoal);
+    out.waterSessionGapMin = clampWaterSettingInt(
+      s.waterSessionGapMin, 1, 240, out.waterSessionGapMin);
+    out.waterPromptAfterMin = clampWaterSettingInt(
+      s.waterPromptAfterMin, 15, 720, out.waterPromptAfterMin);
+    out.waterLongGapMin = clampWaterSettingInt(
+      s.waterLongGapMin, 15, 720, out.waterLongGapMin);
+    if (out.waterLongGapMin < out.waterPromptAfterMin) {
+      out.waterLongGapMin = out.waterPromptAfterMin;
+    }
+    if (isValidTime(s.waterWatchStart)) out.waterWatchStart = s.waterWatchStart;
+    if (isValidTime(s.waterWatchEnd)) out.waterWatchEnd = s.waterWatchEnd;
+    var startMin = waterTimeToMinutes(out.waterWatchStart);
+    var endMin = waterTimeToMinutes(out.waterWatchEnd);
+    if (endMin <= startMin) {
+      if (startMin <= 22 * 60 + 59) {
+        endMin = Math.min(23 * 60 + 59, startMin + 60);
+      } else {
+        startMin = Math.max(0, endMin - 60);
+      }
+      out.waterWatchStart = waterMinutesToTime(startMin);
+      out.waterWatchEnd = waterMinutesToTime(endMin);
+    }
+    out.waterBucketMin = clampWaterSettingInt(
+      s.waterBucketMin, 15, 360, out.waterBucketMin);
+    return out;
+  }
+  function waterConfigFromSettings(settings) {
+    return sanitizeWaterSettings(settings || {});
+  }
+  function sortedWaterEntries(list) {
+    return (list || []).filter(function (entry) {
+      return entry && isValidTime(entry.time) && Number(entry.ml) > 0;
+    }).slice().sort(function (a, b) {
+      return a.time < b.time ? -1 : a.time > b.time ? 1 : 0;
+    });
+  }
+  /* その日の粒を時刻順に並べ直し、回へ分ける。assignments は
+     並べ直した順の各粒が何回目かを示し、画面の集まりにも使う */
+  function waterSessionInfo(list, gapMin) {
+    var gap = clampWaterSettingInt(gapMin, 1, 240, 30);
+    var entries = sortedWaterEntries(list);
+    var groups = [];
+    var assignments = [];
+    var totalMl = 0;
+    var lastMinutes = null;
+    entries.forEach(function (entry) {
+      var mins = waterTimeToMinutes(entry.time);
+      var ml = Math.max(0, Math.round(Number(entry.ml) || 0));
+      totalMl += ml;
+      if (!groups.length || mins - lastMinutes >= gap) {
+        groups.push({
+          index: groups.length,
+          startTime: entry.time,
+          lastTime: entry.time,
+          totalMl: 0,
+          entries: []
+        });
+      }
+      var group = groups[groups.length - 1];
+      assignments.push({
+        entry: entry,
+        sessionIndex: group.index,
+        sessionEntryIndex: group.entries.length
+      });
+      group.entries.push(entry);
+      group.totalMl += ml;
+      group.lastTime = entry.time;
+      lastMinutes = mins;
+    });
+    return {
+      count: groups.length,
+      totalMl: totalMl,
+      lastTime: entries.length ? entries[entries.length - 1].time : null,
+      groups: groups,
+      assignments: assignments
+    };
+  }
+  /* 見守る時間帯の中で一番長く空いた時間。開始から最初の粒、
+     粒と粒の間、最後の粒から終了までを見る。今日は
+     nowMinutes までで止め、未来の粒はまだ空きを埋めない。
+     粒がなければ見守る時間帯の長さそのものになる */
+  function waterLongestGapMin(list, config, nowMinutes) {
+    var cfg = sanitizeWaterSettings(config || {});
+    var start = waterTimeToMinutes(cfg.waterWatchStart);
+    var end = waterTimeToMinutes(cfg.waterWatchEnd);
+    var effectiveEnd = end;
+    if (nowMinutes !== null && nowMinutes !== undefined) {
+      effectiveEnd = Math.min(end, Math.round(Number(nowMinutes)));
+    }
+    if (!isFinite(effectiveEnd) || effectiveEnd <= start) return 0;
+    var prev = start;
+    var longest = 0;
+    sortedWaterEntries(list).forEach(function (entry) {
+      var mins = waterTimeToMinutes(entry.time);
+      if (mins <= start || mins > effectiveEnd) return;
+      longest = Math.max(longest, mins - prev);
+      prev = mins;
+    });
+    return Math.max(longest, effectiveEnd - prev);
+  }
+  /* 時間の帯の区切りごとの量。区切りは開始時刻を含み、
+     終了時刻を含まない。最後の区切りは見守る終わりで止まる */
+  function waterBucketSummary(list, config) {
+    var cfg = sanitizeWaterSettings(config || {});
+    var start = waterTimeToMinutes(cfg.waterWatchStart);
+    var end = waterTimeToMinutes(cfg.waterWatchEnd);
+    var step = cfg.waterBucketMin;
+    var buckets = [];
+    for (var bucketStart = start; bucketStart < end; bucketStart += step) {
+      buckets.push({
+        startMin: bucketStart,
+        endMin: Math.min(end, bucketStart + step),
+        startTime: waterMinutesToTime(bucketStart),
+        endTime: waterMinutesToTime(Math.min(end, bucketStart + step)),
+        ml: 0,
+        count: 0
+      });
+    }
+    sortedWaterEntries(list).forEach(function (entry) {
+      var mins = waterTimeToMinutes(entry.time);
+      if (mins < start || mins >= end) return;
+      var index = Math.min(buckets.length - 1,
+        Math.floor((mins - start) / step));
+      buckets[index].ml += Math.max(0, Math.round(Number(entry.ml) || 0));
+      buckets[index].count++;
+    });
+    return buckets;
+  }
+  function formatWaterDuration(mins) {
+    mins = Math.max(0, Math.round(Number(mins) || 0));
+    var hours = Math.floor(mins / 60);
+    var rest = mins % 60;
+    if (hours && rest) return hours + "時間" + rest + "分";
+    if (hours) return hours + "時間";
+    return rest + "分";
+  }
+  /* 空き時間の促し。見守る時間帯の外では光も波紋も出さず、
+     粒の光も弱めない。その日に粒がなければ見守る開始時刻
+     から数える。量が満ちていても見守りは続く */
+  function waterPromptInfo(list, config, nowMinutes) {
+    var cfg = sanitizeWaterSettings(config || {});
+    var start = waterTimeToMinutes(cfg.waterWatchStart);
+    var end = waterTimeToMinutes(cfg.waterWatchEnd);
+    var now = Math.round(Number(nowMinutes));
+    var entries = sortedWaterEntries(list);
+    var lastTime = entries.length ? entries[entries.length - 1].time : null;
+    var baseMin = lastTime ? waterTimeToMinutes(lastTime) : start;
+    var inWatch = isFinite(now) && now >= start && now < end;
+    var elapsedMin = isFinite(now) ? Math.max(0, now - baseMin) : 0;
+    var level = 0;
+    if (inWatch && elapsedMin >= cfg.waterLongGapMin) level = 2;
+    else if (inWatch && elapsedMin >= cfg.waterPromptAfterMin) level = 1;
+    var dimK = inWatch
+      ? Math.max(0, Math.min(1, elapsedMin / cfg.waterLongGapMin))
+      : 0;
+    return {
+      inWatch: inWatch,
+      level: level,
+      elapsedMin: elapsedMin,
+      lastTime: lastTime,
+      baseTime: waterMinutesToTime(baseMin),
+      dimK: dimK,
+      alpha: 1 - 0.34 * Math.pow(dimK, 1.2)
+    };
+  }
+  /* 日が替わるときに残す、その日の控え。目安・合計・回数・
+     一番長く空いた時間と、数えたときの設定を一緒に持つので、
+     後で設定を変えても過去の日の評価は書き換わらない */
+  function computeWaterDaySummary(list, goalMl, config) {
+    var cfg = sanitizeWaterSettings(config || {});
+    var sessions = waterSessionInfo(list, cfg.waterSessionGapMin);
+    return {
+      goalMl: clampWaterSettingInt(goalMl, 150, 4000, WATER_DEFAULT_GOAL_ML),
+      totalMl: sessions.totalMl,
+      sessionCount: sessions.count,
+      sessionGoal: cfg.waterSessionGoal,
+      longestGapMin: waterLongestGapMin(list, cfg, null),
+      lastTime: sessions.lastTime,
+      config: cfg
+    };
+  }
+  function sanitizeWaterDaySummary(raw) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+    var cfg = sanitizeWaterSettings(raw.config || raw);
+    return {
+      goalMl: clampWaterSettingInt(raw.goalMl, 150, 4000, WATER_DEFAULT_GOAL_ML),
+      totalMl: clampWaterSettingInt(raw.totalMl, 0, 100000, 0),
+      sessionCount: clampWaterSettingInt(raw.sessionCount, 0, 10000, 0),
+      sessionGoal: clampWaterSettingInt(
+        raw.sessionGoal, 1, 20, cfg.waterSessionGoal),
+      longestGapMin: clampWaterSettingInt(raw.longestGapMin, 0, 1440, 0),
+      lastTime: isValidTime(raw.lastTime) ? raw.lastTime : null,
+      config: cfg
+    };
+  }
+  function sanitizeWaterDaySummaries(raw) {
+    var out = {};
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+    Object.keys(raw).forEach(function (key) {
+      if (!isValidKey(key)) return;
+      var summary = sanitizeWaterDaySummary(raw[key]);
+      if (summary) out[key] = summary;
+    });
+    return out;
+  }
   /* 粒の言葉。50mlを小粒1つとして数え、3つで1粒になる。
      合計は近い小粒の数に丸め、あと何粒かは切り上げて言う
      （「あと小粒1つ」と言って届かないことがないように） */
@@ -2330,20 +2793,39 @@
     return v % 1 === 0 ? String(v) : v.toFixed(1);
   }
   /* 振り返りの期間（reviewPeriodRange）の水の粒。
-     合計と、その日の目安に届いた日数 */
-  function waterPeriodSummary(water, weights, coef, today, days, mode) {
+     合計と、その日の目安に届いた日数、一番長く空いた時間。
+     控えのある過去の日は控えの目安と空き時間を使い、控えの
+     ない日は今の設定で数える。今日の空きは現在時刻まで */
+  function waterPeriodSummary(water, weights, coef, today, days, mode, options) {
+    options = options || {};
     var range = reviewPeriodRange(today, days, mode);
     var start = range.start;
     var totalMl = 0, reachedDays = 0, litDays = 0;
+    var longestGapMin = null;
+    var summaries = options.summaries || {};
+    var cfg = sanitizeWaterSettings(options.config || { waterCoef: coef });
     for (var i = 0; i < range.span; i++) {
       var key = addDaysKey(start, i);
+      var list = waterDayList(water, key);
       var ml = waterDayMl(water, key);
+      var summary = key < today ? summaries[key] : null;
       totalMl += ml;
       if (ml > 0) litDays++;
-      if (ml >= waterGoalMlForDay(weights, coef, key)) reachedDays++;
+      var goal = summary && isFinite(Number(summary.goalMl))
+        ? Number(summary.goalMl)
+        : waterGoalMlForDay(weights, coef, key);
+      if (ml >= goal) reachedDays++;
+      var gap = summary && isFinite(Number(summary.longestGapMin))
+        ? Number(summary.longestGapMin)
+        : waterLongestGapMin(list, cfg,
+            key === today ? options.nowMinutes : null);
+      longestGapMin = longestGapMin === null
+        ? gap : Math.max(longestGapMin, gap);
     }
+    if (!totalMl) longestGapMin = null;
     return { start: start, end: today, days: days, span: range.span,
-      totalMl: totalMl, reachedDays: reachedDays, litDays: litDays };
+      totalMl: totalMl, reachedDays: reachedDays, litDays: litDays,
+      longestGapMin: longestGapMin };
   }
 
   function sanitizeSettings(s) {
@@ -2355,10 +2837,10 @@
     if (typeof s.forceMotion === "boolean") out.forceMotion = s.forceMotion;
     if (typeof s.tidePanelOpen === "boolean") out.tidePanelOpen = s.tidePanelOpen;
     if (s.reviewMode === "calendar" || s.reviewMode === "rolling") out.reviewMode = s.reviewMode;
-    if (isFinite(Number(s.waterCoef)) && s.waterCoef !== null &&
-        s.waterCoef !== undefined && s.waterCoef !== "") {
-      out.waterCoef = sanitizeWaterCoef(s.waterCoef);
-    }
+    /* 水の粒の設定が入っていない古い保存・JSONでは、回数や
+       間隔は既定値で受ける。量の係数だけ入っている場合も同じ */
+    var waterCfg = sanitizeWaterSettings(s);
+    Object.keys(waterCfg).forEach(function (key) { out[key] = waterCfg[key]; });
     return Object.keys(out).length ? out : null;
   }
 
@@ -2379,14 +2861,12 @@
      項目が欠けていれば既定値で補い、範囲外の値は収める。
      帯の状態そのものが入っていない（旧形式）場合は null を返し、
      読み込み側では今の状態を変えない。
-     v:5 は、付け根を月の下の濃い雲の切れ目に隠し、着地点を
-     水面に広く散らして月を中心に扇状に開き、各筋が水面へ
-     近づくにつれて2〜3倍へ徐々に太くなる台形の形。筋そのものは
-     山の稜線で止まり、水面では着地点から手前へ揺れる映り込みに
-     変わる（描き方の変更で、保存する形は v:4 と同じ）。筋がほぼ
-     平行な縦線に見えた v:3 以前（v のない旧形式も含む）は、
-     扇状に開いて先太りになる新しい形へここで作り替えるので、
-     読み込んだ時点で新しい形になって保存し直される */
+     v:6 は、月から水面へ伸びる薄い扇の帯1枚に、薄雲を通る光の
+     ような淡い濃淡が入る形。帯は山の稜線で止まり、水面では
+     波で揺れる映り込みに変わる。v:5 以前の筋の形（streaks・
+     motes）はここで捨て、着地点・濃さ・位相など帯にも使える
+     値だけを引き継いで新しい帯の形へ作り替えるので、読み込んだ
+     時点で新しい形になって保存し直される */
   function sanitizeMoonBeam(m) {
     if (!m || typeof m !== "object" || Array.isArray(m)) return null;
     function num(v, lo, hi, def) {
@@ -2394,9 +2874,14 @@
       if (!isFinite(v)) return def;
       return Math.round(Math.max(lo, Math.min(hi, v)) * 10000) / 10000;
     }
-    var isV4 = m.v === 4 || m.v === 5;
+    var isV6 = m.v === 6;
+    /* 付け根の半分の幅（月半径の倍数）。旧形式の topWR は筋全体の
+       付け根の広がりだったので、1枚の帯の細い付け根へ寄せ直す */
+    var topWR = isV6 ? num(m.topWR, 0.4, 0.95, 0.62)
+      : Math.round(Math.max(0.45, Math.min(0.8,
+          0.42 + (num(m.topWR, 0.6, 2, 1.2) - 0.6) * 0.22)) * 10000) / 10000;
     var out = {
-      v: 5,
+      v: 6,
       active: m.active === true,
       lastReturnHadBeam: m.lastReturnHadBeam === true,
       dur: num(m.dur, 8, 13, 10.2),
@@ -2406,123 +2891,17 @@
       yOffR: num(m.yOffR, -0.6, 0.9, 0.15),
       density: num(m.density, 0.4, 1.1, 0.85),
       wob: num(m.wob, 0, Math.PI * 2, 0),
-      /* srcOffX・srcOffY・tilt は旧形式の読み込み互換のために残す。
-         v:5 では付け根と着地点は月と画面の位置から導くので使わない */
-      srcOffX: num(m.srcOffX, -1.6, 1, -0.3),
-      srcOffY: num(m.srcOffY, 0, 1.4, 0.65),
-      tilt: num(m.tilt, -0.45, 0.2, -0.12),
-      /* 着地点の深さの中心（水平線からの割合）。扇状に開くため
-         水平線寄りの浅い水面に置き、筋ごとに depthOff だけ
-         前後へ散らすので、着地点同士が離れる。旧形式の深い
-         着地点は浅い範囲へ寄せて読み込む */
-      landFrac: isV4 ? num(m.landFrac, 0.14, 0.24, 0.19)
-        : Math.round((0.15 + 0.08 * Math.max(0, Math.min(1,
-            (num(m.landFrac, 0.18, 0.40, 0.31) - 0.18) / 0.22))) * 10000) / 10000,
-      /* 着地点の集まりの中心の横のずれ（月半径の倍数）。月の真下
-         から少しだけずらして、毎回同じ場所に落ちないようにする */
+      /* 着地点の深さの中心（水平線からの割合）。帯の先は水平線
+         寄りの開けた水面に置き、玉の上端より上に収める */
+      landFrac: num(m.landFrac, 0.14, 0.24, 0.19),
+      /* 着地点の中心の横のずれ（月半径の倍数）。月の真下から
+         少しだけずらして、毎回同じ場所に落ちないようにする */
       landShiftR: num(m.landShiftR, -0.25, 0.25, 0),
-      topWR: num(m.topWR, 0.6, 2, 1.2),
-      spread: num(m.spread, 1.6, 4, 2.8),
+      topWR: topWR,
+      /* 水面側の半分の幅（月半径の倍数）。付け根より広い扇になる */
+      spread: num(m.spread, 1.9, 3.1, 2.55),
       phase: num(m.phase, 0, Math.PI * 2, 0)
     };
-    /* 光の筋。付け根は月の下の雲の切れ目近くに寄せ（rootU：
-       -1〜1の並びの位置で、実際の横位置は画面幅と月半径から
-       導く）、着地点は水面に広く散らす（landU：横の並び、
-       depthOff：深さの前後のずれ）3〜5本。付け根の間隔より
-       着地点の間隔がずっと広いので、月を中心に扇状に開く。
-       太さ（w）・明るさ（a）・長さ（len、付け根から着地点
-       までの距離に対する割合で、1未満は途中で消える）・
-       伸び始める遅れ（delay）・水面へ向けての太さの広がり
-       （flare、付け根に対する倍率で2〜3倍）・明るさのむらの
-       位相（ph）・付け根の高さの小さなずれ（rootDip）を持つ。
-       off は rootU と同じ並びの位置で、旧形式との互換のために残す */
-    var streaks = [];
-    if (Array.isArray(m.streaks)) {
-      m.streaks.slice(0, 5).forEach(function (st) {
-        if (!st || typeof st !== "object") return;
-        var rootU = num(st.rootU, -1, 1, num(st.off, -1, 1, 0));
-        streaks.push({
-          off: rootU,
-          rootU: rootU,
-          landU: num(st.landU, -1, 1, rootU),
-          depthOff: num(st.depthOff, -0.09, 0.09, 0),
-          rootDip: num(st.rootDip, -0.12, 0.16, 0),
-          ang: num(st.ang, -0.18, 0.18, 0),
-          w: num(st.w, 0.05, 0.5, 0.2),
-          a: num(st.a, 0.08, 1, 0.6),
-          len: num(st.len, 0.5, 1, 0.96),
-          delay: num(st.delay, 0, 0.6, Math.abs(rootU) * 0.15),
-          flare: num(st.flare, 1.1, 3.0, 2.5),
-          ph: num(st.ph, 0, Math.PI * 2, Math.abs(rootU) * 2.4)
-        });
-      });
-    }
-    /* v:5 として使えるのは、付け根と着地点が実際に散っていて
-       太さの最大と最小が3倍以上離れ、どの筋も水面へ向けて
-       2倍以上太くなる形だけ。それ以外（v:3 以前の平行な筋・
-       均等な太さ・筋なし）は作り替える */
-    var usable = false;
-    if (isV4 && streaks.length >= 3) {
-      var rMin = 1, rMax = -1, lMin = 1, lMax = -1, wMin = 9, wMax = 0;
-      var flareMin = 9;
-      streaks.forEach(function (st) {
-        rMin = Math.min(rMin, st.rootU); rMax = Math.max(rMax, st.rootU);
-        lMin = Math.min(lMin, st.landU); lMax = Math.max(lMax, st.landU);
-        wMin = Math.min(wMin, st.w); wMax = Math.max(wMax, st.w);
-        flareMin = Math.min(flareMin, st.flare);
-      });
-      usable = (rMax - rMin >= 1.55) && (lMax - lMin >= 1.55) &&
-        (wMax >= wMin * 3) && flareMin >= 2.05;
-    }
-    if (usable) {
-      out.streaks = streaks;
-    } else {
-      /* 旧形式は、付け根を月の下に寄せ着地点を広く散らして
-         扇状に開き、各筋が水面へ向けて2〜3倍へ太くなる形へ
-         作り替える。太さの最大と最小は3倍以上離し、水面まで
-         届かない筋を1本混ぜる。両端の着地点は浅い水面に置く
-         ので、扇の開きが角度として表れる。位相から決定的に
-         選ぶので、読み込み直しても同じ形になる */
-      var count = streaks.length >= 3 ? streaks.length : 4;
-      var tiers = {
-        3: { w: [1, 0.27, 0.58], a: [0.95, 0.40, 0.68], len: [1, 0.72, 0.96],
-             rootU: [-1, -0.08, 1], landU: [-1, 0.12, 1],
-             depthOff: [-0.062, 0.058, -0.055] },
-        4: { w: [0.55, 1, 0.26, 0.72], a: [0.66, 1, 0.38, 0.82],
-             len: [0.94, 1, 0.68, 0.98],
-             rootU: [-1, -0.36, 0.30, 1], landU: [-1, -0.30, 0.38, 1],
-             depthOff: [-0.062, 0.058, -0.048, -0.058] },
-        5: { w: [0.50, 0.78, 0.25, 1, 0.42], a: [0.60, 0.82, 0.36, 0.98, 0.52],
-             len: [0.90, 0.97, 0.66, 1, 0.80],
-             rootU: [-1, -0.52, -0.02, 0.48, 1],
-             landU: [-1, -0.46, 0.06, 0.52, 1],
-             depthOff: [-0.062, 0.058, -0.052, 0.062, -0.058] }
-      }[count];
-      var rot = Math.floor(out.phase * 1.7 + out.wob) % count;
-      var order = tiers.w.map(function (wt, i) { return (i + rot) % count; });
-      /* 一番太い筋が右端（水滴側）には来ないようにする */
-      if (tiers.w[order[count - 1]] === 1) {
-        var mid = Math.floor(count / 2);
-        var tmpO = order[count - 1]; order[count - 1] = order[mid]; order[mid] = tmpO;
-      }
-      out.streaks = tiers.w.map(function (wt, i) {
-        var j = order[i];
-        return {
-          off: tiers.rootU[i],
-          rootU: tiers.rootU[i],
-          landU: tiers.landU[i],
-          depthOff: tiers.depthOff[i],
-          rootDip: Math.round((((out.phase + i * 0.71) % 1) * 0.14 - 0.04) * 10000) / 10000,
-          ang: 0,
-          w: Math.round(0.30 * tiers.w[j] * 10000) / 10000,
-          a: Math.round(0.95 * tiers.a[j] * 10000) / 10000,
-          len: tiers.len[j],
-          delay: Math.round((0.04 + 0.22 * (1 - tiers.a[j])) * 10000) / 10000,
-          flare: Math.round((2.15 + 0.75 * ((j * 0.37 + out.phase * 0.13) % 1)) * 10000) / 10000,
-          ph: Math.round(((out.phase + i * 1.93) % (Math.PI * 2)) * 10000) / 10000
-        };
-      });
-    }
     if (Array.isArray(m.puffs) && m.puffs.length >= 8) {
       var puffs = [];
       m.puffs.slice(0, 48).forEach(function (pf) {
@@ -2535,23 +2914,6 @@
         });
       });
       if (puffs.length >= 8) out.puffs = puffs;
-    }
-    if (Array.isArray(m.motes) && m.motes.length >= 4) {
-      var motes = [];
-      m.motes.slice(0, 24).forEach(function (mt) {
-        if (!mt || typeof mt !== "object") return;
-        motes.push({
-          u: num(mt.u, 0, 1, 0),
-          off: num(mt.off, -1, 1, 0),
-          speed: num(mt.speed, 0.01, 0.09, 0.06),
-          r: num(mt.r, 0.5, 3, 1.4),
-          ph: num(mt.ph, 0, Math.PI * 2, 0),
-          /* どの筋の中を流れるか。旧形式にはないので -1（出すときに割り振る） */
-          ray: (typeof mt.ray === "number" && isFinite(mt.ray))
-            ? Math.max(0, Math.min(4, Math.round(mt.ray))) : -1
-        });
-      });
-      if (motes.length >= 4) out.motes = motes;
     }
     return out;
   }
@@ -2579,12 +2941,21 @@
     var weights = sanitizeWeights(data.weights, fallbackDate, fallbackTime);
     /* 水の粒は旧形式のファイルにはないので、なければ空で受ける */
     var water = sanitizeWater(data.water, fallbackDate, fallbackTime);
+    /* 日の控えも古いファイルにはないので、なければ空で受ける。
+       控えのない過去の日は、今の設定で計算して表示する */
+    var waterDaySummaries = sanitizeWaterDaySummaries(data.waterDaySummaries);
     if (!Object.keys(out).length && !weights.length && !water.length &&
+        !Object.keys(waterDaySummaries).length &&
         data.app !== "hikari-migiwa") return null;
     return {
       records: out,
       weights: weights,
       water: water,
+      waterDaySummaries: waterDaySummaries,
+      waterSummarySince: isValidKey(data.waterSummarySince)
+        ? data.waterSummarySince : null,
+      waterSummaryThrough: isValidKey(data.waterSummaryThrough)
+        ? data.waterSummaryThrough : null,
       tide: sanitizeTide(data.tide),
       settings: sanitizeSettings(data.settings),
       moonBeam: sanitizeMoonBeam(data.moonBeam)
@@ -2627,15 +2998,29 @@
       });
       if (list.length) records[k] = sortRecords(list);
     });
+    var waterCfg = sanitizeWaterSettings(state.settings);
+    var settings = {
+      warnDays: state.settings.warnDays,
+      sound: state.settings.sound,
+      forceMotion: !!state.settings.forceMotion,
+      tidePanelOpen: state.settings.tidePanelOpen !== false,
+      reviewMode: state.settings.reviewMode === "rolling" ? "rolling" : "calendar"
+    };
+    Object.keys(waterCfg).forEach(function (key) { settings[key] = waterCfg[key]; });
     return {
       app: "hikari-migiwa",
-      version: 4,
+      version: 5,
       exportedAt: exportedAt,
-      settings: { warnDays: state.settings.warnDays, sound: state.settings.sound, forceMotion: !!state.settings.forceMotion, tidePanelOpen: state.settings.tidePanelOpen !== false, waterCoef: sanitizeWaterCoef(state.settings.waterCoef), reviewMode: state.settings.reviewMode === "rolling" ? "rolling" : "calendar" },
+      settings: settings,
       moonBeam: sanitizeMoonBeam(state.moonBeam) || { active: false, lastReturnHadBeam: false },
       records: records,
       weights: sanitizeWeights(state.weights, null, fallbackTime),
       water: sanitizeWater(state.water, null, fallbackTime),
+      waterDaySummaries: sanitizeWaterDaySummaries(state.waterDaySummaries),
+      waterSummarySince: isValidKey(state.waterSummarySince)
+        ? state.waterSummarySince : null,
+      waterSummaryThrough: isValidKey(state.waterSummaryThrough)
+        ? state.waterSummaryThrough : null,
       tide: sanitizeTide(state.tide) || defaultTide()
     };
   }
@@ -2670,10 +3055,25 @@
     records: {},
     weights: [],
     water: [],
+    waterDaySummaries: {},
+    waterSummarySince: null,
+    waterSummaryThrough: null,
     tide: defaultTide(),
-    settings: { warnDays: 3, sound: true, forceMotion: false, tidePanelOpen: true, waterCoef: 32.5, reviewMode: "calendar" },
+    settings: {
+      warnDays: 3, sound: true, forceMotion: false, tidePanelOpen: true,
+      reviewMode: "calendar",
+      waterCoef: 32.5, waterSessionGoal: 6, waterSessionGapMin: 30,
+      waterPromptAfterMin: 120, waterLongGapMin: 180,
+      waterWatchStart: "08:00", waterWatchEnd: "20:00",
+      waterBucketMin: 120
+    },
     moonBeam: { active: false, lastReturnHadBeam: false }
   };
+  function applyWaterSettings(settings) {
+    var cfg = sanitizeWaterSettings(settings || {});
+    Object.keys(cfg).forEach(function (key) { state.settings[key] = cfg[key]; });
+    return cfg;
+  }
   function applyMotionSetting() {
     reducedMotion = deviceReducedMotion && !state.settings.forceMotion;
     document.body.classList.toggle("force-motion", !!state.settings.forceMotion);
@@ -2685,7 +3085,7 @@
       var data = JSON.parse(raw);
       if (data && typeof data === "object") {
         var checked = validateImportData(
-          { app: "hikari-migiwa", records: data.records || {}, weights: data.weights, water: data.water, tide: data.tide, settings: data.settings, moonBeam: data.moonBeam },
+          { app: "hikari-migiwa", records: data.records || {}, weights: data.weights, water: data.water, waterDaySummaries: data.waterDaySummaries, waterSummarySince: data.waterSummarySince, waterSummaryThrough: data.waterSummaryThrough, tide: data.tide, settings: data.settings, moonBeam: data.moonBeam },
           timeOf(new Date()),
           todayKey()
         );
@@ -2695,6 +3095,9 @@
           state.weights = checked.weights || [];
           /* 旧データには水の粒がないので、空配列を補う */
           state.water = checked.water || [];
+          state.waterDaySummaries = checked.waterDaySummaries || {};
+          state.waterSummarySince = checked.waterSummarySince || null;
+          state.waterSummaryThrough = checked.waterSummaryThrough || null;
           state.tide = checked.tide || defaultTide();
           if (state.weights.length && !isValidKg(state.tide.baselineKg)) {
             state.tide.baselineKg = state.weights[0].kg;
@@ -2706,7 +3109,7 @@
             if (typeof checked.settings.sound === "boolean") state.settings.sound = checked.settings.sound;
             if (typeof checked.settings.forceMotion === "boolean") state.settings.forceMotion = checked.settings.forceMotion;
             if (typeof checked.settings.tidePanelOpen === "boolean") state.settings.tidePanelOpen = checked.settings.tidePanelOpen;
-            if (isFinite(Number(checked.settings.waterCoef))) state.settings.waterCoef = sanitizeWaterCoef(checked.settings.waterCoef);
+            applyWaterSettings(checked.settings);
             if (checked.settings.reviewMode) state.settings.reviewMode = checked.settings.reviewMode;
           }
           /* 旧形式（1日1件）だった場合は、複数件の形へ移行して保存し直す */
@@ -2763,6 +3166,7 @@
     tideRemindChoices: $("tideRemindChoices"),
     tideBaselineInfo: $("tideBaselineInfo"), tideBaselineReset: $("tideBaselineReset"),
     tideSettingsClose: $("tideSettingsClose"),
+    waterDrops: document.querySelector(".water-drops"),
     waterDropBtn: $("waterDropBtn"), waterSmallBtn: $("waterSmallBtn"),
     waterCount: $("waterCount"), waterCountMl: $("waterCountMl"),
     waterBackdrop: $("waterBackdrop"), waterSheetSub: $("waterSheetSub"),
@@ -2771,6 +3175,27 @@
     waterSave: $("waterSave"), waterDelete: $("waterDelete"), waterClose: $("waterClose"),
     waterCoefVal: $("waterCoefVal"), waterCoefMinus: $("waterCoefMinus"),
     waterCoefPlus: $("waterCoefPlus"), waterGoalInfo: $("waterGoalInfo"),
+    waterSessionGoal: $("waterSessionGoal"),
+    waterSessionGoalMinus: $("waterSessionGoalMinus"),
+    waterSessionGoalPlus: $("waterSessionGoalPlus"),
+    waterSessionGap: $("waterSessionGap"),
+    waterSessionGapMinus: $("waterSessionGapMinus"),
+    waterSessionGapPlus: $("waterSessionGapPlus"),
+    waterPromptAfter: $("waterPromptAfter"),
+    waterPromptAfterMinus: $("waterPromptAfterMinus"),
+    waterPromptAfterPlus: $("waterPromptAfterPlus"),
+    waterLongGap: $("waterLongGap"),
+    waterLongGapMinus: $("waterLongGapMinus"),
+    waterLongGapPlus: $("waterLongGapPlus"),
+    waterWatchStart: $("waterWatchStart"),
+    waterWatchStartMinus: $("waterWatchStartMinus"),
+    waterWatchStartPlus: $("waterWatchStartPlus"),
+    waterWatchEnd: $("waterWatchEnd"),
+    waterWatchEndMinus: $("waterWatchEndMinus"),
+    waterWatchEndPlus: $("waterWatchEndPlus"),
+    waterBucket: $("waterBucket"),
+    waterBucketMinus: $("waterBucketMinus"),
+    waterBucketPlus: $("waterBucketPlus"),
     dayWater: $("dayWater"),
     toast: $("toast"), undoBtn: $("undoBtn"), waterLive: $("waterLive"),
     importFile: $("importFile"), themeColor: $("themeColor")
@@ -2906,6 +3331,7 @@
     els.waterGoalInfo.textContent = waterKg === null
       ? "重さの記録がないので、目安は" + waterGoal + "mlです（" + waterPhrase(waterGoal) + "）。"
       : "今の重さ" + formatKg(waterKg) + "kgから、目安は" + waterGoal + "mlです（" + waterPhrase(waterGoal) + "）。";
+    renderWaterSettings();
 
     var total = totalRecordCount(state.records);
     var totalDays = Object.keys(state.records).filter(function (k) { return dayRecords(state.records, k).length; }).length;
@@ -3748,6 +4174,60 @@
     motes = [];
     var moteCount = reducedMotion ? 12 : 38;
     for (var k = 0; k < moteCount; k++) motes.push(newMote(true));
+    /* 漂う粒の一部は、玉と玉の間をゆっくり行き来する（渡る粒）。
+       玉同士のつながりがはっきり見えるよう、渡る粒は14個
+       （ほのか↔ともしび、ともしび↔かがりびに7個ずつ）に増やす。
+       総量と普段の漂いは今のままで、表示位置だけが弧の上を
+       渡る。集まり演出に引き寄せられたらそちらへ参加し、
+       終わったら渡る場所へ戻る。動きを減らす環境では渡らず、
+       弧の上に6個が静かに留まる */
+    var ferryCount = reducedMotion ? 6 : 14;
+    var ferryPerLeg = ferryCount / 2;
+    for (var fi = 0; fi < ferryCount; fi++) {
+      var leg = fi % 2; /* 0=ほのか↔ともしび、1=ともしび↔かがりび */
+      var kth = Math.floor(fi / 2);
+      var m = motes[Math.floor((fi + 0.5) * motes.length / ferryCount)];
+      if (!m) continue;
+      /* 弧の上にまんべんなく散らす。位置 u を等間隔に置き、
+         往復の位相へ直す（交互に向きを変えて、すれ違う流れにする）。
+         周期は今のゆっくりした速さのまま、少しずつずらす */
+      var u0 = (kth + 0.5) / ferryPerLeg + rand(-0.025, 0.025);
+      var ph0 = Math.acos(clampV(1 - 2 * u0, -1, 1)) / (Math.PI * 2);
+      m.ferry = {
+        leg: leg,
+        period: rand(16, 21),
+        phase: kth % 2 === 0 ? ph0 : 1 - ph0,
+        lift: rand(8, 16), /* 弧のふくらみ */
+        swayPh: rand(0, Math.PI * 2)
+      };
+    }
+  }
+  /* 渡る粒の表示位置。玉の中心同士を結ぶ浅い弧の上を、端で
+     緩やかに止まる往復でゆっくり渡る。玉の位置は実測するので、
+     弧の配置や浮遊にそのまま追随する。水辺以外では渡らない */
+  function ferryPos(m) {
+    if (!m.ferry || typeof orbButtons === "undefined" ||
+        orbButtons.length < 3 || $("screen-water").hidden) return null;
+    var a = orbCenter(orbButtons[m.ferry.leg]);
+    var b = orbCenter(orbButtons[m.ferry.leg + 1]);
+    if (!a.x && !a.y) return null;
+    var tt = reducedMotion ? 0 : performance.now() / 1000;
+    var u = 0.5 - 0.5 * Math.cos(Math.PI * 2 *
+      (tt / m.ferry.period + m.ferry.phase));
+    var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 - m.ferry.lift;
+    var iu = 1 - u;
+    var x = iu * iu * a.x + 2 * iu * u * mx + u * u * b.x;
+    var y = iu * iu * a.y + 2 * iu * u * my + u * u * b.y;
+    if (!reducedMotion) {
+      x += Math.sin(tt * 0.5 + m.ferry.swayPh) * 2.2;
+      y += Math.cos(tt * 0.42 + m.ferry.swayPh) * 1.8;
+    }
+    /* 玉の近くでは少し明るく、玉から離れるにつれて淡くなる。
+       玉に届いたとき（端）には小さく光って溶け込む */
+    var near = Math.abs(2 * clampV(u, 0, 1) - 1); /* 端で1、真ん中で0 */
+    return { x: x, y: y,
+             alpha: 1.0 + 0.45 * Math.pow(near, 3),
+             r: 1.08 + 0.30 * Math.pow(near, 4) };
   }
   function newMote(anywhere) {
     return {
@@ -3777,14 +4257,17 @@
     var claimed = 0;
     motes.forEach(function (m) {
       if (m.claim || m.celeb) return;
-      var dx = m.x - cx, dy = m.y - cy;
+      /* 渡る粒は表示位置で周辺かどうかを判定し、集まりに参加
+         させる。元の漂う位置（hx, hy）は今までどおり裏で動く */
+      var base = m.ferry ? moteDisplay(m) : m;
+      var dx = base.x - cx, dy = base.y - cy;
       var dist = Math.hypot(dx, dy);
       if (dist > radius) return;
       var ang = Math.random() * Math.PI * 2;
       var rad = Math.sqrt(Math.random());
       m.claim = {
         visual: visual,
-        sx: m.x, sy: m.y, hx: m.x, hy: m.y, dist: dist,
+        sx: base.x, sy: base.y, hx: m.x, hy: m.y, dist: dist,
         /* 遠い光ほど少し遅れて動き出し、速く寄って同じ頃に着く */
         delay: clampV(dist / radius, 0, 1) * 0.22 + Math.random() * 0.08,
         dir: Math.random() < 0.5 ? -1 : 1,
@@ -3792,7 +4275,7 @@
         ey: Math.sin(ang) * rad * grainR * 0.85 -
           grainR * 0.12 * (1 - rad),
         pull: pull, returnStart: 0,
-        returnDur: rand(1.7, 2.7), lastX: m.x, lastY: m.y
+        returnDur: rand(1.7, 2.7), lastX: base.x, lastY: base.y
       };
       claimed++;
     });
@@ -3841,8 +4324,9 @@
           (performance.now() - c.releaseStart) / 900, 0, 1);
         if (relP >= 1) { m.celeb = null; return out; }
         var relE = smooth01(relP);
-        out.x = c.releaseX + (m.x - c.releaseX) * relE;
-        out.y = c.releaseY + (m.y - c.releaseY) * relE;
+        var homeC = ferryPos(m) || m;
+        out.x = c.releaseX + (homeC.x - c.releaseX) * relE;
+        out.y = c.releaseY + (homeC.y - c.releaseY) * relE;
         out.alpha = 1 + 0.5 * (1 - relE);
         c.lastX = out.x; c.lastY = out.y;
         return out;
@@ -3887,7 +4371,8 @@
           c.spin * Math.max(0, scatterAt - arrive) / 1.923;
         var ox = c.cx + Math.cos(angS) * c.orbitR;
         var oy = c.cy + Math.sin(angS) * c.orbitR * 0.55;
-        var ddx = m.x - ox, ddy = m.y - oy;
+        var homeS = ferryPos(m) || m;
+        var ddx = homeS.x - ox, ddy = homeS.y - oy;
         var len2 = Math.hypot(ddx, ddy) || 1;
         var bow = Math.sin(Math.PI * sp) *
           Math.min(30, len2 * 0.12) * (c.spin < 0 ? -1 : 1);
@@ -3903,7 +4388,10 @@
       if (waterCeleb && waterCeleb.reduced) {
         out.alpha = 1 + 0.55 * waterCelebEnv;
         out.r = 1 + 0.15 * waterCelebEnv;
+        return out;
       }
+      var fp = ferryPos(m);
+      if (fp) return fp;
       return out;
     }
     var cl = m.claim, v = cl.visual;
@@ -3944,11 +4432,14 @@
       0, 1);
     if (rp >= 1) { m.claim = null; return out; }
     var re = smooth01(rp);
+    /* 渡る粒は、集まりの後で渡る場所へ滑らかに戻る */
+    var home = ferryPos(m) || m;
     if (cl.pull >= 1) {
+      out.x = home.x; out.y = home.y;
       out.alpha = re;
     } else {
-      out.x = cl.lastX + (m.x - cl.lastX) * re;
-      out.y = cl.lastY + (m.y - cl.lastY) * re;
+      out.x = cl.lastX + (home.x - cl.lastX) * re;
+      out.y = cl.lastY + (home.y - cl.lastY) * re;
       out.alpha = 1 + 0.35 * (1 - re);
     }
     return out;
@@ -4013,16 +4504,16 @@
   }
   function updateMoonCloud(dt) {
     if (reducedMotion) {
-      /* 横切る雲は出さない。月明かりの筋は短く静かな形で残るので、
+      /* 横切る雲は出さない。月明かりの帯は短く静かな形で残るので、
          その進行（タブを離れたときの引き）だけは進める */
       moonCloud = null; moonCloudTimer = 0;
       updateMoonBeam(dt);
       if (!moonBeam) cloudDim = 0;
       return;
     }
-    /* 停滞する雲と月明かりの筋が主の間は、横切る雲は出さない。
-       すでに横切っていた雲は筋の雲へ譲って静かに消え、次に出る
-       までの間隔も筋が終わってから数え直す */
+    /* 停滞する雲と月明かりの帯が主の間は、横切る雲は出さない。
+       すでに横切っていた雲は帯の雲へ譲って静かに消え、次に出る
+       までの間隔も帯が終わってから数え直す */
     updateMoonBeam(dt);
     if (moonBeam) {
       if (moonCloud) {
@@ -4139,37 +4630,32 @@
       ctx.restore();
     }
   }
-  /* ---------- 停滞する雲と月明かりの筋 ----------
+  /* ---------- 停滞する雲と月明かりの帯 ----------
      タブを切り替えて水辺へ戻ったとき、ランダムで（目安3〜4割、
-     直前の復帰で出たら次は出にくく）起こる場面。薄い雲の帯が月の
-     あたりに停滞してゆっくり漂い、雲の切れ目（銀色に光る縁）を
-     透かして、月明かりが3〜5本の筋に分かれて約3〜4秒かけて
-     少しずつ伸びる。筋の付け根は月の下の雲の切れ目近くに
-     寄せ、着地点は水平線寄りの開けた水面に広く散らすので、
-     筋は平行な縦線にならず月を中心に扇状に開き、筋と筋の
-     間に空の暗さが見える。各筋は付け根では細く、水面へ
-     近づくにつれて2〜3倍へ徐々に太くなる台形の光で、太く
-     なるにつれて明るさは少し落ちて広がって薄まる。着地点は
-     左へ寄せた玉の上端より上の水面に置き、玉とその映り込みに
-     重ならない。筋は1本ごとに太さ・明るさ・長さが違い
-     （太さの最大と最小は3倍以上離し、平均は細くする）、
-     水面まで届く筋と途中で消える筋が混ざる。
-     筋そのものは山の稜線で止まり（稜線の近くでは明るさが落ちて
-     山に遮られる）、山と水面を素通りしない。水面では筋の続き
+     直前の復帰で出たら次は出にくく）起こる場面。薄い雲が月の
+     あたりに停滞してゆっくり漂い、月から水面へ、縁の柔らかい
+     薄い扇の帯が1枚だけ約3.4秒かけて少しずつ伸びる。帯は月の
+     近くでは細く、水面へ向けて広がる。帯の中には薄雲を通る
+     光のようなゆるい明るさの波（淡い濃淡）が入り、ゆっくり
+     移り変わるが、線や筋にはならない弱さに留める。雲は普段の
+     淡い雲のままで、帯の付け根は月の下で自然に消える。
+     帯そのものは山の稜線で止まり（稜線の近くでは明るさが落ちて
+     山に遮られる）、山と水面を素通りしない。水面では帯の続き
      ではなく、着地点から手前へ波で揺れる映り込みとして伸び、
-     遠いほど明るく手前ほど淡く広がる。付け根は月の下の濃い雲の
-     帯に隠れ、切れ目の銀色の縁から漏れる形になる。
-     筋の中では小さな光の粒が雲の切れ目から稜線へゆっくり流れ、
-     稜線で消える。位置・幅・濃さ・筋の本数は毎回少し
-     変える。一度出たら時間では消えず、雲の漂いと筋・映り込みの
-     揺らめきを保ったまま、タブを切り替えて水辺を離れるまで
-     出続ける。出ている状態（パラメータと出ているかどうか）は
-     記録し、開き直したときはその筋を復元する。タブを切り替えて
-     終わったことも記録し、次に開いたときは筋なしから始まる。
-     横切る通常の雲とは重ならない（updateMoonCloud 側で譲らせる）。
-     視差効果を減らす環境（reducedMotion）では、短い筋と光る雲の
-     縁だけが静かに現れ、粒は流れない */
+     遠いほど明るく手前ほど淡く広がる。映り込みは玉とその
+     映り込み・水の粒の輪・鶴・水滴の列に重ならない範囲で止める。
+     明るさは控えめにし、画面全体の静かさを保つ。位置・幅・
+     濃さは毎回少し変える。一度出たら時間では消えず、雲の漂いと
+     濃淡・映り込みの揺らめきを保ったまま、タブを切り替えて
+     水辺を離れるまで出続ける。出ている状態（パラメータと出て
+     いるかどうか）は記録し、開き直したときはその帯を復元する。
+     タブを切り替えて終わったことも記録し、次に開いたときは
+     帯なしから始まる。横切る通常の雲とは重ならない
+     （updateMoonCloud 側で譲らせる）。視差効果を減らす環境
+     （reducedMotion）では、短い帯と淡い雲だけが静かに現れ、
+     濃淡は移り変わらない */
   var moonBeam = null;
+  var beamBandCanvas = null; /* 帯を描くオフスクリーン（階調不足の横縞を避ける） */
   var beamGlowX = 0, beamGlowWidth = 0, beamGlowStrength = 0; /* 水面側が読む */
   /* かがりび（一番右の玉）の右端のxと上端のy。扇状に広げた
      着地点の左側は玉の横に来るので、着地点の深さは玉の上端
@@ -4203,7 +4689,7 @@
     }
   }
   /* 山の稜線の上端（3層のうち一番高い所）の画面y。場面の山の
-     描画と同じ ridgeLayers の形から導くので、筋の止まる位置が
+     描画と同じ ridgeLayers の形から導くので、帯の止まる位置が
      見えているシルエットと一致する。山がまだ用意できていない
      ときは水平線で止める */
   function beamRidgeTopY(x) {
@@ -4217,98 +4703,14 @@
   }
   var lastReturnHadBeam = false; /* 連続で出ないよう、直前の復帰の結果を覚える */
   function smooth01(x) { x = clampV(x, 0, 1); return x * x * (3 - 2 * x); }
-  /* 筋が伸び始める時刻と、伸びきるまでの時間（秒）。雲が寄る間に
-     縁が光り始め、筋はそこから約3.4秒かけて水面へ届く */
+  /* 帯が伸び始める時刻と、伸びきるまでの時間（秒）。雲が寄る間に
+     帯は月の下から約3.4秒かけて水面へ届く */
   var BEAM_EXTEND_START = 0.35, BEAM_EXTEND_DUR = 3.4;
   /* 伸びの緩急。直線成分を残すので、始まりも終わりも速度が
      止まらず、途中で停滞しない連続した伸びになる */
   function beamExtendEased(raw) {
     raw = clampV(raw, 0, 1);
     return raw * 0.38 + 0.62 * smooth01(raw);
-  }
-  /* 筋を新しく作る。3〜5本で、付け根は月の下の雲の切れ目
-     近くに寄せ（rootU -1〜1、実際の広がりは着地点よりずっと
-     狭い）、着地点は横と深さの両方へ広く散らす（landU・
-     depthOff）ので、筋は月を中心に扇状に開く。間隔は不均等に
-     し、太さ・明るさ・長さも1本ごとにばらつかせる。各筋は
-     水面へ向けて2〜3倍へ太くなる（flare）台形で、太さの最大と
-     最小は3倍以上離し、平均は細くするので、太くなっても筋と
-     筋の間に空の暗さが残る。明るい筋と淡い筋、水面まで届く
-     筋と途中で消える筋を混ぜる */
-  function makeBeamRays() {
-    var r = Math.random();
-    var count = r < 0.25 ? 3 : (r < 0.7 ? 4 : 5);
-    /* 並びの位置を不均等に割り振る。両端は -1 と 1 に置くので、
-       付け根の広がりと着地点の広がりは毎回確保される */
-    function spreadUs(wLo, wHi) {
-      var weights = [], wSum = 0, i;
-      for (i = 0; i < count - 1; i++) {
-        weights.push(rand(wLo, wHi));
-        wSum += weights[i];
-      }
-      var us = [-1];
-      for (i = 0; i < count - 1; i++) {
-        us.push(us[i] + (weights[i] / wSum) * 2);
-      }
-      us[count - 1] = 1;
-      return us;
-    }
-    var rootUs = spreadUs(0.8, 1.25);
-    /* 着地点の横間隔はほぼ均等に保つ。深さの前後の散らしと
-       合わせて、どの着地点同士も離れるようにするため */
-    var landUs = spreadUs(0.97, 1.03);
-    /* 着地点の深さは前後に交互へ散らす。横の間隔と合わせて
-       着地点同士が離れ、水面で1点に集まらない。両端は浅い
-       水面に置くので、扇の両端の角度がはっきり開く */
-    var depthOffs = [];
-    for (var d = 0; d < count; d++) {
-      var shallow = (d === 0 || d === count - 1 || d % 2 === 0);
-      depthOffs.push((shallow ? -1 : 1) * rand(0.052, 0.070));
-    }
-    /* 太さの段階。1本は太く、1本は細く（最大と最小は3倍以上）、
-       残りはその間に散らす。並び順は混ぜるが、一番太い筋が
-       右端（水滴側）には来ないようにする */
-    var wTiers = [1, rand(0.22, 0.30)];
-    while (wTiers.length < count) wTiers.push(rand(0.38, 0.72));
-    var i, j, tmp;
-    for (i = wTiers.length - 1; i > 0; i--) {
-      j = Math.floor(Math.random() * (i + 1));
-      tmp = wTiers[i]; wTiers[i] = wTiers[j]; wTiers[j] = tmp;
-    }
-    if (wTiers[count - 1] === 1) {
-      var mid = Math.floor(count / 2);
-      tmp = wTiers[count - 1]; wTiers[count - 1] = wTiers[mid]; wTiers[mid] = tmp;
-    }
-    /* 長さ。少なくとも2本は水面まで届き、1本は途中で消える */
-    var lens = [rand(0.97, 1), rand(0.97, 1), rand(0.62, 0.80)];
-    while (lens.length < count) lens.push(rand(0.78, 1));
-    for (i = lens.length - 1; i > 0; i--) {
-      j = Math.floor(Math.random() * (i + 1));
-      tmp = lens[i]; lens[i] = lens[j]; lens[j] = tmp;
-    }
-    /* 付け根の太さは今までより細くし、水面側で2〜3倍へ広げる
-       ので、水面側の太さは今までと同程度に収まる */
-    var baseW = rand(0.24, 0.30), baseA = rand(0.88, 1);
-    var rays = [];
-    for (i = 0; i < count; i++) {
-      /* 明るさは太さにゆるく連動させつつ、同じ順にはしない */
-      var aTier = clampV(wTiers[i] * rand(0.72, 1.18), 0.30, 1);
-      rays.push({
-        off: rootUs[i],
-        rootU: rootUs[i],
-        landU: landUs[i],
-        depthOff: depthOffs[i],
-        rootDip: rand(-0.04, 0.10),
-        ang: 0,
-        w: baseW * wTiers[i],
-        a: baseA * aTier,
-        len: lens[i],
-        delay: rand(0, 0.30) * (1.25 - aTier * 0.55),
-        flare: rand(2.15, 2.90), /* 水面へ向けて2〜3倍へ太くなる倍率も筋ごとに変える */
-        ph: rand(0, Math.PI * 2)
-      });
-    }
-    return rays;
   }
   function beamSprite() {
     var col = mixC(palColor("moon"), palColor("glow"), 0.35);
@@ -4319,7 +4721,7 @@
   function persistMoonBeamState(active) {
     if (moonBeam) {
       state.moonBeam = sanitizeMoonBeam({
-        v: 5,
+        v: 6,
         active: active,
         lastReturnHadBeam: true,
         dur: moonBeam.dur, dir: moonBeam.dir, lenR: moonBeam.lenR,
@@ -4327,8 +4729,8 @@
         density: moonBeam.density, wob: moonBeam.wob,
         landFrac: moonBeam.landFrac, landShiftR: moonBeam.landShiftR,
         topWR: moonBeam.topWR, spread: moonBeam.spread,
-        phase: moonBeam.phase, streaks: moonBeam.streaks,
-        puffs: moonBeam.puffs, motes: moonBeam.motes
+        phase: moonBeam.phase,
+        puffs: moonBeam.puffs
       });
     } else {
       if (!state.moonBeam) state.moonBeam = { active: false, lastReturnHadBeam: false };
@@ -4362,35 +4764,6 @@
         });
       }
     }
-    /* 筋は3〜5本。記録があればそのまま復元する（旧形式は
-       sanitizeMoonBeam の時点で扇状に開いて先太りになる新しい
-       形へ作り替え済み）。記録なしでは新しく作る */
-    var rays = (s && s.streaks && s.streaks.length >= 3) ? s.streaks : makeBeamRays();
-    var motesInBeam = s && s.motes ? s.motes.slice(0, 16) : null;
-    if (motesInBeam) {
-      motesInBeam = motesInBeam.map(function (m, i) {
-        return {
-          u: m.u,
-          off: clampV(m.off, -0.6, 0.6),
-          /* 旧形式の遅い粒は、筋を流れる速さへ寄せる */
-          speed: m.speed < 0.04 ? 0.045 + (m.speed / 0.04) * 0.03 : m.speed,
-          r: m.r, ph: m.ph,
-          ray: (m.ray >= 0 && m.ray < rays.length) ? m.ray : i % rays.length
-        };
-      });
-    } else {
-      motesInBeam = [];
-      for (var k = 0; k < 14; k++) {
-        motesInBeam.push({
-          u: Math.random(),
-          off: (Math.random() + Math.random() - 1) * 0.55,
-          speed: rand(0.045, 0.075), /* 筋に沿って雲の縁から水面へゆっくり流れる */
-          r: rand(0.9, 1.9),
-          ph: rand(0, Math.PI * 2),
-          ray: k % rays.length
-        });
-      }
-    }
     var dur = s ? s.dur : rand(9.5, 11);
     moonBeam = {
       /* dur は出始め（雲が寄って帯が届くまで）の時間の目安。
@@ -4405,23 +4778,21 @@
       density: s ? s.density : rand(0.72, 1),
       wob: s ? s.wob : rand(0, Math.PI * 2),
       puffs: puffs,
-      /* 着地点は水平線寄りの開けた水面に広く散らす（横の範囲は
-         画面幅から導き、深さは玉の上端より上に収める。深さの
-         中心と横の小さなずれだけ毎回少し変える）。付け根は月の
-         下の雲の切れ目近くに寄せるので、筋は扇状に開く */
+      /* 着地点は水平線寄りの開けた水面に置く（横の範囲は画面幅
+         から導き、深さは玉の上端より上に収める。深さの中心と
+         横の小さなずれだけ毎回少し変える）。付け根は月の近くで
+         細く、水面側で広いので、帯は扇状に開く */
       landFrac: s ? s.landFrac : rand(0.16, 0.22), /* 着地点の深さの中心（水平線からの深さ） */
       landShiftR: s ? s.landShiftR : rand(-0.15, 0.15),
-      topWR: s ? s.topWR : rand(0.95, 1.5),     /* 帯の付け根の半分の幅（月半径の倍数） */
-      spread: s ? s.spread : rand(2.3, 3.3),     /* 水面へ届く頃の広がり */
+      topWR: s ? s.topWR : rand(0.5, 0.78),      /* 帯の付け根の半分の幅（月半径の倍数） */
+      spread: s ? s.spread : rand(2.2, 3.0),     /* 水面側の半分の幅（月半径の倍数） */
       phase: s ? s.phase : rand(0, Math.PI * 2),
-      streaks: rays,
-      motes: motesInBeam,
       sprite: beamSprite(),
       spriteWarn: warnMix
     };
     persistMoonBeamState(true);
-    /* 筋が伸び始める頃に、鐘の輝きを静かに。山（2.1秒付近）が
-       筋の伸びの真ん中あたりに合う。復元した筋では鳴らさない */
+    /* 帯が伸び始める頃に、鐘の輝きを静かに。山（2.1秒付近）が
+       帯の伸びの真ん中あたりに合う。復元した帯では鳴らさない */
     if (!restored) {
       playShine("chime", { volume: 0.25, maxDur: 5.2,
         fadeStart: 4.2, fadeEnd: 5.2 });
@@ -4457,11 +4828,11 @@
     if (moonBeam) moonBeam.fading = true;
     if (had) persistMoonBeamState(false);
   }
-  /* 演出の進行から、雲の濃さ・筋の伸び・明るさ・付け根と
-     着地点の広がりを導く。秒で配分する：雲が寄って縁が光る
-     （〜1.5秒）→筋が雲の縁から約3.4秒かけて伸びて水面へ届く
-     （0.35〜3.75秒）。届いた後はそのまま出続け、雲の漂い・
-     筋の揺らめき・粒の流れだけが elapsed で動き続ける。引くのは
+  /* 演出の進行から、雲の濃さ・帯の伸び・明るさ・付け根と
+     着地点の広がりを導く。秒で配分する：雲が寄る（〜1.5秒）
+     →帯が月の下から約3.4秒かけて伸びて水面へ届く
+     （0.35〜3.75秒）。届いた後はそのまま出続け、雲の漂いと
+     帯の中の濃淡の移り変わりだけが elapsed で動き続ける。引くのは
      タブを切り替えたときだけ。動きを減らす環境では進行を短い
      所で留め、揺らめきも止める */
   function beamGeometry(b, moon, moonR) {
@@ -4470,8 +4841,8 @@
     var extendRaw = clampV((eff - BEAM_EXTEND_START) / BEAM_EXTEND_DUR, 0, 1);
     var extend = beamExtendEased(extendRaw);
     /* 深さの中心は水平線寄りの浅い水面に置く。扇状に広げた
-       着地点の左側は左へ寄せた玉の横に来るので、一番浅い
-       着地点でも玉の上端より上に収まる深さまで寄せる
+       帯の左側は左へ寄せた玉の横に来るので、着地点が玉の
+       上端より上に収まる深さまで寄せる
        （保存された値そのものは変えない） */
     var landFracEff = clampV(b.landFrac, 0.14, 0.23);
     if (beamOrbTopY > 0) {
@@ -4479,31 +4850,28 @@
       landFracEff = clampV(Math.min(landFracEff, maxLandFrac), 0.07, 0.23);
     }
     var landY = horizonY + waterDepth() * landFracEff;
-    /* 付け根の横の広がり。月の下の雲の切れ目近くに寄せるので、
-       着地点の広がりよりずっと狭い。ここが狭く着地点が広い
-       ことで、筋は平行にならず月を中心に扇状に開く */
-    var rootHalf = Math.max(moonR * 0.42, W * 0.028);
-    /* 着地点の横の広がり。水平線寄りの開けた水面に広く散らし、
-       両端の筋の角度差が目で分かる開きにする。中心は月の真下
-       より少し左へ置き、右端が画面の外へ出ないように収める。
-       深さの散らしと合わせて着地点同士の間隔は保つ */
-    var landHalf = Math.min(moonR * 2.55, W * 0.19);
+    /* 付け根の半分の幅。月の近くでは細く始まる */
+    var rootHalf = Math.max(moonR * b.topWR, W * 0.03);
+    /* 水面側の半分の幅。付け根よりずっと広いので、帯は月を
+       中心に扇状に開く。中心は月の真下より少し左へ置き、
+       右端が画面の外へ出ないように収める */
+    var landHalf = Math.min(moonR * b.spread, W * 0.21);
     var landCenterX = clampV(moon.x - moonR * 0.15 + b.landShiftR * moonR,
       landHalf + 6, W - 8 - landHalf);
     /* 雲の漂いに合わせて付け根はそっと横へ揺れ、着地点は
-       それより小さく揺れる。筋同士の間隔は変わらない */
+       それより小さく揺れる */
     var sway = reducedMotion ? 0 : Math.sin(eff * 0.16 + b.wob);
     var rootSwayX = sway * moonR * 0.10;
     var landSwayX = sway * moonR * 0.04;
     var srcX = moon.x + rootSwayX;
-    var srcY = moon.y + moonR * 1.15;
+    var srcY = moon.y + moonR * 0.55; /* 付け根は月の下で自然に消える */
     var footX = landCenterX + landSwayX;
     var angle = Math.atan2(footX - srcX, Math.max(1, landY - srcY));
     var fullLen = Math.max(1, Math.hypot(footX - srcX, landY - srcY));
     var len = fullLen * (0.03 + 0.97 * extend);
     var alpha = smooth01((eff - 0.25) / 0.9)
       * b.fade
-      * (0.35 + 0.65 * moonPhase) /* 欠けた月では筋も弱く */
+      * (0.35 + 0.65 * moonPhase) /* 欠けた月では帯も弱く */
       * (0.93 + 0.07 * Math.sin(eff * 0.55 + b.phase));
     return {
       p: p,
@@ -4526,50 +4894,6 @@
       alpha: alpha
     };
   }
-  /* 筋1本の現在の姿。付け根は月の下の雲の切れ目近くに寄せ
-     （rootU）、着地点は水面に横と深さへ広く散らす（landU・
-     depthOff）ので、向きは筋ごとに違って扇状に開く。太さは
-     付け根で細く、水面側では flare 倍（2〜3倍）になる。
-     描画と粒の流れの両方がこれを読むので、粒は筋の広がりに
-     沿って流れ、筋からはみ出さない */
-  function beamRayState(b, g, ray, moonR) {
-    var raw = clampV((g.effElapsed - BEAM_EXTEND_START - ray.delay) / BEAM_EXTEND_DUR, 0, 1);
-    var eased = beamExtendEased(raw);
-    var rootX = g.moonX + ray.rootU * g.rootHalf + g.rootSwayX;
-    /* 付け根は雲の縁の浅い弧の上。真ん中ほど少し下がり、
-       筋ごとの小さなずれ（rootDip）も付ける */
-    var rootY = g.moonY + moonR * (1.04 + 0.22 * (1 - ray.rootU * ray.rootU)
-      + ray.rootDip);
-    var landX = g.landX + ray.landU * g.landHalf;
-    var landY = horizonY + waterDepth() * (g.landFracEff + ray.depthOff);
-    var dx = landX - rootX, dy = landY - rootY;
-    var ang = Math.atan2(dx, dy);
-    var w0 = moonR * ray.w * 0.50;            /* 付け根の半分の太さ（細く始まる） */
-    var w1 = w0 * ray.flare;                  /* 水面側の半分の太さ（付け根の2〜3倍） */
-    /* 付け根から着地点までの距離。len が1未満の筋は途中で消える */
-    var fullLen = Math.max(1, Math.hypot(dx, dy)) * ray.len;
-    /* 筋が山の稜線に当たるまでの距離。付け根から着地点へ少しずつ
-       進み、稜線の上端（beamRidgeTopY）を越えた所で止める。
-       筋そのものも粒もここより先（山と水面）には描かない */
-    var ridgeLen = fullLen;
-    var stepN = 48;
-    for (var si = 1; si <= stepN; si++) {
-      var sd = fullLen * si / stepN;
-      var sx = rootX + Math.sin(ang) * sd;
-      var sy = rootY + Math.cos(ang) * sd;
-      if (sy >= beamRidgeTopY(sx)) { ridgeLen = sd; break; }
-    }
-    return {
-      rootX: rootX, rootY: rootY,
-      landX: landX, landY: landY,
-      ang: ang,
-      raw: raw, eased: eased,
-      len: fullLen * (0.03 + 0.97 * eased),
-      fullLen: fullLen,
-      ridgeLen: ridgeLen,
-      w0: w0, w1: w1
-    };
-  }
   function updateMoonBeam(dt) {
     if (!moonBeam) { beamGlowStrength = 0; return; }
     var b = moonBeam;
@@ -4583,21 +4907,21 @@
     var moonR = Math.min(W, H) * 0.045 + 12;
     var g = beamGeometry(b, moonPos(), moonR);
     /* 停滞する雲に覆われた分、月明かり全体は少し引く（映り込みと
-       稜線の光は cloudDim 経由で連動する）。帯の届く水面だけは
+       稜線の光は cloudDim 経由で連動する）。雲は普段の淡い雲
+       なので引き方は控えめにし、帯の届く水面だけは
        beamGlowStrength で別に明るくなる */
-    var target = g.cloudEnv * b.density * 0.62;
+    var target = g.cloudEnv * b.density * 0.38;
     cloudDim += (target - cloudDim) * Math.min(1, dt / 0.55);
     beamGlowX = g.footX;
-    /* 映り込みの明るむ範囲は、散らした着地点の広がりに合わせる */
-    beamGlowWidth = Math.max(b.topWR * moonR * 1.4, g.landHalf * 1.45);
-    beamGlowStrength = clampV(g.alpha, 0, 1) * g.reach;
+    /* 映り込みの明るむ範囲は、帯の水面側の広がりに合わせる */
+    beamGlowWidth = g.landHalf * 1.3;
+    beamGlowStrength = clampV(g.alpha, 0, 1) * g.reach * 0.8;
   }
   /* 停滞する雲。寄ってきて月のあたりに留まり、ゆっくり漂い続ける。
-     月に近いほど月明かりに透け、筋の出るあたりの縁が銀色に光る。
-     月の下は今までより濃く描き、付け根が空中に浮かず雲の切れ目に
-     隠れるようにする。月そのものと月の輪は隠しすぎないよう、
-     濃くするのは月の中心より下だけに留める。
-     動きを減らす環境では漂いも留めた静かな雲になる */
+     普段の横切る雲と同じ淡さで、月に近いほど月明かりに透ける。
+     月の下を濃くしたり切れ目の縁を光らせたりはしない。帯の
+     付け根は月の下で自然に消える。月そのものと月の輪は隠し
+     すぎない。動きを減らす環境では漂いも留めた静かな雲になる */
   function drawMoonBeamCloud(t, moon, moonR) {
     if (!moonBeam) return;
     var b = moonBeam;
@@ -4610,7 +4934,6 @@
       + Math.sin(g.effElapsed * 0.16 + b.wob) * 0.35;
     var moonCol = palColor("moon");
     var cloudBase = mixC(palColor("mist"), palColor("skyMid"), 0.55);
-    var placed = [];
     b.puffs.forEach(function (pf) {
       var shape = cloudPuffShape(pf, b.wob);
       var px = moon.x + (centerOff + pf.u * b.lenR + shape.dx) * moonR;
@@ -4618,156 +4941,16 @@
         + Math.sin(tEff * 0.09 + b.wob + pf.u * 3) * 0.08) * moonR;
       var rx = pf.r * moonR * 1.9 * shape.rx, ry = rx * shape.squash;
       if (px + rx < 0 || px - rx > W) return;
+      /* 月に近い雲ほど月明かりを受けて白く透け、遠い雲は夜空に沈む */
       var ndx = (px - moon.x) / (moonR * 3.4), ndy = (py - moon.y) / (moonR * 2.2);
       var near = Math.exp(-(ndx * ndx + ndy * ndy));
-      placed.push({ px: px, py: py, rx: rx, ry: ry, near: near,
-        a: pf.a * shape.a, tilt: shape.tilt });
-      /* 月の下ほど濃く、少し暗い色にして空との境が読めるように
-         する。月の中心より上は今までの濃さに留め、月と輪を
-         隠しすぎない */
-      var below = smooth01((py - (moon.y - moonR * 0.15)) / (moonR * 1.25));
-      var col = mixC(mixC(cloudBase, palColor("skyMid"), 0.30 * below),
-        moonCol, (0.14 + 0.38 * near) * (1 - 0.35 * below));
-      var a = pf.a * shape.a * b.density * env * (0.14 + 0.17 * near)
-        * (0.92 + 1.20 * below);
-      /* 筋が通る月から切れ目への通り道では雲を薄くして、切れ目を
-         作る。付け根は切れ目近くに寄せてあるが、扇状に開く筋が
-         通る分だけ通り道には幅を持たせる。通り道の外の雲は
-         そのまま残るので、光が雲の薄い所から漏れているように見える */
-      var dirX = Math.sin(g.angle), dirY = Math.cos(g.angle);
-      var vx = px - moon.x, vy = py - moon.y;
-      var along = vx * dirX + vy * dirY;
-      var perp = Math.abs(vx * dirY - vy * dirX);
-      if (along > moonR * 0.4 && along < moonR * 2.8) {
-        var corridor = smooth01((along - moonR * 0.4) / (moonR * 0.55))
-          * (1 - smooth01((along - moonR * 2.2) / (moonR * 0.6)));
-        var open = 0.35 + 0.65 * smooth01(perp / (g.rootHalf + moonR * 0.85));
-        a *= 1 - corridor * (1 - open);
-      }
+      var col = mixC(cloudBase, moonCol, 0.12 + 0.45 * near);
+      var a = pf.a * shape.a * b.density * env * (0.15 + 0.19 * near);
       drawCloudPuff(px, py, rx, ry, col, a, shape);
     });
-    /* 月の下の濃い雲の帯。筋の付け根のあたりに塊を重ね、付け根が
-       空中に浮いて見えないようにする。付け根の真上だけ少し薄く
-       して切れ目を作り、銀色の縁はその切れ目にだけ付く（下の
-       rim 描画）。帯は月の中心より下に置くので、月と輪は隠れない。
-       塊の並びは雲の位相から決定的に導き、漂いは付け根の揺れに
-       合わせるので、切れ目と付け根がずれない */
-    var bankRoots = b.streaks.map(function (ray) {
-      return beamRayState(b, g, ray, moonR);
-    });
-    var bankShiftX = g.rootSwayX + b.dir * (-moonR * 1.1 * (1 - g.settle));
-    /* 帯の体は月の光のにじみより暗くして、空の中で雲として
-       読めるようにする。光るのは切れ目の銀色の縁だけ */
-    var bankCol = mixC(mixC(cloudBase, palColor("skyMid"), 0.68),
-      moonCol, 0.08);
-    for (var bi = 0; bi < 11; bi++) {
-      var bu = bi / 10 - 0.5;
-      var bSeed = b.wob * 31.7 + bi * 17.31;
-      var bx = moon.x + bankShiftX + bu * moonR * 4.4
-        + (hash01(bSeed) - 0.5) * moonR * 0.55;
-      var by = moon.y + moonR * (0.92 + hash01(bSeed + 3.7) * 0.55
-        + Math.abs(bu) * 0.35);
-      var brx = moonR * (0.95 + hash01(bSeed + 7.9) * 0.70);
-      var bry = brx * (0.42 + hash01(bSeed + 11.3) * 0.16);
-      /* 切れ目（付け根の真上）では薄く、付け根の間では濃く */
-      var gapDist = 1e9;
-      bankRoots.forEach(function (st) {
-        gapDist = Math.min(gapDist, Math.abs(bx - st.rootX));
-      });
-      var gapThin = 0.38 + 0.62 * smooth01(gapDist / (moonR * 0.85));
-      var edgeFade = 1 - Math.pow(Math.abs(bu) * 2, 2.4) * 0.55;
-      var ba = Math.min(0.85, b.density * env * 1.05 * gapThin * edgeFade
-        * (0.75 + 0.45 * hash01(bSeed + 15.1)));
-      var bShape = cloudPuffShape(
-        { u: bu * 0.4, y: 0.8, r: 1, a: 1 }, b.wob + bi);
-      drawCloudPuff(bx, by, brx, bry, bankCol, ba, bShape);
-      /* 帯の下縁にもう一重、少し暗い塊をずらして重ね、厚みを出す */
-      drawCloudPuff(bx + moonR * 0.22, by + moonR * 0.55,
-        brx * 0.82, bry * 0.90,
-        mixC(bankCol, palColor("skyTop"), 0.38), ba * 0.90, bShape);
-    }
-    /* 雲の縁の光と、透けた月明かりのにじみ。中心が白く潰れない
-       よう、どれも淡く重ねる */
+    /* 雲に透けた月明かりのにじみ。中心が白く潰れないよう淡く重ねる */
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
-    placed.forEach(function (pf) {
-      if (pf.near < 0.08) return;
-      var hx = pf.px + (moon.x - pf.px) * 0.12;
-      var hy = pf.py + (moon.y - pf.py) * 0.12;
-      var hrx = pf.rx * 0.72, hry = pf.ry * 0.72;
-      var ha = pf.a * b.density * env * 0.08 * pf.near;
-      var hg = ctx.createRadialGradient(hx, hy, 0, hx, hy, hrx);
-      hg.addColorStop(0, rgba(mixC(moonCol, [255, 255, 248], 0.25), ha));
-      hg.addColorStop(1, rgba(moonCol, 0));
-      ctx.save();
-      ctx.translate(hx, hy);
-      ctx.scale(1, hry / hrx);
-      ctx.translate(-hx, -hy);
-      ctx.fillStyle = hg;
-      ctx.beginPath(); ctx.arc(hx, hy, hrx, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-    });
-    /* 筋が漏れる雲の切れ目の銀色の光。切れ目のあたりにある雲の
-       塊の下縁を、ぼんやりした帯と細い芯の二重でなぞるので、
-       どこから筋が出ているか分かる。付け根は月の下の切れ目
-       近くに寄せてあるので、銀色の縁も月の下に集まって光る。
-       筋が伸び始める頃に合わせて強まる。月の下を白く潰さない
-       よう、濃さは今までの範囲に留める */
-    var silver = mixC(moonCol, [232, 240, 255], 0.55);
-    var rimK = env * (0.30 + 0.70 * smooth01((g.effElapsed - 0.2) / 1.1))
-      * (0.40 + 0.60 * moonPhase);
-    if (rimK > 0.01) {
-      ctx.lineCap = "round";
-      placed.forEach(function (pf) {
-        var sdx = (pf.px - g.gapX) / (g.rootHalf + moonR * 0.8);
-        var sdy = (pf.py - g.gapY) / (moonR * 0.7);
-        var nearSrc = Math.exp(-(sdx * sdx + sdy * sdy));
-        /* 銀色の縁は切れ目のすぐそばだけ。広く付けると月の下に
-           輪のような弧が並んでしまう */
-        if (nearSrc < 0.28) return;
-        var ra = 0.08 * nearSrc * rimK * clampV(pf.a, 0, 1);
-        if (ra <= 0.004) return;
-        ctx.shadowColor = rgba(silver, 0.55 * nearSrc * rimK);
-        ctx.shadowBlur = 9;
-        ctx.strokeStyle = rgba(silver, ra * 0.30);
-        ctx.lineWidth = 6;
-        ctx.beginPath();
-        ctx.ellipse(pf.px, pf.py, pf.rx * 0.62, pf.ry * 0.70, pf.tilt,
-          Math.PI * 0.30, Math.PI * 0.70);
-        ctx.stroke();
-        ctx.strokeStyle = rgba(mixC(silver, [255, 255, 255], 0.4), ra * 0.8);
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.ellipse(pf.px, pf.py, pf.rx * 0.62, pf.ry * 0.70, pf.tilt,
-          Math.PI * 0.34, Math.PI * 0.66);
-        ctx.stroke();
-      });
-      /* 切れ目の縁そのもの。寄せた付け根ごとに、雲の縁に沿う
-         短い銀色の弧を置く。弧の幅は細い付け根の太さに合わせ、
-         弧同士が重なって固まらないようにする */
-      b.streaks.forEach(function (ray) {
-        var st = beamRayState(b, g, ray, moonR);
-        var arcRx = Math.max(6, st.w0 * 2.0);
-        var arcRy = arcRx * 0.38;
-        var arcY = st.rootY + moonR * 0.30;
-        ctx.shadowColor = rgba(silver, 0.45 * rimK * ray.a);
-        ctx.shadowBlur = 8;
-        ctx.strokeStyle = rgba(silver, 0.06 * rimK * ray.a);
-        ctx.lineWidth = 5;
-        ctx.beginPath();
-        ctx.ellipse(st.rootX, arcY, arcRx, arcRy, 0,
-          Math.PI * 0.12, Math.PI * 0.88);
-        ctx.stroke();
-        ctx.strokeStyle = rgba(mixC(silver, [255, 255, 255], 0.4),
-          0.16 * rimK * ray.a);
-        ctx.lineWidth = 1.1;
-        ctx.beginPath();
-        ctx.ellipse(st.rootX, arcY, arcRx * 0.82, arcRy * 0.82, 0,
-          Math.PI * 0.16, Math.PI * 0.84);
-        ctx.stroke();
-      });
-      ctx.shadowBlur = 0;
-    }
     var bleedR = moonR * (2.4 + 1.8 * env);
     var bleed = ctx.createRadialGradient(moon.x, moon.y, 0, moon.x, moon.y, bleedR);
     bleed.addColorStop(0, rgba(moonCol, 0.05 * env * b.density * (1 - 0.55 * panelMoonDim)));
@@ -4777,24 +4960,23 @@
     ctx.fillRect(moon.x - bleedR, moon.y - bleedR, bleedR * 2, bleedR * 2);
     ctx.restore();
   }
-  /* 月明かりの筋。月の下の濃い雲の切れ目に隠れた付け根から、
-     3〜5本が水面に広く散らした着地点へ向けて扇状に開いて伸びる。
-     各筋は付け根では細く、水面へ近づくにつれて2〜3倍へ
-     徐々に太くなる台形の光で、太くなるにつれて明るさは少し
-     落ちる。柔らかい光の楕円を少しずつずらして重ね、縁は
-     三重の層でぼかし、長さ方向にも明るさのむらを付けるので、
-     直線の帯ではなく光の筋に見える。中心も白く潰れない。
-     筋の間にはごく淡い halo だけを残して、空の暗さと隙間が
-     読めるようにする。
-     筋そのものは山の稜線で止まる。描く範囲を稜線のシルエット
+  /* 月明かりの帯。月から水面へ、縁の柔らかい薄い扇の帯が1枚
+     だけ伸びる。月の近くでは細く、水面へ向けて広がる。柔らかい
+     光の楕円を長さ方向と横方向に細かく重ね、横方向は中心から
+     縁へ滑らかに落とすので、輪郭は直線にならない。帯の中には
+     薄雲を通る光のようなゆるい明るさの波を入れ、ゆっくり
+     移り変わるが、波長を長く振幅を弱く保つので線や筋には
+     見えない。付け根は月の下で自然に消え、水面へ向けて太く
+     なる分だけ少し淡くなる（光が広がって薄まる）。
+     帯そのものは山の稜線で止まる。描く範囲を稜線のシルエット
      （beamRidgeTopY、場面の山と同じ形）の上だけに切り取り、
      稜線に近づくほど明るさを落として山に遮られる感じにする
-     ので、筋が山と水面を素通りしない。水面では筋の続きでは
+     ので、帯が山と水面を素通りしない。水面では帯の続きでは
      なく、着地点から手前へ波で揺れる映り込みとして伸ばし、
      遠いほど明るく手前ほど淡く広げる。映り込みは玉とその
      映り込み・水の粒の輪・鶴・水滴の列に重ならない範囲で止める。
-     動きを減らす環境では短い筋が静かに現れるだけで、粒は
-     流れず、映り込みも静止する */
+     動きを減らす環境では短い帯が静かに現れるだけで、濃淡は
+     移り変わらず、映り込みも静止する */
   function drawMoonBeam(t, moon, moonR) {
     if (!moonBeam) return;
     var b = moonBeam;
@@ -4804,13 +4986,11 @@
       b.sprite = beamSprite();
       b.spriteWarn = warnMix;
     }
-    var rayStates = b.streaks.map(function (ray) {
-      return beamRayState(b, g, ray, moonR);
-    });
+    var tEff = reducedMotion ? 0 : t;
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
-    /* 筋・halo・粒は稜線より上にだけ描く。切り取りの形は場面の
-       山のシルエットそのものなので、筋は山の形に沿って止まる */
+    /* 帯は稜線より上にだけ描く。切り取りの形は場面の山の
+       シルエットそのものなので、帯は山の形に沿って止まる */
     ctx.beginPath();
     ctx.moveTo(-12, -12);
     ctx.lineTo(W + 12, -12);
@@ -4821,199 +5001,133 @@
     ctx.lineTo(-12, beamRidgeTopY(0));
     ctx.closePath();
     ctx.clip();
-    /* 筋全体を包むごく淡い halo。付け根の広がりから着地点の
-       広がりへ移る幅で置き、筋の間の隙間を埋め切らない濃さに
-       留めるので、筋と筋の間に空の暗さが残る。稜線の近くでは
-       筋と同じく淡くなって山に遮られる */
-    var haloN = 14, haloSpacing = g.len / haloN;
-    for (var hi = 0; hi < haloN; hi++) {
-      var hu = (hi + 0.5) / haloN;
-      var hx = g.srcX + (g.footX - g.srcX) * hu;
-      var hy = g.srcY + (g.landY - g.srcY) * hu * g.extend;
-      var hRidge = 1 - 0.85 * smooth01(
-        (hy - (beamRidgeTopY(hx) - 42)) / 42);
-      var hAlong = smooth01(hu / 0.16) * (1 - 0.62 * hu)
-        * (1 - smooth01((hu - 0.90) / 0.10) * 0.75) * hRidge;
-      var hw = g.rootHalf * (1 - hu) + g.landHalf * 0.92 * hu + moonR * 0.22;
-      var hry = haloSpacing * 1.5;
-      ctx.globalAlpha = clampV(0.0035 * hAlong * g.alpha, 0, 1);
-      ctx.drawImage(b.sprite, hx - hw, hy - hry, hw * 2, hry * 2);
+    /* 1枚の扇の帯。長さ方向（s：0=月、1=着地点）と横方向
+       （lat：-1〜1）に柔らかい光を細かく重ねる。横の明るさは
+       中心から縁へ滑らかに落ち、濃淡の波は長さと横の両方に
+       長い波長でかかるので、帯が分かれて筋に見えることはない。
+       薄い光を直接重ねると階調不足で横縞になるので、帯は
+       一度オフスクリーンへ4倍の濃さで描き、横帯ごとに幅を
+       変えて薄く重ね直す（扇の広がりはこの幅の変化で作る） */
+    if (!beamBandCanvas) {
+      beamBandCanvas = document.createElement("canvas");
+      beamBandCanvas.width = 288; beamBandCanvas.height = 576;
     }
-    /* 筋の付け根と切れ目の光。濃い雲の帯に隠れるので控えめにし、
-       切れ目の銀色の縁（drawMoonBeamCloud 側）と合わせて漏れ口が
-       分かる程度に留める。光の大きさは細い付け根の太さに合わせ、
-       付け根同士が重なって固まらないようにする */
-    b.streaks.forEach(function (ray, ri) {
-      var st = rayStates[ri];
-      var gr = moonR * (0.13 + 0.24 * ray.w + 0.11 * ray.a);
-      ctx.globalAlpha = clampV(0.035 * ray.a * g.alpha, 0, 1);
-      ctx.drawImage(b.sprite, st.rootX - gr,
-        st.rootY + moonR * 0.20 - gr * 0.7, gr * 2, gr * 1.4);
-      var gx = st.rootX + Math.sin(st.ang) * moonR * 0.55;
-      var gy = st.rootY + Math.cos(st.ang) * moonR * 0.55;
-      ctx.globalAlpha = clampV(0.05 * ray.a * g.alpha, 0, 1);
-      ctx.drawImage(b.sprite, gx - gr * 0.8, gy - gr * 0.56,
-        gr * 1.6, gr * 1.12);
-    });
-    /* 扇状に開く筋。太さ・明るさ・長さは筋ごとに違い、各筋は
-       水面へ向けて徐々に太くなる台形になる。外側のぼけた層・
-       中間の層・内側の芯の三重で縁を柔らかくし、雲の近くは
-       明るく、太くなるにつれて少し淡くなり、途中にむらを付ける。
-       付け根は雲に隠れて弱く始まり、稜線に近づくと山に遮られて
-       淡くなって、稜線で止まる */
-    b.streaks.forEach(function (ray, ri) {
-      var st = rayStates[ri];
-      if (st.len < 2) return;
-      ctx.save();
-      ctx.translate(st.rootX, st.rootY);
-      ctx.rotate(-st.ang);
-      var n = 34, spacing = st.len / n;
-      for (var i = 0; i < n; i++) {
-        var u = (i + 0.5) / n;
-        var y = u * st.len;
-        if (y > st.ridgeLen + spacing) continue; /* 稜線より先は描かない */
-        /* 長さ方向の明るさ：切れ目の雲に隠れて弱く始まり、雲を
-           抜けて明るくなり、水面へ向けて太くなる分だけ少し
-           淡くなって（光が広がって薄まる）、途中で濃淡のむらが
-           移る。稜線の手前では山に遮られて淡くなる */
-        var mura = clampV(0.76 + 0.38 * Math.sin(u * 6.3 + ray.ph)
-          * Math.sin(u * 2.7 + ray.ph * 1.7), 0.45, 1.10);
-        var shimmer = reducedMotion ? 1
-          : 0.92 + 0.08 * Math.sin(t * 0.5 + ray.ph + u * 3);
-        var dilution = 1 - 0.38 * u * (ray.flare - 1) / 1.9;
-        var rootFade = 0.04 + 0.96 * smooth01((u - 0.09) / 0.16);
-        var ridgeFade = 1 - 0.86 * smooth01(
-          (y - (st.ridgeLen - 40)) / 40);
-        var along = rootFade * (1 - 0.18 * u) * dilution
-          * mura * shimmer * ridgeFade
-          * (1 - smooth01((u - 0.88) / 0.12) * 0.82);
-        /* 太さは付け根から水面側へ滑らかに広げる。長さ方向に
-           わずかにうねらせ、中心線もそっとずらすので、輪郭が
-           直線にならない。うねりは隙間を潰さない程度に留める */
-        var w = (st.w0 + (st.w1 - st.w0) * Math.pow(u, 1.05))
-          * (1 + 0.08 * Math.sin(u * 4.1 + ray.ph * 2.3) * u);
-        var cx = Math.sin(u * 2.3 + ray.ph) * moonR * 0.03 * u;
-        var ry = spacing * 1.9;
-        ctx.globalAlpha = clampV(0.026 * ray.a * along * g.alpha, 0, 1);
-        ctx.drawImage(b.sprite, cx - w * 1.32, y - ry, w * 2.64, ry * 2);
-        ctx.globalAlpha = clampV(0.105 * ray.a * along * g.alpha, 0, 1);
-        ctx.drawImage(b.sprite, cx - w, y - ry, w * 2, ry * 2);
-        ctx.globalAlpha = clampV(0.050 * ray.a * along * g.alpha, 0, 1);
-        ctx.drawImage(b.sprite, cx - w * 0.42, y - ry, w * 0.84, ry * 2);
+    var bctx = beamBandCanvas.getContext("2d");
+    bctx.clearRect(0, 0, 288, 576);
+    bctx.globalCompositeOperation = "lighter";
+    var rows = 56, cols = 17;
+    var spacing = g.fullLen / rows;
+    for (var i = 0; i < rows; i++) {
+      var s = (i + 0.5) / rows;
+      if (s > g.extend + 0.02) break; /* まだ届いていない先は描かない */
+      var cy = g.srcY + (g.landY - g.srcY) * s;
+      var cxRow = g.srcX + (g.footX - g.srcX) * s;
+      /* 長さ方向の明るさ：月の下で自然に消える付け根、太く
+         なる分だけ少し淡くなる広がり、伸びの先端の柔らかさ、
+         稜線の手前で山に遮られて淡くなる分 */
+      var rootFade = smooth01((s - 0.015) / 0.17);
+      var dilution = 1 - 0.34 * s;
+      var tipFade = 1 - smooth01((s - (g.extend - 0.10)) / 0.10) * 0.88;
+      var ridgeFade = 1 - 0.86 * smooth01(
+        (cy - (beamRidgeTopY(cxRow) - 44)) / 44);
+      var along = rootFade * dilution * tipFade * ridgeFade;
+      if (along <= 0.004) continue;
+      var by = ((s + 0.06) / 1.12) * 576;
+      for (var j = 0; j < cols; j++) {
+        var lat = (j / (cols - 1)) * 2 - 1;
+        var latFade = Math.exp(-lat * lat * 1.55);
+        /* 淡い濃淡。薄雲を通る光のようなゆるい波で、ゆっくり
+           移り変わる。振幅は±2割ほどに留め、線にはしない */
+        var wave = 1 + 0.20
+          * Math.sin(s * 5.1 - tEff * 0.14 + b.phase + lat * 1.9)
+          * Math.sin(lat * 2.3 + s * 2.2 - tEff * 0.09 + b.phase * 1.7);
+        var bx = (lat / 3.1 + 0.5) * 288;
+        bctx.globalAlpha = clampV(
+          0.021 * along * latFade * wave, 0, 1);
+        bctx.drawImage(b.sprite, bx - 48, by - 23, 96, 46);
       }
-      ctx.restore();
-    });
-    /* 筋の中を雲の切れ目から稜線へゆっくり流れる光の粒。
-       筋が水面へ向けて太くなるのに合わせて横の位置も広がり、
-       粒の大きさも筋の幅の中に収めて、稜線で消える。流れの
-       速さ（px/秒）は今までと同じくらいに保つ */
-    if (!reducedMotion) {
-      var moonCol = palColor("moon");
-      var moteCol = rgba(mixC(moonCol, [255, 252, 240], 0.35), 1);
-      b.motes.forEach(function (m) {
-        var ray = b.streaks[m.ray % b.streaks.length];
-        var st = rayStates[m.ray % b.streaks.length];
-        var uRidge = clampV(st.ridgeLen / Math.max(st.fullLen, 1), 0.2, 1);
-        var u = ((m.u + b.elapsed * m.speed / uRidge) % 1) * uRidge;
-        var y = u * st.fullLen;
-        if (y > st.len) return; /* まだ筋が届いていない所には出さない */
-        var w = st.w0 + (st.w1 - st.w0) * Math.pow(u, 1.05);
-        var cx = Math.sin(u * 2.3 + ray.ph) * moonR * 0.03 * u;
-        var tw = 0.60 + 0.40 * Math.sin(t * 1.3 + m.ph);
-        var fade = smooth01((u - 0.04) / 0.10)
-          * (1 - smooth01((y - (st.ridgeLen - 30)) / 30));
-        var a = 0.55 * fade * tw * g.alpha * (0.45 + 0.55 * ray.a);
-        if (a <= 0.004) return;
-        ctx.save();
-        ctx.translate(st.rootX, st.rootY);
-        ctx.rotate(-st.ang);
-        var r = Math.min(m.r * (0.8 + 0.5 * u), Math.max(0.7, w * 0.55));
-        var mx = cx + m.off * w * 0.38;
-        ctx.globalAlpha = clampV(a * 0.35, 0, 1);
-        ctx.drawImage(b.sprite, mx - r * 3, y - r * 3, r * 6, r * 6);
-        ctx.globalAlpha = clampV(a, 0, 1);
-        ctx.fillStyle = moteCol;
-        ctx.beginPath();
-        ctx.arc(mx, y, r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      });
     }
+    bctx.globalAlpha = 1;
+    /* 横帯ごとに、付け根の細さから水面側の広さへ幅を変えて敷く */
+    ctx.globalAlpha = clampV(0.25 * g.alpha, 0, 1);
+    for (var k = 0; k < rows; k++) {
+      var sk = (k + 0.5) / rows;
+      if (sk > g.extend + 0.02) break;
+      var cxk = g.srcX + (g.footX - g.srcX) * sk;
+      var cyk = g.srcY + (g.landY - g.srcY) * sk;
+      var halfW = g.rootHalf
+        + (g.landHalf - g.rootHalf) * Math.pow(sk, 1.12);
+      var srcY0 = ((sk - 0.5 / rows + 0.06) / 1.12) * 576;
+      var srcH = (1 / rows / 1.12) * 576;
+      ctx.drawImage(beamBandCanvas, 0, srcY0, 288, srcH,
+        cxk - halfW * 1.55, cyk - spacing / 2,
+        halfW * 3.1, spacing);
+    }
+    ctx.globalAlpha = 1;
     ctx.restore();
-    /* 水面の映り込み。筋が水面に届いた先は筋そのものではなく、
+    /* 水面の映り込み。帯が水面に届いた先は帯そのものではなく、
        着地点から手前へ波で揺れる明るい映り込みとして伸ばす。
        遠い（着地点の）ほど明るく、手前ほど淡く広がり、波の
        動きで横に揺れて明るさが砕ける。玉とその映り込み・
        水の粒の輪・鶴・水滴の列に重ならない範囲で止める。
-       映り込みの明るさ自体は drawWater 側でも筋に合わせて上がる */
+       映り込みの明るさ自体は drawWater 側でも帯に合わせて上がる */
     /* 動きを減らす環境では伸びが途中で留まるので、映り込みは
        静止したまま淡く出す */
     var reachEff = reducedMotion ? 0.55 : g.reach;
     if (reachEff > 0.01) {
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
-      var tEff = reducedMotion ? 0 : t;
-      var gw = g.landHalf + moonR * 0.9, gh = moonR * 0.42;
-      ctx.globalAlpha = clampV(0.03 * g.alpha * reachEff, 0, 1);
+      /* 着地点の光のたまり */
+      var gw = g.landHalf + moonR * 0.7, gh = moonR * 0.4;
+      ctx.globalAlpha = clampV(0.045 * g.alpha * reachEff, 0, 1);
       ctx.drawImage(b.sprite, g.footX - gw, g.landY - gh, gw * 2, gh * 2);
-      b.streaks.forEach(function (ray, ri) {
-        if (ray.len < 0.9) return; /* 途中で消える筋は水面に届かない */
-        var st = rayStates[ri];
-        /* 着地点の光のたまり */
-        var pw = Math.max(9, st.w1 * 2.2), ph = pw * 0.28;
-        ctx.globalAlpha = clampV(0.13 * ray.a * g.alpha * reachEff, 0, 1);
-        ctx.drawImage(b.sprite, st.landX - pw, st.landY - ph, pw * 2, ph * 2);
-        ctx.globalAlpha = clampV(0.09 * ray.a * g.alpha * reachEff, 0, 1);
-        ctx.drawImage(b.sprite, st.landX - pw * 0.55, st.landY - ph * 0.55,
-          pw * 1.1, ph * 1.1);
-        /* 手前へ伸ばす長さと、重なってはいけない相手による上限。
-           輪と鶴は玉の下の帯にあるので、玉の下端より少し上で
-           全体を止め、水滴の列の上ではその手前で止める。玉の
-           真上にかかる着地点は玉の上端で止める */
-        var depth = waterDepth();
+      ctx.globalAlpha = clampV(0.05 * g.alpha * reachEff, 0, 1);
+      ctx.drawImage(b.sprite, g.footX - gw * 0.55, g.landY - gh * 0.55,
+        gw * 1.1, gh * 1.1);
+      /* 手前への映り込み。横に細かく分けて重ね、列ごとに
+         重なってはいけない相手による上限で止める。輪と鶴は
+         玉の下の帯にあるので、玉の下端より少し上で全体を止め、
+         水滴の列の上ではその手前で止める。玉の真上にかかる
+         列は玉の上端で止める */
+      var depth = waterDepth();
+      var reflLen = clampV(depth * 0.26, 66, 118);
+      var segN = 16, colN = 9;
+      for (var cj = 0; cj < colN; cj++) {
+        var clat = (cj / (colN - 1)) * 2 - 1;
+        var colX = g.footX + clat * g.landHalf * 0.82;
         var capY = horizonY + depth * 0.42;
         if (beamOrbBottomY > 0) capY = Math.min(capY, beamOrbBottomY - 16);
-        if (beamDropTopY > 0 && st.landX > beamDropLeftX - 34) {
+        if (beamDropTopY > 0 && colX > beamDropLeftX - 56) {
           capY = Math.min(capY, beamDropTopY - 10);
         }
-        if (beamOrbTopY > 0 && st.landX < beamOrbRightX - st.w1) {
+        if (beamOrbTopY > 0 && colX < beamOrbRightX + 20) {
           capY = Math.min(capY, beamOrbTopY - 12);
         }
-        var reflLen = clampV(depth * 0.24, 62, 112)
-          * (0.72 + 0.48 * ray.a);
-        var endY = Math.min(st.landY + reflLen, capY);
-        if (endY - st.landY < 10) return;
-        /* 玉の右縁のすぐそばを通る映り込みは、手前へ来るほど
-           少し右へ寄せて玉に被らないようにする */
-        var avoidDrift = (beamOrbRightX > 0
-          && st.landX >= beamOrbRightX - st.w1
-          && st.landX < beamOrbRightX + 30) ? 15 : 0;
-        var segN = 16, segH = (endY - st.landY) / segN;
+        var endY = Math.min(g.landY + reflLen, capY);
+        if (endY - g.landY < 10) continue;
+        var latFade2 = Math.exp(-clat * clat * 1.35);
+        var segH = (endY - g.landY) / segN;
         for (var vi = 0; vi < segN; vi++) {
           var v = (vi + 0.5) / segN; /* 0=着地点（遠い） 1=手前 */
-          var ry2 = st.landY + v * (endY - st.landY);
-          /* 波で横に揺れ、手前ほど揺れ幅が大きい。中心は月の
-             映り込みの柱へわずかに寄る */
-          var rx2 = st.landX + (g.footX - st.landX) * 0.10 * v
-            + avoidDrift * v
-            + Math.sin(tEff * 0.9 + ray.ph * 2 + v * 6.5) * (1.2 + 4.2 * v);
+          var ry2 = g.landY + v * (endY - g.landY);
+          /* 波で横に揺れ、手前ほど揺れ幅が大きい */
+          var rx2 = colX + (g.footX - colX) * 0.06 * v
+            + Math.sin(tEff * 0.9 + b.phase * 2 + v * 6.5 + clat * 1.4)
+              * (1.2 + 4.2 * v);
           /* 手前ほど広く淡い。明るさは波で砕けてむらになる */
-          var halfW = Math.max(4.5, st.w1 * (1.25 + 1.55 * v));
-          var glit = 0.26 + 0.74 * Math.pow(
-            0.5 + 0.5 * Math.sin(v * 24 - tEff * 2.3 + ray.ph * 4.1), 1.4);
+          var halfW2 = Math.max(7, g.landHalf * 0.34 * (1 + 0.9 * v));
+          var glit = 0.30 + 0.70 * Math.pow(
+            0.5 + 0.5 * Math.sin(v * 22 - tEff * 2.1 + b.phase * 4.1
+              + clat * 2.2), 1.4);
           var va = (1 - v * 0.80) * glit
             * smooth01(v / 0.07)
             * (1 - smooth01((v - 0.80) / 0.20) * 0.9);
           ctx.globalAlpha = clampV(
-            0.22 * ray.a * va * g.alpha * reachEff, 0, 1);
-          ctx.drawImage(b.sprite, rx2 - halfW, ry2 - segH * 1.15,
-            halfW * 2, segH * 2.3);
-          ctx.globalAlpha = clampV(
-            0.07 * ray.a * va * g.alpha * reachEff, 0, 1);
-          ctx.drawImage(b.sprite, rx2 - halfW * 0.45, ry2 - segH * 0.8,
-            halfW * 0.9, segH * 1.6);
+            0.055 * latFade2 * va * g.alpha * reachEff, 0, 1);
+          ctx.drawImage(b.sprite, rx2 - halfW2, ry2 - segH * 1.15,
+            halfW2 * 2, segH * 2.3);
         }
-      });
+      }
       ctx.restore();
     }
     ctx.globalAlpha = 1;
@@ -5272,10 +5386,10 @@
       var wash = (0.075 * (1 - sf * 0.5) + glowPulse * 0.04
         + recordBreath * 0.028 * (1 - sf * 0.4)) * moonLight();
       /* 帯の映り込みは着地点のあたりが一番明るく、手前へ来るほど
-         淡くなって消える。筋が水面の中を同じ明るさで続く柱には
+         淡くなって消える。帯が水面の中を同じ明るさで続く柱には
          ならないよう、深さで強く減衰させる */
       var invHwBeam = CELL / Math.max(18, beamGlowWidth * 0.75 + sf * W * 0.10);
-      var washBeam = 0.11 * beamS
+      var washBeam = 0.075 * beamS
         * (1 - smooth01((sf - 0.10) / 0.30));
       var rowOff = fy * GW;
       for (var fx = 0; fx < GW; fx++) {
@@ -5374,7 +5488,7 @@
       var beamPoolY = horizonY + depth * 0.17;
       var beamPool = ctx.createRadialGradient(beamGlowX, beamPoolY, 0,
         beamGlowX, beamPoolY, W * 0.25);
-      beamPool.addColorStop(0, rgba(moonCol, 0.10 * beamGlowStrength));
+      beamPool.addColorStop(0, rgba(moonCol, 0.065 * beamGlowStrength));
       beamPool.addColorStop(1, rgba(moonCol, 0));
       ctx.fillStyle = beamPool;
       ctx.fillRect(0, horizonY, W, depth);
@@ -5527,6 +5641,60 @@
     var i = Math.floor(f), t = f - i;
     var h = pts[i] * (1 - t) + pts[Math.min(i + 1, pts.length - 1)] * t;
     return horizonY + 3 - h * layer.ampPx;
+  }
+
+  /* 真ん中の空の薄い雲の層。頁の束と山並みの間の空っぽな帯に、
+     ごく薄い雲が横にゆっくり流れ続ける。月の帯より手前に置かず
+     （帯はこの後で描く）、濃さも控えめにして、帯が出たときに
+     隠しすぎない。星は雲の後ろで少しだけ霞む。色は霧の色から
+     導くので、赤い警告のときは場面に合わせて淡く赤みを帯びる。
+     動きを減らす環境では流れを止めて静かな層だけ残す */
+  var midSkyCloudPuffs = [
+    /* u: 初期位置（画面幅比）、yOff: 層の中心からのずれ、
+       rFrac: 横の半径（画面幅比）、ry: 縦の半径、speed: px/秒 */
+    { u: 0.06, yOff: -7, rFrac: 0.42, ry: 17, speed: 3.6, alpha: 0.105, ph: 0.0 },
+    { u: 0.38, yOff: 5, rFrac: 0.50, ry: 21, speed: 4.6, alpha: 0.125, ph: 2.2 },
+    { u: 0.72, yOff: -3, rFrac: 0.38, ry: 15, speed: 3.1, alpha: 0.095, ph: 4.1 },
+    { u: 0.94, yOff: 9, rFrac: 0.46, ry: 19, speed: 5.2, alpha: 0.110, ph: 1.3 }
+  ];
+  function drawMidSkyCloud(t) {
+    var cy = horizonY * 0.80;
+    var col = mixC(palColor("mist"), palColor("skyMid"), 0.38);
+    var dim = 1 - 0.42 * panelMoonDim;
+    ctx.save();
+    /* 層そのもののごく薄い地。束の下端より下、山の稜線より上に
+       収まる高さだけに敷く */
+    var band = ctx.createLinearGradient(0, cy - 30, 0, cy + 30);
+    band.addColorStop(0, rgba(col, 0));
+    band.addColorStop(0.5, rgba(col, 0.060 * dim));
+    band.addColorStop(1, rgba(col, 0));
+    ctx.fillStyle = band;
+    ctx.fillRect(0, cy - 30, W, 60);
+    for (var i = 0; i < midSkyCloudPuffs.length; i++) {
+      var pf = midSkyCloudPuffs[i];
+      var pr = W * pf.rFrac;
+      var span = W + pr * 2;
+      var rawX = pf.u * W + (reducedMotion ? 0 : t * pf.speed);
+      var px = ((rawX % span) + span) % span - pr;
+      var py = cy + pf.yOff
+        + (reducedMotion ? 0 : Math.sin(t * 0.045 + pf.ph) * 3.5);
+      /* 濃さはゆっくり満ちては引くので、同じ場所がずっと
+         隠れることはない */
+      var a = pf.alpha * dim
+        * (reducedMotion ? 0.85 : 0.74 + 0.26 * Math.sin(t * 0.06 + pf.ph * 1.7));
+      var puff = ctx.createRadialGradient(px, py, 0, px, py, pr);
+      puff.addColorStop(0, rgba(col, a));
+      puff.addColorStop(0.55, rgba(col, a * 0.45));
+      puff.addColorStop(1, rgba(col, 0));
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.scale(1, pf.ry / pr);
+      ctx.translate(-px, -py);
+      ctx.fillStyle = puff;
+      ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
   }
 
   function drawMountains(t, moon) {
@@ -5695,8 +5863,10 @@
      シルエットを保つ。粒は内部でゆっくり渦巻き・漂い、明るさの
      波が中心から外へ伝わって水のようにゆらめく。全体の伸縮は
      縦横ほぼ同じ割合にして、楕円に崩れないようにする。上下の
-     浮遊は玉ごとに位相と周期をずらした正弦の動きで、端では
-     緩やかに止まる。 */
+     浮遊は3つの玉で周期と位相をそろえた正弦の動きで、端では
+     緩やかに止まる。明るさの呼吸も同じ位相でそろい、3つが
+     1つの群れとして動く。浮き沈みの量は玉の大きさの段階どおり
+     玉ごとに違う。 */
   /* 量の差は玉の半径 r・粒数・粒の大きさ・明るさで付ける。
      ほのかも丸い玉としてはっきり見える大きさと明るさにし、
      ともしび・かがりびへ段階を広げる。かがりびは粒1つの濃さと
@@ -5715,6 +5885,9 @@
          alphaLo: 0.42, alphaHi: 0.74 }
   };
   var SHEET_FOOTPRINT = { 1: 42, 2: 60, 3: 80 };
+  /* 水辺の3つの玉に共通の浮遊周期と位相。光の橋の明るさも
+     この位相の呼吸に合わせる */
+  var ORB_GROUP_PERIOD = 6.6, ORB_GROUP_PHASE = 0.8;
 
   /* 発光スプライト（暖色・涼色）。赤い警告への色移りは warnMix で作り直す。
      spriteBody は玉の下地になる丸い光の体で、中心だけが強くならず
@@ -5821,10 +5994,10 @@
       r: conf.r * shrink,
       cssSize: Math.round(conf.canvas * shrink),
       amp: conf.amp * (isSheet ? 0.32 : 1),
-      period: conf.period,
+      period: isSheet ? conf.period : ORB_GROUP_PERIOD,
       footprint: isSheet ? SHEET_FOOTPRINT[amount] : conf.footprint,
       bright: conf.bright, haloF: conf.halo, bodyF: conf.body,
-      phase: idx * 2.13 + (isSheet ? 1.15 : 0),
+      phase: isSheet ? idx * 2.13 + 1.15 : ORB_GROUP_PHASE,
       gather: 0,
       press: 0, pressTarget: 0, pressVel: 0, /* 触れている間の予備動作 */
       particles: particles,
@@ -5856,12 +6029,14 @@
     var bright = (0.9 + c.gather * 0.38) * c.bright
                * (1 + Math.max(0, press) * 0.55)
                * (1 + reliefPulse * 0.45); /* 赤い光が解けたとき全体と一緒に明るく */
+    /* 動きを減らす環境では、水辺の玉の呼吸と粒の巡りを止める */
+    var still = reducedMotion && !c.isSheet;
     /* 伸縮は縦横ほぼ同じ割合にして、丸い形のまま呼吸させる */
-    var breathe = 1 + 0.022 * Math.sin(t * 0.55 + c.phase);
-    var breatheX = breathe * (1 + 0.008 * Math.sin(t * 0.6 + c.phase));
-    var breatheY = breathe * (1 - 0.008 * Math.sin(t * 0.5 + c.phase + 1.3));
-    var wave = 0.92 + 0.08 * Math.sin(t * 0.8 + c.phase);
-    var drift = reducedMotion ? 0.3 : 1;
+    var breathe = still ? 1 : 1 + 0.022 * Math.sin(t * 0.55 + c.phase);
+    var breatheX = still ? 1 : breathe * (1 + 0.008 * Math.sin(t * 0.6 + c.phase));
+    var breatheY = still ? 1 : breathe * (1 - 0.008 * Math.sin(t * 0.5 + c.phase + 1.3));
+    var wave = still ? 1 : 0.92 + 0.08 * Math.sin(t * 0.8 + c.phase);
+    var drift = still ? 0 : (reducedMotion ? 0.3 : 1);
 
     g.clearRect(0, 0, size, size);
     g.globalCompositeOperation = "lighter";
@@ -5894,15 +6069,20 @@
     /* 粒 */
     c.particles.forEach(function (p) {
       p.ang += p.orbit * dt * drift;
-      var pr = R * p.rad * spread * (1 + 0.045 * Math.sin(t * 0.7 + p.radialPhase));
-      var px = cx + Math.cos(p.ang) * pr * breatheX + Math.sin(t * 0.9 + p.twPhase) * 1.1;
-      var py = cy + Math.sin(p.ang) * pr * breatheY + Math.cos(t * 0.8 + p.twPhase) * 1.1;
+      var pr = R * p.rad * spread *
+        (still ? 1 : 1 + 0.045 * Math.sin(t * 0.7 + p.radialPhase));
+      var px = cx + Math.cos(p.ang) * pr * breatheX +
+        (still ? 0 : Math.sin(t * 0.9 + p.twPhase) * 1.1);
+      var py = cy + Math.sin(p.ang) * pr * breatheY +
+        (still ? 0 : Math.cos(t * 0.8 + p.twPhase) * 1.1);
       /* 明るさの波が中心から外へ伝わる。縁の粒も輪郭が見えるよう
          薄くなりすぎない減衰にする */
-      var rippleWave = 0.82 + 0.36 * Math.sin(t * 1.15 - p.rad * 4.2 + c.phase);
+      var rippleWave = still ? 0.98
+        : 0.82 + 0.36 * Math.sin(t * 1.15 - p.rad * 4.2 + c.phase);
       var a = p.alpha * (1 - p.rad * 0.34) * bright * wave * rippleWave;
       g.globalAlpha = Math.max(0, Math.min(0.95, a));
-      var ps = p.size * scale * (1 + 0.18 * Math.sin(t * p.twSpeed + p.twPhase));
+      var ps = p.size * scale *
+        (still ? 1 : 1 + 0.18 * Math.sin(t * p.twSpeed + p.twPhase));
       g.drawImage(p.cool ? spriteCool : spriteWarm, px - ps / 2, py - ps / 2, ps, ps);
     });
 
@@ -5925,8 +6105,10 @@
       var press = reducedMotion ? c.press * 0.35 : c.press;
       /* 上下の浮遊（正弦。端で緩やかに止まる）＋横のごくわずかな揺れ。
          触れている間は少し沈んで縮む */
-      var y = Math.sin(t * Math.PI * 2 / c.period + c.phase) * c.amp * ampFactor + press * 7;
-      var x = Math.sin(t * Math.PI * 2 / (c.period * 1.43) + c.phase * 1.7) * c.amp * 0.22 * ampFactor;
+      /* 動きを減らす環境では、水辺の玉の浮き沈みを止める */
+      var floatAmp = (reducedMotion && !c.isSheet) ? 0 : ampFactor;
+      var y = Math.sin(t * Math.PI * 2 / c.period + c.phase) * c.amp * floatAmp + press * 7;
+      var x = Math.sin(t * Math.PI * 2 / (c.period * 1.43) + c.phase * 1.7) * c.amp * 0.22 * floatAmp;
       var sc = 1 - press * 0.07;
       c.ball.style.transform = "translate3d(" + x.toFixed(2) + "px," + y.toFixed(2) + "px,0) scale(" + sc.toFixed(3) + ")";
       if (c.label) c.label.style.transform = "translateY(" + (y * 0.16).toFixed(2) + "px)";
@@ -6455,6 +6637,30 @@
     /* 暦と振り返りのミニ束も同じコマで浮遊させる */
     updateMiniFloat(now);
   }
+  /* 時刻の札の置き場所。札はすべて頁の左側に出し、束の中心から
+     左へ寄せた列に上から順に割り振る。記録が6件までは2列、
+     それより多い日は少し細い札で3列にして、同じ列の札同士は
+     積む間隔の列数倍だけ縦に離れるので重ならない。札の右端は
+     束の中心より左に収まり、左端も画面の端で切れない。
+     scaleF は頁の基準幅の比（今日の束は1、ミニ束はその分だけ
+     小さくする） */
+  function placePageTime(el, fromTop, n, scaleF, dx, rotDeg) {
+    var cols = n > 6 ? 3 : 2;
+    var width = (n > 6 ? 46 : 52) * scaleF;
+    var offsets = n > 6 ? [-154, -102, -50] : [-152, -94];
+    var left = offsets[fromTop % cols] * scaleF;
+    var height = 15;
+    /* 頁ごとの横ずれと傾きで札の列が崩れないよう、札の中心が
+       狙った列と段に来る分だけ置き場所を戻す */
+    var cx = left + width / 2, cy = 7 + height / 2;
+    var th = (rotDeg || 0) * Math.PI / 180;
+    var shiftX = (dx || 0) + cx * (Math.cos(th) - 1) - cy * Math.sin(th);
+    var shiftY = cx * Math.sin(th) + cy * (Math.cos(th) - 1);
+    el.style.left = "calc(50% + " + (left - shiftX).toFixed(1) + "px)";
+    el.style.top = "calc(67.4% + " + (7 - shiftY).toFixed(1) + "px)";
+    el.style.width = width.toFixed(1) + "px";
+    el.style.height = height + "px";
+  }
   function renderStack() {
     var list = dayRecords(state.records, todayKey());
     var n = list.length;
@@ -6481,23 +6687,21 @@
       /* 一番大きな頁（かがりび）でも束の高さに収まるよう間隔を決める。
          1枚ごとに数pxずつ上へ積み、多いときは間隔を詰める */
       var maxBoxH = boxH * PAGE_SCALE[3];
-      var step = n > 1 ? Math.min(15, Math.max(4.5, (stackH - maxBoxH - 6) / (n - 1))) : 0;
+      /* 間隔の下限は、左側の列に並ぶ時刻の札が同じ列で重ならない
+         分だけ取る（3列で札の高さ15pxを上回る5.5px×3） */
+      var step = n > 1 ? Math.min(15, Math.max(5.5, (stackH - maxBoxH - 6) / (n - 1))) : 0;
       stackStep = step;
       var seenAppearKeys = {};
       list.forEach(function (rec, i) {
         var isTop = i === n - 1;
         var fromTop = n - 1 - i;
-        /* 時刻の帯は左右交互に伸ばす。頁が多いときは帯が重ならないよう
-           内側・外側も交互にして、どの帯にも指が届くようにする */
-        var tabClass;
-        if (step < 7) tabClass = ["tab-right", "tab-left", "tab-right-near", "tab-left-near"][fromTop % 4];
-        else tabClass = fromTop % 2 === 0 ? "tab-right" : "tab-left";
         var wrap = document.createElement("div");
-        wrap.className = "page-sheet " + tabClass + (isTop ? " top" : "");
+        wrap.className = "page-sheet" + (isTop ? " top" : "");
         wrap.setAttribute("data-amount", String(rec.amount));
         wrap.setAttribute("data-index", String(i));
-        /* 頁の大きさは量で変える。中央揃えのまま、時刻の帯と
-           タップ範囲も頁と一緒に大きさが変わる */
+        /* 頁の大きさは量で変える。中央揃えのまま、タップ範囲も
+           頁と一緒に大きさが変わる。時刻の札は量によらず左側の
+           列にそろえる */
         var scale = PAGE_SCALE[rec.amount] || 1;
         var w = boxW * scale, h = boxH * scale;
         wrap.style.width = w.toFixed(1) + "px";
@@ -6557,9 +6761,11 @@
         time.className = "page-time";
         time.setAttribute("aria-hidden", "true");
         time.textContent = rec.time;
-        btn.appendChild(time);
+        placePageTime(time, fromTop, n, boxW / 268, dx, rot);
+        time.addEventListener("click", function () { openEditSheet(todayKey(), i, null); });
         btn.addEventListener("click", function () { openEditSheet(todayKey(), i, null); });
         wrap.appendChild(btn);
+        wrap.appendChild(time);
         els.pageStack.appendChild(wrap);
       });
     }
@@ -6579,8 +6785,8 @@
   }
   /* 頁の束の小さな版。その日の詳細（暦から開く）と振り返りで使う。
      今日の束と同じ規則で描く：量で大きさ（0.78／1.0／1.22倍）と
-     縁色・明るさが変わり、時刻の帯は左右交互に伸びる。件数が多いときは
-     積む間隔を詰めて決まった高さに収める。頁は今日の束と同じ周期で
+     縁色・明るさが変わり、時刻の札はすべて左側の列にそろう。
+     件数が多いときは積む間隔を詰める。頁は今日の束と同じ周期で
      ぷかぷかと上下し、位相を頁ごとにずらして波打たせる
      （updateMiniFloat が毎フレーム進める）。
      opts: baseW（ともしびの頁の幅）, outerWidth（収める横幅）,
@@ -6597,17 +6803,19 @@
     if (!n) { box.style.height = "0px"; return box; }
     var baseW = Math.min(opts.baseW, Math.max(120, (opts.outerWidth - 6) / PAGE_SCALE[3]));
     var baseH = baseW * 92 / 268;
-    var step = n > 1 ? Math.min(opts.maxStep, opts.extra / (n - 1)) : 0;
+    /* 時刻の札を出すときは、左側の列で札同士が重ならない間隔を
+       下限にする（浮遊のずれ分も見込む）。札を出さない振り返りの
+       束は今までどおり詰める */
+    var step = n > 1 ? Math.min(opts.maxStep,
+      opts.showTimes ? Math.max(6, opts.extra / (n - 1))
+                     : opts.extra / (n - 1)) : 0;
     box.style.height = Math.round(baseH * PAGE_SCALE[3] + 8 + (n - 1) * step) + "px";
     var floatSheets = [];
     list.forEach(function (rec, i) {
       var isTop = i === n - 1;
       var fromTop = n - 1 - i;
-      var tabClass;
-      if (step < 7) tabClass = ["tab-right", "tab-left", "tab-right-near", "tab-left-near"][fromTop % 4];
-      else tabClass = fromTop % 2 === 0 ? "tab-right" : "tab-left";
       var wrap = document.createElement("div");
-      wrap.className = "page-sheet " + tabClass + (isTop ? " top" : "");
+      wrap.className = "page-sheet" + (isTop ? " top" : "");
       wrap.setAttribute("data-amount", String(rec.amount));
       var scale = PAGE_SCALE[rec.amount] || 1;
       var w = baseW * scale, h = baseH * scale;
@@ -6646,22 +6854,29 @@
         btn.setAttribute("aria-label", opts.labelFor
           ? opts.labelFor(rec, i)
           : AMOUNT_NAMES[rec.amount] + "、" + rec.time + "。タップで調整");
+        btn.addEventListener("click", (function (idx) {
+          return function () { opts.onTap(idx); };
+        })(i));
+        wrap.appendChild(btn);
         if (opts.showTimes) {
           var time = document.createElement("span");
           time.className = "page-time";
           time.setAttribute("aria-hidden", "true");
           time.textContent = rec.time;
-          btn.appendChild(time);
+          placePageTime(time, fromTop, n, baseW / 268, dx, rot);
+          time.addEventListener("click", (function (idx) {
+            return function () { opts.onTap(idx); };
+          })(i));
+          wrap.appendChild(time);
         }
-        btn.addEventListener("click", (function (idx) {
-          return function () { opts.onTap(idx); };
-        })(i));
-        wrap.appendChild(btn);
       } else if (opts.showTimes) {
         var tspan = document.createElement("span");
         tspan.className = "page-time";
         tspan.setAttribute("aria-hidden", "true");
         tspan.textContent = rec.time;
+        placePageTime(tspan, fromTop, n, baseW / 268, dx, rot);
+        tspan.style.pointerEvents = "none";
+        tspan.style.cursor = "default";
         wrap.appendChild(tspan);
       }
       box.appendChild(wrap);
@@ -7107,6 +7322,141 @@
         ctx.fillStyle = rgba(edgeCol, Math.min(0.4, sa * 0.4));
         ctx.beginPath();
         ctx.ellipse(px, sy, Math.max(1.2, ew * 2.1), Math.max(0.8, r * 1.1),
+          0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+    ctx.restore();
+  }
+
+  /* 玉の映り込み。玉の本体の下に、水面の暗さを挟んでから短く
+     淡く伸ばす。本体と映り込みがくっついて縦長の柱に見えない
+     よう、映り込みは玉の半径ほどの長さで消え、明るさも本体より
+     ずっと落とす。横帯に切って波の傾きでずらすので、水面らしく
+     崩れる。水の粒の輪の帯へは届かせない */
+  /* 玉の呼吸に合わせた明るさの移り変わり。光の橋と映り込みの
+     にじみが、玉の明るさの呼吸（drawCluster の wave）と同じ
+     位相でゆっくり満ち欠けする。動きを減らす環境では静止する */
+  function orbLinkBreath(t) {
+    if (reducedMotion) return 1;
+    return (0.86 + 0.14 * Math.sin(t * 0.8 + ORB_GROUP_PHASE))
+      * (1 + reliefPulse * 0.45);
+  }
+  /* 玉と玉の間の淡い光の橋。線で結ぶのではなく、弧に沿って
+     柔らかい光を重ね、玉の光がにじんでつながる程度に留める。
+     玉の手前（canvas）へ描くので、玉の丸い形はそのまま残る */
+  function drawOrbLink(t) {
+    if ($("screen-water").hidden || typeof clusters === "undefined") return;
+    ensureSprites();
+    if (!spriteWarm) return;
+    var orbs = clusters.filter(function (c) { return !c.isSheet; });
+    if (orbs.length < 3) return;
+    var pts = orbs.map(function (c) {
+      var center = orbCenter(c.btn);
+      var scale = Math.max(0.68, Math.min(1.05,
+        (c.ball.clientWidth || c.footprint) / c.footprint));
+      return { x: center.x, y: center.y, r: c.r * scale };
+    });
+    var breath = orbLinkBreath(t);
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    for (var leg = 0; leg < 2; leg++) {
+      var a = pts[leg], b = pts[leg + 1];
+      /* 渡る粒と同じ浅い弧に沿わせる */
+      var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 - 13;
+      var samples = 11;
+      for (var i = 0; i < samples; i++) {
+        var u = i / (samples - 1), iu = 1 - u;
+        var env = Math.pow(Math.sin(Math.PI * u), 1.0);
+        if (env < 0.03) continue; /* 玉の中では橋を重ねない */
+        var x = iu * iu * a.x + 2 * iu * u * mx + u * u * b.x;
+        var y = iu * iu * a.y + 2 * iu * u * my + u * u * b.y;
+        var tx = 2 * iu * (mx - a.x) + 2 * u * (b.x - mx);
+        var ty = 2 * iu * (my - a.y) + 2 * u * (b.y - my);
+        var rAvg = a.r + (b.r - a.r) * u;
+        var wdt = rAvg * 2.0, hgt = rAvg * 1.65;
+        ctx.globalAlpha = 0.027 * env * breath;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(Math.atan2(ty, tx));
+        ctx.drawImage(spriteWarm, -wdt / 2, -hgt / 2, wdt, hgt);
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawOrbReflections(t) {
+    if ($("screen-water").hidden || typeof clusters === "undefined") return;
+    var geom = waterRingGeom();
+    var capY = geom ? geom.top - 16 : H;
+    var col = mixC(palColor("glow"), [255, 150, 118], warnMix);
+    /* 映り込みの居場所を先に集め、映り込み同士の間へ淡い
+       光のにじみを置いてから、それぞれの映り込みを描く */
+    var infos = [];
+    clusters.forEach(function (c, idx) {
+      if (c.isSheet) return;
+      var center = orbCenter(c.btn);
+      var scale = Math.max(0.68, Math.min(1.05,
+        (c.ball.clientWidth || c.footprint) / c.footprint));
+      var r = c.r * scale;
+      /* 本体の下端から暗い水面を挟んで映り込みを始める */
+      var topY = center.y + r + 17;
+      var len = Math.min(r * 0.82, capY - topY);
+      if (len < 6) return;
+      infos.push({ idx: idx, center: center, r: r, topY: topY, len: len });
+    });
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    ensureSprites();
+    if (spriteWarm && infos.length >= 3) {
+      var breath = orbLinkBreath(t);
+      for (var leg = 0; leg < 2; leg++) {
+        var ia = infos[leg], ib = infos[leg + 1];
+        var ya = ia.topY + ia.len * 0.32, yb = ib.topY + ib.len * 0.32;
+        var samples = 9;
+        for (var i = 0; i < samples; i++) {
+          var u = i / (samples - 1);
+          var env = Math.pow(Math.sin(Math.PI * u), 0.7);
+          if (env < 0.03) continue;
+          var x = ia.center.x + (ib.center.x - ia.center.x) * u;
+          var y = ya + (yb - ya) * u;
+          var wave = waveAt(x, y);
+          var rAvg = ia.r + (ib.r - ia.r) * u;
+          var wdt = rAvg * 2.1, hgt = 20 + rAvg * 0.16;
+          ctx.globalAlpha = 0.070 * env * breath
+            * clampV(wave.bright, 0.4, 1.2);
+          ctx.drawImage(spriteWarm,
+            x + wave.off * 0.35 - wdt / 2, y - hgt / 2, wdt, hgt);
+        }
+      }
+      ctx.globalAlpha = 1;
+    }
+    infos.forEach(function (info) {
+      var idx = info.idx, center = info.center;
+      var r = info.r, topY = info.topY, len = info.len;
+      var rows = 7;
+      for (var row = 0; row < rows; row++) {
+        var v = (row + 0.5) / rows;
+        var y = topY + v * len;
+        var wave = waveAt(center.x, y);
+        /* 下へ行くほど細く淡く。波の強い所では明暗が振れる */
+        var halfW = r * 0.54 * (1 - v * 0.42);
+        var a = 0.095 * (1 - v) * (1 - v * 0.35)
+          * clampV(wave.bright, 0.35, 1.25)
+          * (0.82 + 0.18 * Math.sin(t * 0.9 + idx * 2.1 + v * 3.2));
+        if (a <= 0.004) continue;
+        ctx.fillStyle = rgba(col, a);
+        ctx.beginPath();
+        ctx.ellipse(center.x + wave.off * 0.55, y,
+          Math.max(2, halfW), Math.max(1.1, len / rows * 0.95),
+          0, 0, Math.PI * 2);
+        ctx.fill();
+        /* 芯の細い瞬き。映り込みの中心だけ少し残す */
+        ctx.fillStyle = rgba(mixC(col, [255, 252, 240], 0.45), a * 0.45);
+        ctx.beginPath();
+        ctx.ellipse(center.x + wave.off * 0.7, y,
+          Math.max(1.2, halfW * 0.42), Math.max(0.7, len / rows * 0.50),
           0, 0, Math.PI * 2);
         ctx.fill();
       }
@@ -8052,6 +8402,15 @@
                             burst2Done} */
   var waterCelebEnv = 0; /* 演出の盛り上がり具合 0〜1 */
   var waterMoonPulse = 0; /* 月明かりの強まり 0〜1 */
+  var waterSessionLayoutCache = { signature: "", info: null };
+  var waterPromptLevel = 0;
+  var waterPromptAlpha = 1;
+  var waterPromptAlphaTarget = 1;
+  var waterPromptCheckedAt = 0;
+  var waterPromptRippleAt = 0;
+  var waterPromptRippleSide = 0;
+  var waterBothFullWas = null;
+  var waterCelebrationWantedUntil = 0;
   /* 粒と光の輪の居場所は、玉の下の余白の下端（名前があった頃の
      文字の下端に当たる場所）と、その下に残した余白の上端の間の、
      水面の帯の中に置く。実測から決めるので、画面の高さや
@@ -8076,9 +8435,11 @@
     var orbs = document.querySelectorAll("#screen-water .orb");
     var bandTop = 0, bandBottom = 0;
     for (var i = 0; i < orbs.length; i++) {
-      /* ボタンの下端から、名前があった頃の下余白6pxを引く */
+      /* ボタンの下端から、名前があった頃の下余白6pxを引く。
+         玉の弧は映り込みと分けるため38px上げてあるが、輪と鶴の
+         位置は今のまま保つので、上げた分を戻して測る */
       bandTop = Math.max(bandTop,
-        orbs[i].getBoundingClientRect().bottom - 6);
+        orbs[i].getBoundingClientRect().bottom + 38 - 6);
     }
     bandTop = Math.round(bandTop);
     /* 帯の下端は、連なりの文字があった頃のその上端の場所。
@@ -8121,15 +8482,86 @@
     var day = isValidKey(entry.date) ? Number(entry.date.slice(8, 10)) : 0;
     return i * 37.7 + entry.ml * 0.613 + mins * 0.171 + day * 3.31;
   }
-  function waterGrainTarget(entry, i, n, geom) {
+  function waterSessionLayout(today, list) {
+    var cfg = waterConfigFromSettings(state.settings);
+    var signature = today + "|" + cfg.waterSessionGapMin + "|" +
+      list.map(function (entry) { return entry.time + ":" + entry.ml; }).join(",");
+    if (waterSessionLayoutCache.signature === signature &&
+        waterSessionLayoutCache.info) {
+      return waterSessionLayoutCache.info;
+    }
+    var info = waterSessionInfo(list, cfg.waterSessionGapMin);
+    waterSessionLayoutCache = { signature: signature, info: info };
+    return info;
+  }
+  function waterAssignmentForEntry(entry, today, list) {
+    var info = waterSessionLayout(today, list);
+    for (var i = 0; i < info.assignments.length; i++) {
+      if (info.assignments[i].entry === entry) {
+        return {
+          sessionIndex: info.assignments[i].sessionIndex,
+          sessionEntryIndex: info.assignments[i].sessionEntryIndex,
+          sessionCount: info.count
+        };
+      }
+    }
+    return { sessionIndex: 0, sessionEntryIndex: 0, sessionCount: 1 };
+  }
+  /* 粒の居場所。量が満ちる前は、同じ回の粒が近くに集まり、
+     新しい回は少し離れた集まりになる。集まりは玉の下の
+     水面の帯の中に収め、右の水滴列と鶴の場所には寄せない。
+     量が満ちると今まで通り光の輪へ集まる */
+  function waterGrainTarget(entry, i, n, geom, assignment) {
+    var today = entry && isValidKey(entry.date) ? entry.date : todayKey();
+    var list = waterDayList(state.water, today);
+    var place = assignment || waterAssignmentForEntry(entry, today, list);
+    var sessionCount = Math.max(1, place.sessionCount || 1);
+    var sessionIndex = Math.max(0, Math.min(sessionCount - 1,
+      place.sessionIndex || 0));
+    var within = Math.max(0, place.sessionEntryIndex || 0);
+    var centerX = geom.cx;
+    var centerY = geom.cy;
+    var spacing = geom.rx * 2.04;
+    if (sessionCount === 1) {
+      spacing = geom.rx * 1.15;
+    } else if (sessionCount <= 7) {
+      var u = sessionIndex / (sessionCount - 1) * 2 - 1;
+      spacing = geom.rx * 2.04 / (sessionCount - 1);
+      centerX = geom.cx + u * geom.rx * 1.02;
+      centerY = geom.cy - geom.ry * 0.10 +
+        Math.pow(Math.abs(u), 1.5) * geom.ry * 0.34;
+    } else {
+      /* 回が多い日は上下2段に分け、集まり同士が重なって
+         一つの塊に見えないようにする */
+      var cols = Math.ceil(sessionCount / 2);
+      var col = Math.floor(sessionIndex / 2);
+      var row = sessionIndex % 2;
+      var uu = cols <= 1 ? 0 : col / (cols - 1) * 2 - 1;
+      spacing = cols <= 1 ? geom.rx * 1.15
+        : geom.rx * 2.04 / (cols - 1);
+      centerX = geom.cx + uu * geom.rx * 1.02;
+      centerY = geom.cy + (row ? 1 : -1) * geom.ry * 0.62;
+    }
+    var clusterRx = sessionCount === 1
+      ? Math.min(42, geom.rx * 0.42)
+      : clampV(spacing * 0.34, 7, 20);
+    var clusterRy = sessionCount === 1
+      ? Math.min(9, geom.ry * 0.48)
+      : sessionCount > 7
+        ? clampV(spacing * 0.11, 3, 5.5)
+        : clampV(spacing * 0.16, 3.5, 8);
     var seed = waterGrainSeed(entry, i);
-    var ang = hash01(seed) * Math.PI * 2;
-    var rad = 0.30 + 0.70 * hash01(seed + 91.7);
-    /* 漂う粒も、玉の下の水面の帯の中で漂う */
-    var sx = geom.cx + Math.cos(ang) * geom.rx * 1.30 * rad;
-    var sy = geom.cy + Math.sin(ang) * geom.ry * 0.9 * rad;
-    sx = clampV(sx, 28, Math.max(28, W - 28));
-    sy = clampV(sy, geom.top + 10, Math.max(geom.top + 10, geom.bottom - 10));
+    var offsetX = 0, offsetY = 0;
+    if (within > 0) {
+      var ang = within * 2.399963 + hash01(seed + 17.3) * 0.8;
+      var rad = Math.min(1, 0.30 + 0.20 * Math.sqrt(within));
+      offsetX = Math.cos(ang) * clusterRx * rad;
+      offsetY = Math.sin(ang) * clusterRy * rad;
+    }
+    var sx = clampV(centerX + offsetX, 28,
+      Math.max(28, Math.min(W - 72, geom.cx + geom.rx * 1.28)));
+    var sy = clampV(centerY + offsetY, geom.top + 10,
+      Math.max(geom.top + 10, geom.bottom - 10));
     var ringAng = -Math.PI / 2 + (n > 0 ? i / n : 0) * Math.PI * 2;
     var rx2 = geom.cx + Math.cos(ringAng) * geom.rx * 0.72;
     var ry2 = geom.cy + Math.sin(ringAng) * geom.ry * 0.82;
@@ -8138,14 +8570,23 @@
   }
   function syncWaterVisuals(today, list) {
     var geom = W ? waterRingGeom() : null;
+    var layout = waterSessionLayout(today, list);
     var kept = [];
     list.forEach(function (entry, i) {
+      var assignment = {
+        sessionIndex: layout.assignments[i]
+          ? layout.assignments[i].sessionIndex : 0,
+        sessionEntryIndex: layout.assignments[i]
+          ? layout.assignments[i].sessionEntryIndex : 0,
+        sessionCount: layout.count
+      };
       var found = null;
       for (var j = 0; j < waterVisuals.length; j++) {
         if (waterVisuals[j].entry === entry) { found = waterVisuals[j]; break; }
       }
       if (!found) {
-        var target = geom ? waterGrainTarget(entry, i, list.length, geom) : null;
+        var target = geom
+          ? waterGrainTarget(entry, i, list.length, geom, assignment) : null;
         found = {
           entry: entry,
           x: target ? target.x : null, y: target ? target.y : null,
@@ -8156,6 +8597,9 @@
           dragY: 0, dragVy: 0, dragging: false
         };
       }
+      found.sessionIndex = assignment.sessionIndex;
+      found.sessionEntryIndex = assignment.sessionEntryIndex;
+      found.sessionCount = assignment.sessionCount;
       kept.push(found);
     });
     /* 今日の粒でなくなったもの（消した・日付が替わった）は沈む */
@@ -8188,20 +8632,79 @@
   function waterDisplayedMl(today) {
     return Math.max(0, waterDayMl(state.water, today) - waterPendingMl(today));
   }
+  function isWaterEntryPending(entry) {
+    for (var i = 0; i < waterVisuals.length; i++) {
+      var v = waterVisuals[i];
+      if (v.entry === entry && v.fall &&
+          (v.fall.phase === "gather" || v.fall.phase === "fall")) {
+        return true;
+      }
+    }
+    return false;
+  }
+  function waterDisplayedList(today) {
+    return waterDayList(state.water, today).filter(function (entry) {
+      return !isWaterEntryPending(entry);
+    });
+  }
+  function waterDisplayedSessionCount(today) {
+    var cfg = waterConfigFromSettings(state.settings);
+    return waterSessionInfo(waterDisplayedList(today),
+      cfg.waterSessionGapMin).count;
+  }
+  function waterFullState(today) {
+    var cfg = waterConfigFromSettings(state.settings);
+    var total = waterDisplayedMl(today);
+    var goal = waterGoalMl(state.weights, cfg.waterCoef);
+    var sessions = waterDisplayedSessionCount(today);
+    var amountFull = total > 0 && total >= goal;
+    var sessionFull = sessions >= cfg.waterSessionGoal;
+    return {
+      total: total, goal: goal, sessions: sessions,
+      sessionGoal: cfg.waterSessionGoal,
+      amountFull: amountFull, sessionFull: sessionFull,
+      bothFull: amountFull && sessionFull
+    };
+  }
+  function noteWaterMutationForCelebration() {
+    waterCelebrationWantedUntil = performance.now() + 2600;
+  }
+  function updateWaterPrompt(force) {
+    var nowMs = performance.now();
+    if (!force && nowMs - waterPromptCheckedAt < 900) return;
+    waterPromptCheckedAt = nowMs;
+    var now = new Date();
+    var today = dateKeyOf(now);
+    var cfg = waterConfigFromSettings(state.settings);
+    var info = waterPromptInfo(waterDayList(state.water, today), cfg,
+      now.getHours() * 60 + now.getMinutes());
+    waterPromptLevel = info.level;
+    waterPromptAlphaTarget = info.alpha;
+    if (els.waterDrops) {
+      els.waterDrops.classList.toggle("prompt", info.level >= 1);
+      els.waterDrops.classList.toggle("long-gap", info.level >= 2);
+    }
+    if (info.level < 2) waterPromptRippleAt = 0;
+  }
   function renderWaterCount() {
     var today = todayKey();
-    var total = waterDisplayedMl(today);
-    var goal = waterGoalMl(state.weights, state.settings.waterCoef);
-    var full = total >= goal;
+    var fullState = waterFullState(today);
+    var total = fullState.total;
+    var goal = fullState.goal;
     els.waterCount.textContent =
       waterCountText(total) + "/" + waterCountText(goal);
     /* 合計mlも○/○と同じ着水の瞬間に進む（totalは落下中の分を除いた表示量） */
     els.waterCountMl.textContent = "（" + total + "ml）";
     els.waterCount.setAttribute("aria-label",
       "今日の水の粒 " + waterCountText(total) + "、合計" + total + "ml" +
-      "、目安 " + waterCountText(goal) + (full ? "、満ちました" : ""));
-    els.waterCount.classList.toggle("full", full);
-    els.waterCountMl.classList.toggle("full", full);
+      "、目安 " + waterCountText(goal) +
+      "、" + fullState.sessions + "回、回数の目安" +
+      fullState.sessionGoal + "回" +
+      (fullState.bothFull ? "、量と回数が満ちました"
+        : fullState.amountFull ? "、量が満ちました"
+        : fullState.sessionFull ? "、回数が満ちました" : ""));
+    els.waterCount.classList.toggle("full", fullState.amountFull);
+    els.waterCountMl.classList.toggle("full", fullState.amountFull);
   }
   function renderWaterDrops() {
     var today = todayKey();
@@ -8210,6 +8713,7 @@
        数がその瞬間に減るようにするため */
     syncWaterVisuals(today, list);
     renderWaterCount();
+    updateWaterPrompt(true);
   }
   /* 目安に届いた瞬間。画面の文字は出さず、演出だけで伝える。
      画面全部の浮遊光が輪の中心へ集まって光ってから散る動きを、
@@ -8350,9 +8854,11 @@
   }
   function updateWaterGrains(dt, t) {
     var today = todayKey();
-    var total = waterDisplayedMl(today);
-    var goal = waterGoalMl(state.weights, state.settings.waterCoef);
-    var fullTarget = total >= goal && total > 0 ? 1 : 0;
+    var fullState = waterFullState(today);
+    var goal = fullState.goal;
+    /* 量が満ちたら今まで通り輪の姿になり、鶴もそばへ来る。
+       派手な演出だけは、量と回数の両方が満ちた瞬間に出す */
+    var fullTarget = fullState.amountFull ? 1 : 0;
     if (reducedMotion) {
       waterFullP = fullTarget;
       waterCraneP = fullTarget;
@@ -8362,10 +8868,49 @@
       waterCraneP += (fullTarget - waterCraneP) * Math.min(1, dt / 1.35);
       if (Math.abs(fullTarget - waterCraneP) < 0.002) waterCraneP = fullTarget;
     }
+    updateWaterPrompt(false);
+    waterPromptAlpha += (waterPromptAlphaTarget - waterPromptAlpha) *
+      Math.min(1, dt / 0.8);
+    if (Math.abs(waterPromptAlphaTarget - waterPromptAlpha) < 0.002) {
+      waterPromptAlpha = waterPromptAlphaTarget;
+    }
     if (!W || !H) return;
     var geom = waterRingGeom();
-    /* 満ちた演出の進み。満ちた状態でなくなったら静かに終える */
-    if (waterCeleb && !fullTarget) waterCeleb = null;
+    /* 記録・編集・削除で両方が満ちた瞬間だけ演出を始める。
+       開いたときに既に満ちている場合や、設定を変えて満ちた
+       場合は始めない。片方でも下回れば、次に両方が満ちた
+       ときにまた出る */
+    if (waterBothFullWas === null) {
+      waterBothFullWas = fullState.bothFull;
+    } else if (fullState.bothFull && !waterBothFullWas) {
+      if (performance.now() <= waterCelebrationWantedUntil) {
+        startWaterCelebration(geom);
+      }
+      waterCelebrationWantedUntil = 0;
+      waterBothFullWas = true;
+    } else {
+      waterBothFullWas = fullState.bothFull;
+    }
+    /* 長い空きでは、水滴の列からゆっくり波紋が時々広がる。
+       動きを減らす環境では波紋を出さず、水滴の光だけ残す */
+    if (waterPromptLevel >= 2 && !reducedMotion &&
+        typeof currentScreen !== "undefined" && currentScreen === "water" &&
+        !anySheetOpen() && performance.now() >= waterPromptRippleAt) {
+      var promptBtn = waterPromptRippleSide % 2
+        ? els.waterSmallBtn : els.waterDropBtn;
+      waterPromptRippleSide++;
+      if (promptBtn) {
+        var promptRect = promptBtn.getBoundingClientRect();
+        var promptX = promptRect.left + promptRect.width / 2;
+        var promptY = promptRect.bottom - 5;
+        addRipple(promptX, promptY, 0.34);
+        rings.push({ x: promptX, y: promptY, life: 0, maxLife: 1.35,
+          amount: 1, tinted: false, delay: 0 });
+      }
+      waterPromptRippleAt = performance.now() + rand(4200, 6200);
+    }
+    /* 満ちた演出の進み。量と回数のどちらかが下回ったら終える */
+    if (waterCeleb && !fullState.bothFull) waterCeleb = null;
     if (waterCeleb) {
       var celebAge = (performance.now() - waterCeleb.start) / 1000;
       if (celebAge >= waterCeleb.dur + 0.4) {
@@ -8409,7 +8954,11 @@
     }
     var n = waterVisuals.length;
     waterVisuals.forEach(function (v, i) {
-      var target = waterGrainTarget(v.entry, i, n, geom);
+      var target = waterGrainTarget(v.entry, i, n, geom, {
+        sessionIndex: v.sessionIndex || 0,
+        sessionEntryIndex: v.sessionEntryIndex || 0,
+        sessionCount: v.sessionCount || 1
+      });
       if (v.x === null || v.y === null) { v.x = target.x; v.y = target.y; }
       v.floatY = target.y;
       if (v.fall && v.fall.phase === "gather") {
@@ -8428,9 +8977,9 @@
         v.depth = 0;
         if (gp >= 1) {
           if (reducedMotion) {
-            /* 静かに着水。波紋・音・数・満ちた演出はこの瞬間 */
+            /* 静かに着水。波紋・音・数はこの瞬間。量と回数の
+               両方が満ちた演出は、次の更新で判定して始める */
             v.y = gf.landY;
-            var celebrateReduced = gf.celebrate;
             v.fall = null;
             v.jellyV += 2.0;
             addRipple(v.x, gf.landY,
@@ -8439,10 +8988,6 @@
               amount: v.entry.ml <= 50 ? 1 : 2, tinted: false, delay: 0 });
             playWaterDrop(v.entry.ml);
             renderWaterCount();
-            if (celebrateReduced &&
-                waterDisplayedMl(todayKey()) >= goal) {
-              startWaterCelebration(geom);
-            }
           } else {
             gf.phase = "fall";
             gf.t = 0;
@@ -8515,12 +9060,9 @@
                 playWaterDrop(v.entry.ml, 0, f.flicked ? 1.25 : 1);
               }
               /* 数は着水のこの瞬間に増える。続けて落とした粒も、
-                 着水した順に増えていく */
+                 着水した順に増えていく。量と回数の両方が満ちた
+                 演出は、次の更新で判定して始める */
               renderWaterCount();
-              if (f.celebrate &&
-                  waterDisplayedMl(todayKey()) >= goal) {
-                startWaterCelebration(geom);
-              }
             }
           } else {
             /* 水の中。浮力のばね（水面が釣り合い）と抵抗で、
@@ -8954,8 +9496,9 @@
     if (!W || !H) return;
     var geom = waterRingGeom();
     var today = todayKey();
-    var total = waterDayMl(state.water, today);
-    var goal = waterGoalMl(state.weights, state.settings.waterCoef);
+    var fullState = waterFullState(today);
+    var total = fullState.total;
+    var goal = fullState.goal;
     var fillK = goal > 0 ? clampV(total / goal, 0, 1) : 0;
     if (total > 0) {
       /* 粒が多いほど水面の光が増える */
@@ -8979,28 +9522,62 @@
       ctx.restore();
     }
     drawWaterCelebration(t, geom, "under");
-    if (waterFullP > 0.02) {
-      /* 集まった粒を結ぶ小さな光の輪。中心は平均水面の高さに
-         固定し、上下には動かさない。明るさだけが呼吸のように
-         ゆっくり満ち引きし、満ちた演出の間は強く光る */
+    if (total > 0 || fullState.sessions > 0) {
+      /* 小さな光の輪は回数の目安だけ弧に分かれ、回が増える
+         ごとに弧が1つずつ光る。量の満ち方は輪全体の明るさで
+         示し、量が満ちると粒も輪へ集まる。中心は平均水面の
+         高さに固定し、上下には動かさない */
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
+      ctx.lineCap = "round";
       var ringCol = mixC(palColor("glow"), [205, 238, 255], 0.45);
+      var litCol = mixC(palColor("glow"), [255, 248, 220], 0.42);
       var ringBreath = reducedMotion ? 1
         : 0.92 + 0.08 * Math.sin(t * 0.85);
-      [[1, 0.42], [0.86, 0.20]].forEach(function (pass) {
+      var segmentCount = Math.max(1, fullState.sessionGoal);
+      var litCount = Math.min(segmentCount, fullState.sessions);
+      var segmentSpan = Math.PI * 2 / segmentCount;
+      var segmentGap = Math.min(0.10, segmentSpan * 0.18);
+      var amountGlow = 0.35 + 0.65 * fillK;
+      /* 量が満ちた姿では、内側にもう一重の淡い輪が添う */
+      if (waterFullP > 0.02) {
         ctx.strokeStyle = rgba(ringCol,
-          Math.min(0.95, pass[1] * ringBreath *
-            (1 + 1.5 * waterCelebEnv)) *
-          smooth01(waterFullP));
-        ctx.lineWidth = (pass[0] === 1 ? 1.6 : 3.2) +
-          waterCelebEnv * 1.4;
+          Math.min(0.62, 0.20 * ringBreath *
+            (1 + 1.5 * waterCelebEnv)) * smooth01(waterFullP));
+        ctx.lineWidth = 3.2 + waterCelebEnv * 1.4;
         ctx.beginPath();
         ctx.ellipse(geom.cx, geom.cy,
-          geom.rx * 0.72 * pass[0], geom.ry * 0.82 * pass[0],
+          geom.rx * 0.72 * 0.86, geom.ry * 0.82 * 0.86,
           0, 0, Math.PI * 2);
         ctx.stroke();
-      });
+      }
+      for (var seg = 0; seg < segmentCount; seg++) {
+        var segStart = -Math.PI / 2 + seg * segmentSpan + segmentGap / 2;
+        var segEnd = -Math.PI / 2 + (seg + 1) * segmentSpan - segmentGap / 2;
+        var lit = seg < litCount;
+        ctx.strokeStyle = rgba(lit ? litCol : ringCol,
+          lit
+            ? Math.min(0.96, (0.34 + 0.42 * amountGlow) * ringBreath *
+                (1 + 1.25 * waterCelebEnv))
+            : (0.07 + 0.16 * amountGlow) * ringBreath);
+        ctx.lineWidth = (lit ? 2.0 : 1.25) + waterCelebEnv * 1.2;
+        ctx.beginPath();
+        ctx.ellipse(geom.cx, geom.cy,
+          geom.rx * 0.72, geom.ry * 0.82,
+          0, segStart, segEnd);
+        ctx.stroke();
+        if (lit) {
+          ctx.strokeStyle = rgba([255, 252, 240],
+            Math.min(0.72, 0.24 * ringBreath *
+              (1 + 1.4 * waterCelebEnv)));
+          ctx.lineWidth = 0.8;
+          ctx.beginPath();
+          ctx.ellipse(geom.cx, geom.cy,
+            geom.rx * 0.72, geom.ry * 0.82,
+            0, segStart, segEnd);
+          ctx.stroke();
+        }
+      }
       ctx.restore();
     }
     waterSinking.forEach(function (g) {
@@ -9030,7 +9607,8 @@
           : gathering ? 0.55 + 0.57 * gatherK : 1) *
           (1 + 0.17 * waterCelebEnv *
             (0.6 + 0.4 * Math.sin(t * 6.2 + v.phase))),
-        diveAlpha * (gathering ? 0.12 + 0.88 * gatherK : 1),
+        diveAlpha * (gathering ? 0.12 + 0.88 * gatherK
+          : falling ? 1 : waterPromptAlpha),
         t, v.phase, {
           jelly: (v.jelly || 0) + clampV(dragY, 0, 14) * 0.018,
           depth: v.dive
@@ -9527,12 +10105,19 @@
     drawMoonCloud(t, moon, moonR);
     drawMoonBeamCloud(t, moon, moonR);
 
+    /* 真ん中の空の薄い雲の層。山と月の帯の後ろに置く */
+    drawMidSkyCloud(t);
+
     /* 山と海 */
     drawMountains(t, moon);
     drawWater(t, moon);
     drawStarReflections(t);
     drawShootingStarReflection(t);
     drawStackReflection(t);
+    /* 玉の映り込みは本体と暗い水面を挟んで短く淡く */
+    drawOrbReflections(t);
+    /* 玉と玉の間の淡い光の橋 */
+    drawOrbLink(t);
     /* 月明かりの帯は稜線を越えて水面へ届くので、山と海の手前に */
     drawMoonBeam(t, moon, moonR);
     /* 水面の手前の霧。映り込みと月の道の上を薄く流れる */
@@ -9658,11 +10243,17 @@
       m.x += Math.sin(m.sway) * 9 * dt;
       if (!m.claim && !m.celeb &&
           (m.y < -12 || m.x < -12 || m.x > W + 12)) {
+        var keepFerry = m.ferry;
         motes[idx] = newMote(false);
+        motes[idx].ferry = keepFerry;
         m = motes[idx];
       }
       var disp = moteDisplay(m);
       var tw = 0.55 + 0.45 * Math.sin(t * 1.6 + m.sway * 2);
+      /* 渡る粒は瞬きの谷でも消え切らず、つながりが途切れない */
+      if (m.ferry && !m.claim && !m.celeb) {
+        tw = 0.80 + 0.20 * Math.sin(t * 1.6 + m.sway * 2);
+      }
       var mr = Math.max(0.01, m.r * 4 * disp.r);
       var g = ctx.createRadialGradient(disp.x, disp.y, 0,
         disp.x, disp.y, mr);
@@ -9802,7 +10393,7 @@
     if (document.body.classList.contains("screen-switching")) return;
     if (anySheetOpen()) return;
     if (e.target && e.target.closest && e.target.closest(
-        ".water-drops, .tabbar, #undoBtn, .backdrop, .page-hit, #todayChip, .day-turn")) return;
+        ".water-drops, .tabbar, #undoBtn, .backdrop, .page-hit, .page-time, #todayChip, .day-turn")) return;
     var hit = waterGrainHit(e.clientX, e.clientY);
     if (!hit) return;
     var now = waterEventTime(e);
@@ -10096,6 +10687,129 @@
   });
   els.todayChip.addEventListener("click", function () { openDaySheet(todayKey()); });
 
+  /* ---------- 水の粒の日の控え ----------
+     日が替わるときに、その日の目安・合計・回数・一番長く
+     空いた時間を控える。後で設定を変えても控えのある過去の
+     日は書き換わらず、過去の日の粒を直したときだけ、その日
+     の控えを元の数え方で計算し直す。控えのない過去の日は
+     今の設定で計算して表示する */
+  function currentWaterConfig() {
+    return waterConfigFromSettings(state.settings);
+  }
+  function initializeWaterSummaryTracking(today) {
+    today = today || todayKey();
+    var changed = false;
+    if (!isValidKey(state.waterSummarySince)) {
+      var summaryKeys = Object.keys(state.waterDaySummaries || {}).sort();
+      state.waterSummarySince = summaryKeys.length ? summaryKeys[0] : today;
+      changed = true;
+    }
+    if (!isValidKey(state.waterSummaryThrough)) {
+      var hasSummaries = Object.keys(state.waterDaySummaries || {}).length > 0;
+      state.waterSummaryThrough = hasSummaries ||
+          state.waterSummarySince >= today
+        ? addDaysKey(today, -1)
+        : addDaysKey(state.waterSummarySince, -1);
+      changed = true;
+    }
+    return changed;
+  }
+  function refreshWaterDaySummary(key, opts) {
+    opts = opts || {};
+    if (!isValidKey(key)) return null;
+    if (key >= todayKey()) {
+      if (state.waterDaySummaries[key]) delete state.waterDaySummaries[key];
+      return null;
+    }
+    var existing = state.waterDaySummaries[key] || null;
+    var cfg = opts.config
+      ? sanitizeWaterSettings(opts.config)
+      : existing && existing.config
+        ? sanitizeWaterSettings(existing.config)
+        : currentWaterConfig();
+    var goalMl = opts.goalMl !== undefined && opts.goalMl !== null
+      ? opts.goalMl
+      : existing && isFinite(Number(existing.goalMl))
+        ? Number(existing.goalMl)
+        : waterGoalMlForDay(state.weights, cfg.waterCoef, key);
+    var summary = computeWaterDaySummary(
+      waterDayList(state.water, key), goalMl, cfg);
+    state.waterDaySummaries[key] = summary;
+    return summary;
+  }
+  function finalizeWaterDaySummaries(today) {
+    today = today || todayKey();
+    var changed = initializeWaterSummaryTracking(today);
+    Object.keys(state.waterDaySummaries || {}).forEach(function (key) {
+      if (key >= today) {
+        delete state.waterDaySummaries[key];
+        changed = true;
+      }
+    });
+    var yesterday = addDaysKey(today, -1);
+    var start = state.waterSummarySince;
+    var afterThrough = addDaysKey(state.waterSummaryThrough, 1);
+    if (afterThrough > start) start = afterThrough;
+    if (start <= yesterday) {
+      for (var key = start; key <= yesterday; key = addDaysKey(key, 1)) {
+        if (!state.waterDaySummaries[key]) {
+          var cfg = currentWaterConfig();
+          state.waterDaySummaries[key] = computeWaterDaySummary(
+            waterDayList(state.water, key),
+            waterGoalMlForDay(state.weights, cfg.waterCoef, key), cfg);
+          changed = true;
+        }
+      }
+      if (state.waterSummaryThrough < yesterday) {
+        state.waterSummaryThrough = yesterday;
+        changed = true;
+      }
+    }
+    if (changed) saveState();
+    return changed;
+  }
+  function waterDayInfo(key, now) {
+    now = now || new Date();
+    var today = dateKeyOf(now);
+    var list = waterDayList(state.water, key);
+    var summary = key < today ? state.waterDaySummaries[key] || null : null;
+    var cfg = summary && summary.config
+      ? sanitizeWaterSettings(summary.config)
+      : currentWaterConfig();
+    var sessions = waterSessionInfo(list, cfg.waterSessionGapMin);
+    var totalMl = waterDayMl(state.water, key);
+    var goalMl = waterGoalMlForDay(state.weights,
+      state.settings.waterCoef, key);
+    var summaryGoalMl = summary && isFinite(Number(summary.goalMl))
+      ? Number(summary.goalMl) : null;
+    var sessionCount = summary && isFinite(Number(summary.sessionCount))
+      ? Number(summary.sessionCount) : sessions.count;
+    var sessionGoal = summary && isFinite(Number(summary.sessionGoal))
+      ? Number(summary.sessionGoal) : cfg.waterSessionGoal;
+    var nowMinutes = now.getHours() * 60 + now.getMinutes();
+    return {
+      key: key,
+      list: list,
+      summary: summary,
+      config: cfg,
+      totalMl: totalMl,
+      goalMl: goalMl,
+      summaryGoalMl: summaryGoalMl,
+      amountFull: totalMl > 0 &&
+        totalMl >= (summaryGoalMl === null ? goalMl : summaryGoalMl),
+      sessionCount: sessionCount,
+      sessionGoal: sessionGoal,
+      sessionFull: sessionCount >= sessionGoal,
+      lastTime: sessions.lastTime,
+      longestGapMin: summary && isFinite(Number(summary.longestGapMin))
+        ? Number(summary.longestGapMin)
+        : waterLongestGapMin(list, cfg, key === today ? nowMinutes : null),
+      buckets: waterBucketSummary(list, cfg),
+      prompt: key === today
+        ? waterPromptInfo(list, cfg, nowMinutes) : null
+    };
+  }
+
   /* ---------- 水の粒の記録 ----------
      水面の右寄りに浮かぶ水滴をタップすると、その粒が浮かぶ
      位置の水面の少し上で光の粒が集まって雫になり、ゆっくり
@@ -10110,11 +10824,11 @@
     var date = isValidKey(opts.date) ? opts.date : dateKeyOf(now);
     var time = isValidTime(opts.time) ? opts.time : timeOf(now);
     var today = todayKey();
-    var beforeMl = date === today ? waterDayMl(state.water, today) : 0;
-    var goal = waterGoalMl(state.weights, state.settings.waterCoef);
     var entry = { date: date, time: time, ml: Math.round(ml) };
     state.water.push(entry);
     sortWater(state.water);
+    if (date < today) refreshWaterDaySummary(date);
+    if (date === today) noteWaterMutationForCelebration();
     saveState();
     var spawnedGather = false;
     if (date === today && opts.fromEl && W) {
@@ -10131,7 +10845,8 @@
       var entryIndex = todayList.indexOf(entry);
       var target0 = waterGrainTarget(entry,
         entryIndex < 0 ? todayList.length - 1 : entryIndex,
-        todayList.length, geom0);
+        todayList.length, geom0,
+        waterAssignmentForEntry(entry, today, todayList));
       var landY0 = clampV(target0.y, geom0.top + 12, geom0.bottom - 28);
       var gatherY0 = landY0 - (reducedMotion ? 14 : 42);
       var grainR0 = waterGrainRadius(entry.ml);
@@ -10151,8 +10866,7 @@
           motes: [], gathered: true,
           gravity: 1100,
           landY: landY0, resurfaced: false,
-          vx: 0, vy: 0,
-          celebrate: beforeMl < goal && beforeMl + entry.ml >= goal
+          vx: 0, vy: 0
         }
       };
       /* 新しい粒を出すのではなく、雫ができる場所の周辺に
@@ -10200,9 +10914,6 @@
       var geom = W ? waterRingGeom() : { cx: W / 2, cy: H * 0.6 };
       addRipple(geom.cx, geom.cy, entry.ml <= 50 ? 0.28 : 0.45);
       playWaterDrop(entry.ml);
-      if (beforeMl < goal && beforeMl + entry.ml >= goal) {
-        startWaterCelebration(geom);
-      }
     }
     if (date !== today) toast("水の粒を落としました");
     return entry;
@@ -10221,7 +10932,10 @@
       entry: entry, key: entry.date,
       x: visual ? visual.drawX : null, y: visual ? visual.drawY : null
     };
+    var removedDate = entry.date;
     state.water.splice(index, 1);
+    if (removedDate < todayKey()) refreshWaterDaySummary(removedDate);
+    if (removedDate === todayKey()) noteWaterMutationForCelebration();
     saveState();
     refresh(); /* 粒は水面で静かに沈んで消える */
     renderCalendar();
@@ -10239,6 +10953,8 @@
     waterSinking = waterSinking.filter(function (g) {
       return g.entry !== r.entry;
     });
+    if (r.entry.date < todayKey()) refreshWaterDaySummary(r.entry.date);
+    if (r.entry.date === todayKey()) noteWaterMutationForCelebration();
     saveState();
     refresh();
     renderCalendar();
@@ -10389,23 +11105,28 @@
     if (waterEditingEntry) {
       var entry = waterEditingEntry;
       var editToday = todayKey();
-      var editBeforeMl = waterDayMl(state.water, editToday);
-      var editGoal = waterGoalMl(state.weights, state.settings.waterCoef);
-      var editReturnKey = waterReturnDayKey;
+      var oldDate = entry.date;
+      var beforeBothFull = waterFullState(editToday).bothFull;
       entry.date = date;
       entry.time = time;
       entry.ml = ml;
       sortWater(state.water);
+      if (oldDate < editToday) refreshWaterDaySummary(oldDate);
+      if (date < editToday && date !== oldDate) {
+        refreshWaterDaySummary(date);
+      }
+      if (oldDate === editToday || date === editToday) {
+        noteWaterMutationForCelebration();
+      }
       saveState();
       closeWaterSheet();
       refresh();
       renderCalendar();
       checkUndoStillValid();
-      /* 直したことで目安に届いたら、落としたときと同じ演出 */
-      if (!editReturnKey && date === editToday &&
-          editBeforeMl < editGoal &&
-          waterDayMl(state.water, editToday) >= editGoal && W) {
-        startWaterCelebration(waterRingGeom());
+      /* 直したことで量と回数の両方が満ちたら、落としたときと
+         同じ演出を更新処理で始める */
+      if (!beforeBothFull && waterFullState(editToday).bothFull) {
+        /* 知らせの札は出さず、演出だけで伝える */
       } else {
         toast("水の粒を保存しました");
       }
@@ -13983,8 +14704,10 @@
         return String.fromCharCode(ch.charCodeAt(0) - 0xFEE0);
       })
       .replace(/[．。、]/g, ".")
+      .replace(/：/g, ":")
       .replace(/[－−]/g, "-")
       .replace(/＋/g, "+")
+      .replace(/[ｈＨ]/g, "h")
       .replace(/[ 　]/g, "");
   }
   function updateTideSheetHint() {
@@ -15020,7 +15743,8 @@
       }
       /* 水は粒の点ではなく、その日の合計を小さく「（○ml）」と
          書く。その日の目安に届いた日は金色。水のない日は空 */
-      var waterMl = waterDayMl(state.water, key);
+      var waterInfo = waterDayInfo(key);
+      var waterMl = waterInfo.totalMl;
       var waterFull = waterMl > 0 && waterMl >=
         waterGoalMlForDay(state.weights, state.settings.waterCoef, key);
       var waterText = waterMl
@@ -15032,7 +15756,8 @@
           ? "、光" + list.length + "件（" + list.map(function (rec) { return AMOUNT_NAMES[rec.amount] + " " + rec.time; }).join("、") + "）"
           : "、光なし") +
         (waterMl
-          ? "、水" + waterMl + "ml" + (waterFull ? "、満ちた日" : "")
+          ? "、水" + waterMl + "ml、" + waterInfo.sessionCount + "回" +
+            (waterFull ? "、満ちた日" : "")
           : "") +
         (warnDay ? "、赤い光の日" : "");
       html += '<button class="' + cls + '" type="button" data-key="' + key + '"' +
@@ -15143,12 +15868,20 @@
       '<div class="review-stat"><strong>' + formatGap(sum.avgGap) + "</strong><span>ともしび以上の<br>平均の間隔</span></div>" +
       "</div>";
 
+    var reviewNow = new Date();
     var waterSum = waterPeriodSummary(state.water, state.weights,
-      state.settings.waterCoef, today, days, mode);
+      state.settings.waterCoef, today, days, mode, {
+        summaries: state.waterDaySummaries,
+        config: currentWaterConfig(),
+        nowMinutes: reviewNow.getHours() * 60 + reviewNow.getMinutes()
+      });
     html += '<p class="review-water">水の粒　' + (waterSum.totalMl
       ? "<strong>" + waterPhrase(waterSum.totalMl) + "</strong>" +
         '<span class="review-water-ml">（' + waterSum.totalMl + "ml）</span>・満ちた日 " +
-        waterSum.reachedDays + "日"
+        waterSum.reachedDays + "日" +
+        (waterSum.longestGapMin !== null
+          ? "・一番長く空いた " + formatWaterDuration(waterSum.longestGapMin)
+          : "")
       : "まだ浮かんでいません") + "</p>";
 
     if (sum.hasBefore) {
@@ -15233,6 +15966,101 @@
     els.dayBackdrop.hidden = true;
     daySheetKey = null;
   }
+  function buildWaterTimeline(info, isToday, now) {
+    var cfg = info.config;
+    var startMin = waterTimeToMinutes(cfg.waterWatchStart);
+    var endMin = waterTimeToMinutes(cfg.waterWatchEnd);
+    var span = Math.max(1, endMin - startMin);
+    var wrap = document.createElement("div");
+    wrap.className = "water-timeline";
+    wrap.setAttribute("role", "img");
+    var bucketText = info.buckets.map(function (bucket) {
+      return bucket.startTime + "から" + bucket.endTime + "まで" +
+        bucket.ml + "ミリリットル";
+    }).join("、");
+    var pointText = info.list.length
+      ? info.list.map(function (entry) {
+          return entry.time + "に" + entry.ml + "ミリリットル";
+        }).join("、")
+      : "粒はありません";
+    wrap.setAttribute("aria-label",
+      "水の粒の時間の帯。" + cfg.waterWatchStart + "から" +
+      cfg.waterWatchEnd + "まで。" + bucketText + "。" + pointText +
+      "。一番長く空いた時間は" +
+      formatWaterDuration(info.longestGapMin) + "です");
+    var plot = document.createElement("div");
+    plot.className = "water-timeline-plot";
+    plot.setAttribute("aria-hidden", "true");
+    var maxMl = info.buckets.reduce(function (max, bucket) {
+      return Math.max(max, bucket.ml);
+    }, 0);
+    info.buckets.forEach(function (bucket) {
+      var bucketEl = document.createElement("span");
+      bucketEl.className = "water-timeline-bucket";
+      bucketEl.style.left = ((bucket.startMin - startMin) / span * 100) + "%";
+      bucketEl.style.width = ((bucket.endMin - bucket.startMin) / span * 100) + "%";
+      bucketEl.style.height = "47px";
+      var barH = bucket.ml > 0 && maxMl > 0
+        ? Math.max(4, bucket.ml / maxMl * 38) : 2;
+      var bar = document.createElement("span");
+      bar.className = "water-timeline-bar" + (bucket.ml ? "" : " empty");
+      bar.style.height = barH + "px";
+      bucketEl.appendChild(bar);
+      if (bucket.ml > 0 && info.buckets.length <= 10) {
+        var mlLabel = document.createElement("span");
+        mlLabel.className = "water-timeline-ml";
+        mlLabel.style.bottom = (barH + 3) + "px";
+        mlLabel.textContent = bucket.ml;
+        bucketEl.appendChild(mlLabel);
+      }
+      plot.appendChild(bucketEl);
+    });
+    var axis = document.createElement("span");
+    axis.className = "water-timeline-axis";
+    plot.appendChild(axis);
+    if (isToday) {
+      var nowMin = now.getHours() * 60 + now.getMinutes();
+      if (nowMin >= startMin && nowMin < endMin) {
+        var nowEl = document.createElement("span");
+        nowEl.className = "water-timeline-now";
+        nowEl.style.left = ((nowMin - startMin) / span * 100) + "%";
+        plot.appendChild(nowEl);
+      }
+    }
+    info.list.forEach(function (entry) {
+      var mins = waterTimeToMinutes(entry.time);
+      var point = document.createElement("span");
+      var size = Math.min(15, 7 + Math.sqrt(entry.ml / WATER_GRAIN_ML) * 5);
+      point.className = "water-timeline-point" +
+        (mins < startMin || mins >= endMin ? " outside" : "");
+      point.style.left = (Math.max(0, Math.min(1,
+        (mins - startMin) / span)) * 100) + "%";
+      point.style.width = size + "px";
+      point.style.height = size + "px";
+      plot.appendChild(point);
+    });
+    wrap.appendChild(plot);
+    var labels = document.createElement("div");
+    labels.className = "water-timeline-labels";
+    labels.setAttribute("aria-hidden", "true");
+    var labelEvery = info.buckets.length <= 8
+      ? 1 : Math.ceil(info.buckets.length / 6);
+    info.buckets.forEach(function (bucket, index) {
+      if (index % labelEvery !== 0) return;
+      var label = document.createElement("span");
+      label.className = "water-timeline-label";
+      label.style.left = ((bucket.startMin - startMin) / span * 100) + "%";
+      label.textContent = bucket.startTime;
+      labels.appendChild(label);
+    });
+    var endLabel = document.createElement("span");
+    endLabel.className = "water-timeline-label";
+    endLabel.style.left = "100%";
+    endLabel.textContent = cfg.waterWatchEnd;
+    labels.appendChild(endLabel);
+    wrap.appendChild(labels);
+    return wrap;
+  }
   function renderDaySheet() {
     var key = daySheetKey;
     if (!key) return;
@@ -15307,21 +16135,44 @@
     });
     /* その日の水の粒。粒をタップで記録シートへ（時刻・量の調整） */
     els.dayWater.innerHTML = "";
-    var waterList = waterDayList(state.water, key);
-    var waterTotal = waterDayMl(state.water, key);
-    var waterGoal = waterGoalMlForDay(state.weights,
-      state.settings.waterCoef, key);
+    var waterNow = new Date();
+    var waterInfo = waterDayInfo(key, waterNow);
+    var waterList = waterInfo.list;
+    var waterTotal = waterInfo.totalMl;
     var wHead = document.createElement("p");
     wHead.className = "day-water-head";
     wHead.textContent = "水の粒";
     els.dayWater.appendChild(wHead);
     var wSub = document.createElement("p");
     wSub.className = "day-water-sub";
-    wSub.textContent = waterTotal
-      ? (isToday ? "今日は" : "この日は") + waterPhrase(waterTotal) +
-        (waterTotal >= waterGoal ? "・満ちました" : "")
-      : "まだ粒がありません";
+    if (waterTotal) {
+      wSub.textContent = (isToday ? "今日は" : "この日は") +
+        waterPhrase(waterTotal) + "（" + waterTotal + "ml）・" +
+        waterInfo.sessionCount + "回" +
+        (waterInfo.amountFull && waterInfo.sessionFull
+          ? "・量と回数が満ちました"
+          : waterInfo.amountFull ? "・量が満ちました"
+          : waterInfo.sessionFull ? "・回数が満ちました" : "");
+      if (isToday && waterInfo.prompt) {
+        wSub.textContent += "・最後の粒から" +
+          formatWaterDuration(waterInfo.prompt.elapsedMin);
+      } else if (!isToday) {
+        wSub.textContent += "・一番長く空いた " +
+          formatWaterDuration(waterInfo.longestGapMin);
+      }
+    } else if (isToday && waterInfo.prompt && waterInfo.prompt.inWatch) {
+      wSub.textContent = "まだ粒がありません・" +
+        waterInfo.config.waterWatchStart + "から" +
+        formatWaterDuration(waterInfo.prompt.elapsedMin);
+    } else if (isToday) {
+      wSub.textContent = "まだ粒がありません・見守りは" +
+        waterInfo.config.waterWatchStart + "〜" +
+        waterInfo.config.waterWatchEnd;
+    } else {
+      wSub.textContent = "まだ粒がありません";
+    }
     els.dayWater.appendChild(wSub);
+    els.dayWater.appendChild(buildWaterTimeline(waterInfo, isToday, waterNow));
     /* 消した粒の知らせと復元は、一覧の中で完結させる */
     if (waterRestore && waterRestore.key === key) {
       var restoreRow = document.createElement("div");
@@ -15515,6 +16366,225 @@
       saveState(); refresh(); renderCalendar();
     }
   });
+  /* 水の粒の回数・間隔・見守る時間帯の設定。ステッパーと
+     直接入力の両方で変えられ、半角・全角どちらでも打てる。
+     促し・長い空き・区切りは時間で出し、「120分」と打っても
+     読める。設定を変えても、控えのある過去の日は書き換わらない */
+  function formatWaterSettingHours(mins) {
+    var hours = Math.round(Number(mins) / 15) / 4;
+    return hours % 1 === 0 ? String(hours)
+      : String(Math.round(hours * 100) / 100).replace(/0$/, "");
+  }
+  function renderWaterSettings() {
+    var cfg = currentWaterConfig();
+    var fields = [
+      [els.waterSessionGoal, String(cfg.waterSessionGoal),
+        els.waterSessionGoalMinus, cfg.waterSessionGoal <= 1,
+        els.waterSessionGoalPlus, cfg.waterSessionGoal >= 20],
+      [els.waterSessionGap, String(cfg.waterSessionGapMin),
+        els.waterSessionGapMinus, cfg.waterSessionGapMin <= 1,
+        els.waterSessionGapPlus, cfg.waterSessionGapMin >= 240],
+      [els.waterPromptAfter, formatWaterSettingHours(cfg.waterPromptAfterMin),
+        els.waterPromptAfterMinus, cfg.waterPromptAfterMin <= 15,
+        els.waterPromptAfterPlus, cfg.waterPromptAfterMin >= 720],
+      [els.waterLongGap, formatWaterSettingHours(cfg.waterLongGapMin),
+        els.waterLongGapMinus, cfg.waterLongGapMin <= 15,
+        els.waterLongGapPlus, cfg.waterLongGapMin >= 720],
+      [els.waterWatchStart, cfg.waterWatchStart,
+        els.waterWatchStartMinus,
+        waterTimeToMinutes(cfg.waterWatchStart) <= 0,
+        els.waterWatchStartPlus,
+        waterTimeToMinutes(cfg.waterWatchStart) >=
+          waterTimeToMinutes(cfg.waterWatchEnd) - 30],
+      [els.waterWatchEnd, cfg.waterWatchEnd,
+        els.waterWatchEndMinus,
+        waterTimeToMinutes(cfg.waterWatchEnd) <=
+          waterTimeToMinutes(cfg.waterWatchStart) + 30,
+        els.waterWatchEndPlus,
+        waterTimeToMinutes(cfg.waterWatchEnd) >= 23 * 60 + 59],
+      [els.waterBucket, formatWaterSettingHours(cfg.waterBucketMin),
+        els.waterBucketMinus, cfg.waterBucketMin <= 15,
+        els.waterBucketPlus, cfg.waterBucketMin >= 360]
+    ];
+    fields.forEach(function (field) {
+      var input = field[0];
+      if (input && document.activeElement !== input) {
+        input.value = field[1];
+        input.placeholder = field[1];
+        input.dataset.lastValid = field[1];
+      }
+      if (field[2]) field[2].disabled = !!field[3];
+      if (field[4]) field[4].disabled = !!field[5];
+    });
+  }
+  function setWaterSetting(key, value) {
+    var cfg = currentWaterConfig();
+    cfg[key] = value;
+    if (key === "waterPromptAfterMin" &&
+        cfg.waterPromptAfterMin > cfg.waterLongGapMin) {
+      cfg.waterLongGapMin = cfg.waterPromptAfterMin;
+    }
+    if (key === "waterLongGapMin" &&
+        cfg.waterLongGapMin < cfg.waterPromptAfterMin) {
+      cfg.waterPromptAfterMin = cfg.waterLongGapMin;
+    }
+    var startMin = waterTimeToMinutes(cfg.waterWatchStart);
+    var endMin = waterTimeToMinutes(cfg.waterWatchEnd);
+    if (key === "waterWatchStart" && startMin > endMin - 30) {
+      cfg.waterWatchStart = waterMinutesToTime(endMin - 30);
+    }
+    if (key === "waterWatchEnd" && endMin < startMin + 30) {
+      cfg.waterWatchEnd = waterMinutesToTime(startMin + 30);
+    }
+    applyWaterSettings(cfg);
+    saveState();
+    refresh();
+    renderCalendar();
+    if (daySheetKey && !els.dayBackdrop.hidden) renderDaySheet();
+  }
+  function parseWaterSettingValue(raw, display) {
+    var text = toHalfWidthNumeric(raw || "").trim();
+    if (!text) return null;
+    var unit = null;
+    if (/分$/.test(text)) { unit = "min"; text = text.replace(/分$/, ""); }
+    else if (/(時間|h)$/i.test(text)) {
+      unit = "hour"; text = text.replace(/(時間|h)$/i, "");
+    } else if (/回$/.test(text)) {
+      unit = "count"; text = text.replace(/回$/, "");
+    }
+    var value = Number(text);
+    if (!isFinite(value)) return null;
+    if (display === "hour") {
+      if (unit === "min") return value;
+      if (unit === "hour" || value <= 12) return value * 60;
+      return value; /* 120 のように打ったら分として読む */
+    }
+    if (display === "min" && unit === "hour") return value * 60;
+    return value;
+  }
+  function bindWaterNumericSetting(input, minusBtn, plusBtn, options) {
+    if (!input) return;
+    function currentValue() {
+      return currentWaterConfig()[options.key];
+    }
+    function commitFromInput() {
+      var parsed = parseWaterSettingValue(input.value, options.display);
+      if (parsed === null) {
+        renderWaterSettings();
+        return;
+      }
+      var snap = options.snap || 1;
+      var value = Math.round(parsed / snap) * snap;
+      value = Math.max(options.min, Math.min(options.max, value));
+      setWaterSetting(options.key, value);
+      renderWaterSettings();
+    }
+    input.addEventListener("focus", function () {
+      input.dataset.lastValid = input.value;
+      input.placeholder = input.value;
+      input.value = "";
+    });
+    var composing = false;
+    input.addEventListener("compositionstart", function () {
+      composing = true;
+    });
+    input.addEventListener("compositionend", function () {
+      composing = false;
+      input.value = toHalfWidthNumeric(input.value || "");
+    });
+    input.addEventListener("input", function (e) {
+      if (composing || e.isComposing) return;
+      var converted = toHalfWidthNumeric(input.value || "");
+      if (converted !== input.value) input.value = converted;
+    });
+    input.addEventListener("blur", commitFromInput);
+    input.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { e.preventDefault(); input.blur(); }
+      else if (e.key === "Escape") { input.value = ""; input.blur(); }
+    });
+    bindStepperRepeat(minusBtn, function () {
+      setWaterSetting(options.key,
+        Math.max(options.min, currentValue() - options.step));
+    });
+    bindStepperRepeat(plusBtn, function () {
+      setWaterSetting(options.key,
+        Math.min(options.max, currentValue() + options.step));
+    });
+  }
+  function parseWaterWatchTime(raw) {
+    var text = toHalfWidthNumeric(raw || "").trim()
+      .replace(/時/g, ":").replace(/分/g, "");
+    var match = /^(\d{1,2}):(\d{1,2})$/.exec(text);
+    if (!match && /^\d{3,4}$/.test(text)) {
+      match = [text, text.slice(0, text.length - 2), text.slice(-2)];
+    }
+    if (!match && /^\d{1,2}$/.test(text)) match = [text, text, "0"];
+    if (!match) return null;
+    var hour = Number(match[1]), minute = Number(match[2]);
+    if (hour < 0 || hour > 23 || minute < 0 || minute > 59) return null;
+    return waterMinutesToTime(hour * 60 + minute);
+  }
+  function bindWaterWatchSetting(input, minusBtn, plusBtn, key) {
+    if (!input) return;
+    input.addEventListener("focus", function () {
+      input.dataset.lastValid = input.value;
+      input.placeholder = input.value;
+      input.value = "";
+    });
+    var composing = false;
+    input.addEventListener("compositionstart", function () {
+      composing = true;
+    });
+    input.addEventListener("compositionend", function () {
+      composing = false;
+      input.value = toHalfWidthNumeric(input.value || "");
+    });
+    input.addEventListener("input", function (e) {
+      if (composing || e.isComposing) return;
+      var converted = toHalfWidthNumeric(input.value || "");
+      if (converted !== input.value) input.value = converted;
+    });
+    input.addEventListener("blur", function () {
+      var parsed = parseWaterWatchTime(input.value);
+      if (parsed) setWaterSetting(key, parsed);
+      renderWaterSettings();
+    });
+    input.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { e.preventDefault(); input.blur(); }
+      else if (e.key === "Escape") { input.value = ""; input.blur(); }
+    });
+    bindStepperRepeat(minusBtn, function () {
+      var mins = waterTimeToMinutes(currentWaterConfig()[key]);
+      setWaterSetting(key, waterMinutesToTime(mins - 30));
+    });
+    bindStepperRepeat(plusBtn, function () {
+      var mins = waterTimeToMinutes(currentWaterConfig()[key]);
+      setWaterSetting(key, waterMinutesToTime(mins + 30));
+    });
+  }
+  bindWaterNumericSetting(els.waterSessionGoal,
+    els.waterSessionGoalMinus, els.waterSessionGoalPlus,
+    { key: "waterSessionGoal", min: 1, max: 20, step: 1, display: "count" });
+  bindWaterNumericSetting(els.waterSessionGap,
+    els.waterSessionGapMinus, els.waterSessionGapPlus,
+    { key: "waterSessionGapMin", min: 1, max: 240, step: 5, display: "min" });
+  bindWaterNumericSetting(els.waterPromptAfter,
+    els.waterPromptAfterMinus, els.waterPromptAfterPlus,
+    { key: "waterPromptAfterMin", min: 15, max: 720, step: 30,
+      snap: 15, display: "hour" });
+  bindWaterNumericSetting(els.waterLongGap,
+    els.waterLongGapMinus, els.waterLongGapPlus,
+    { key: "waterLongGapMin", min: 15, max: 720, step: 30,
+      snap: 15, display: "hour" });
+  bindWaterWatchSetting(els.waterWatchStart,
+    els.waterWatchStartMinus, els.waterWatchStartPlus, "waterWatchStart");
+  bindWaterWatchSetting(els.waterWatchEnd,
+    els.waterWatchEndMinus, els.waterWatchEndPlus, "waterWatchEnd");
+  bindWaterNumericSetting(els.waterBucket,
+    els.waterBucketMinus, els.waterBucketPlus,
+    { key: "waterBucketMin", min: 15, max: 360, step: 30,
+      snap: 15, display: "hour" });
+
   els.soundSwitch.addEventListener("click", function () {
     state.settings.sound = !state.settings.sound;
     saveState();
@@ -15621,7 +16691,12 @@
     }
     if (!pendingImport) { els.confirmBackdrop.hidden = true; return; }
     hideUndo();
+    waterCelebrationWantedUntil = 0;
     var hadWeights = state.weights.length > 0;
+    var existingSummaryKeys = {};
+    Object.keys(state.waterDaySummaries || {}).forEach(function (key) {
+      existingSummaryKeys[key] = true;
+    });
     var count = mergeRecords(state.records, pendingImport.records);
     var weightCount = mergeWeights(state.weights, pendingImport.weights || []);
     var waterCount = mergeWater(state.water, pendingImport.water || []);
@@ -15650,10 +16725,63 @@
       if (typeof pendingImport.settings.sound === "boolean") state.settings.sound = pendingImport.settings.sound;
       if (typeof pendingImport.settings.forceMotion === "boolean") state.settings.forceMotion = pendingImport.settings.forceMotion;
       if (typeof pendingImport.settings.tidePanelOpen === "boolean") state.settings.tidePanelOpen = pendingImport.settings.tidePanelOpen;
-      if (isFinite(Number(pendingImport.settings.waterCoef))) state.settings.waterCoef = sanitizeWaterCoef(pendingImport.settings.waterCoef);
+      /* 回数や間隔が入っていない古いファイルでは既定値にする */
+      applyWaterSettings(pendingImport.settings);
       /* 数え方が入っていない古いファイルでは「週と月で数える」にする */
       state.settings.reviewMode = pendingImport.settings.reviewMode || "calendar";
     }
+    /* 日の控えを統合する。既にある控えは元の数え方を保ち、
+       ファイル側だけにある控えはその数え方で、統合後の粒から
+       計算し直す。控えのない過去の日は今の設定で表示する */
+    var importToday = todayKey();
+    var incomingSummaries = pendingImport.waterDaySummaries || {};
+    var affectedSummaryKeys = {};
+    (pendingImport.water || []).forEach(function (entry) {
+      if (entry.date < importToday && existingSummaryKeys[entry.date]) {
+        affectedSummaryKeys[entry.date] = true;
+      }
+    });
+    Object.keys(incomingSummaries).forEach(function (key) {
+      if (key < importToday) affectedSummaryKeys[key] = true;
+    });
+    Object.keys(affectedSummaryKeys).forEach(function (key) {
+      if (existingSummaryKeys[key]) {
+        refreshWaterDaySummary(key);
+      } else if (incomingSummaries[key]) {
+        refreshWaterDaySummary(key, {
+          config: incomingSummaries[key].config,
+          goalMl: incomingSummaries[key].goalMl
+        });
+      }
+    });
+    if (isValidKey(pendingImport.waterSummarySince) &&
+        pendingImport.waterSummarySince <= importToday &&
+        (!isValidKey(state.waterSummarySince) ||
+         pendingImport.waterSummarySince < state.waterSummarySince)) {
+      state.waterSummarySince = pendingImport.waterSummarySince;
+    }
+    if (isValidKey(pendingImport.waterSummaryThrough)) {
+      var incomingThrough = pendingImport.waterSummaryThrough >= importToday
+        ? addDaysKey(importToday, -1)
+        : pendingImport.waterSummaryThrough;
+      if (!isValidKey(state.waterSummaryThrough) ||
+          incomingThrough > state.waterSummaryThrough) {
+        state.waterSummaryThrough = incomingThrough;
+      }
+    }
+    if (Object.keys(incomingSummaries).length &&
+        !isValidKey(pendingImport.waterSummarySince)) {
+      var earliestSummary = Object.keys(incomingSummaries).sort()[0];
+      if (!isValidKey(state.waterSummarySince) ||
+          earliestSummary < state.waterSummarySince) {
+        state.waterSummarySince = earliestSummary;
+      }
+      if (!isValidKey(state.waterSummaryThrough) ||
+          state.waterSummaryThrough < addDaysKey(importToday, -1)) {
+        state.waterSummaryThrough = addDaysKey(importToday, -1);
+      }
+    }
+    finalizeWaterDaySummaries(importToday);
     applyMotionSetting();
     /* 空の様子（雲と光の帯）も引き継ぐ。帯が出ている状態なら
        その見た目で復元し、水辺へ戻ったときに出続ける。帯の状態が
@@ -16047,6 +17175,7 @@
          含めてめくる（保存済みの最後の日が始点になる） */
       var stored = storedLastDay();
       var fromKey = (stored && dayTurnDays(stored, today) > 0) ? stored : prevDay;
+      finalizeWaterDaySummaries(today);
       refresh();
       renderCalendar();
       if (!reducedMotion && dayTurnWaitsForTap()) {
@@ -16066,6 +17195,7 @@
   /* ---------- 初期化 ---------- */
   updateSkyTimeTarget(true); /* 開いた時刻の空で始める */
   loadState();
+  finalizeWaterDaySummaries(todayKey());
   applyMotionSetting();
   /* 記録された空の様子を復元する。帯が出ていたなら、その見た目の
      まま水辺で出続け、タブを切り替えるまで終わらない。視差効果を
