@@ -7641,7 +7641,9 @@
      落ちて波紋が広がる余韻で終わる。枚数が少ないときは1枚を
      ゆっくりめくって余韻を長くし、枚数が多いときは頁が少しずつ
      ずれて次々にめくれるよう配分するので、空いた日数にかかわらず
-     全体は約5秒に収まる */
+     全体は約5秒に収まる。動きを減らす環境では省略せず、待ち状態
+     の角の光も呼吸させず、タップ後は頁と日付が静かに現れて
+     頁の音と一緒に薄れていく形にする */
   var LAST_DAY_KEY = "hikari-migiwa-last-day";
   var DAY_TURN_TOTAL_MS = 5000;
   var dayTurnState = null;
@@ -7757,20 +7759,27 @@
     st.elapsed = 0;
     st.lastNow = 0;
   }
-  /* 本番を待ち状態にするかどうか。音がオフなら待つ理由がないので
-     自動で始め、音の器が既に鳴っている場合（開いたまま日付が
-     替わったときなど）も自動で始める。アニメーションが出ない
-     環境では待ち状態にしない */
+  /* 本番を待ち状態にするかどうか。音がオンなら、開いたときも
+     開いたまま日付が替わったときも、まず待ち状態にして最初の
+     タップで始める。音の器が既に鳴っていても待ち状態にするので、
+     見ていない間に本番が始まって消費されることはない。音が
+     オフなら待つ理由がないので自動で始める。動きを減らす環境
+     でも本番は省略せず、頁が静かに現れて薄れていく形で出す */
   function dayTurnWaitsForTap() {
-    return !!(state.settings.sound && !reducedMotion &&
-      !(audioCtx && audioCtx.state === "running"));
+    return !!state.settings.sound;
   }
   function playDayTurnPages(pages, opts) {
     opts = opts || {};
-    if (!pages.length || reducedMotion || $("screen-water").hidden) return false;
+    if (!pages.length || $("screen-water").hidden) return false;
     finishDayTurn(true);
     var center = stackTopCenter();
+    var reduced = !!reducedMotion;
     var timing = dayTurnTiming(pages.length);
+    if (reduced) {
+      /* 動きを減らす環境では、めくりも飛行も粒子も出さず、
+         頁と日付が静かに現れて、頁の音と一緒に薄れていく */
+      timing = { hold: 400, flip: 1400, per: 1400, after: 600, total: 2400 };
+    }
     var visual = visualDayTurnPages(pages);
     var moon = moonPos();
     /* 1枚のめくり時間と、次がめくれ始めるまでのずれ。最後の頁が
@@ -7855,6 +7864,7 @@
       cx: center.x, cy: center.y,
       dateIndex: -1, afterStep: -1,
       waiting: !!opts.waitForTap, onStart: opts.onStart || null,
+      reduced: reduced,
       waitStart: performance.now(), cornerGlow: cornerGlow, hint: hint,
       cornerFadeStart: 0,
       onSkip: function (e) {
@@ -7939,8 +7949,10 @@
       var c = stackTopCenter();
       st.cx = c.x; st.cy = c.y;
       var fade = smootherStep(clampV((now - st.waitStart) / 700, 0, 1));
-      /* 角の明かりは約2.4秒周期でゆっくり呼吸する */
-      var breath = 0.5 - 0.5 * Math.cos((now - st.waitStart) / 2400 * Math.PI * 2);
+      /* 角の明かりは約2.4秒周期でゆっくり呼吸する。動きを減らす
+         環境では呼吸させず、静かに光ったままにする */
+      var breath = st.reduced ? 0.5
+        : 0.5 - 0.5 * Math.cos((now - st.waitStart) / 2400 * Math.PI * 2);
       items.forEach(function (item) {
         item.el.style.left = st.cx + "px";
         item.el.style.top = st.cy + "px";
@@ -7995,6 +8007,49 @@
       var t = st.elapsed;
       var tm = st.timing;
       if (t >= tm.total) { finishDayTurn(false); return; }
+      if (st.reduced) {
+        /* 静かな本番。頁の束と日付が現れて少し留まり、頁の音と
+           一緒に薄れていく。めくり・飛行・粒子は出さない */
+        var c2 = stackTopCenter();
+        st.cx = c2.x; st.cy = c2.y;
+        var fadeIn = smootherStep(clampV(t / tm.hold, 0, 1));
+        var fadeOut = 1 - smootherStep(clampV((t - tm.hold - 500) / 1300, 0, 1));
+        var alpha = fadeIn * fadeOut;
+        if (!st.pageSoundPlayed && t >= tm.hold) {
+          st.pageSoundPlayed = true;
+          var maxAmt = 0;
+          items.forEach(function (it) { maxAmt = Math.max(maxAmt, it.amount); });
+          if (m === 1) {
+            var rStage = PAGE_FLIP_STAGES[items[0].amount] || PAGE_FLIP_STAGES[2];
+            playPageSound("flip", { rate: rStage.rate, volume: rStage.volume, synthVolume: rStage.synthVolume, track: st.pageSources });
+          } else {
+            var rTurn = PAGE_TURN_RUSTLE_STAGES[maxAmt] || PAGE_TURN_RUSTLE_STAGES[2];
+            playPageSound("rustle", { rate: 0.9, volume: rTurn.volume, synthVolume: rTurn.synthVolume, track: st.pageSources });
+          }
+        }
+        items.forEach(function (item) {
+          item.el.style.left = st.cx + "px";
+          item.el.style.top = st.cy + "px";
+          item.el.style.opacity =
+            String(alpha * (1 - Math.min(item.index, 8) * 0.025));
+          item.el.style.transform = "translate(" + item.dx0.toFixed(1) + "px, " +
+            item.dy0.toFixed(1) + "px) rotate(" + item.rot0.toFixed(2) +
+            "deg) scale(" + item.baseScale.toFixed(3) + ")";
+        });
+        glow.style.left = st.cx + "px";
+        glow.style.top = st.cy + "px";
+        glow.style.opacity = String(alpha * 0.6);
+        if (st.dateIndex !== 0) {
+          st.dateIndex = 0;
+          var rd = keyToDate(items[0].key);
+          date.textContent = (rd.getMonth() + 1) + "月" + rd.getDate() + "日";
+        }
+        date.style.left = st.cx + "px";
+        date.style.top = (st.cy + 36) + "px";
+        date.style.opacity = String(alpha);
+        st.raf = requestAnimationFrame(stepTurn);
+        return;
+      }
       var holdFade = t < tm.hold ? smootherStep(t / tm.hold) : 1;
       var latestStarted = null;
       var glowX = 0, glowY = 0, glowWeight = 0;
@@ -8176,28 +8231,38 @@
       amount: list.length ? list[list.length - 1].amount : 0
     }]);
   }
-  /* 開いたときの日めくり確認。音が鳴る環境では待ち状態にし、最初の
-     タップで本番を始める（タップ前はiPhoneが音を止めるため）。
-     最後に開いた日は本番が始まった時点で今日へ進めるので、待ち
-     状態のまま閉じたら次回も同じ頁が待ち状態で出る。音オフや
-     アニメーションが出ない環境では今までどおり自動で始める／
-     省略し、その時点で今日を保存する */
+  /* 日めくり本番の確認。開いたとき・日付が替わったとき・水辺へ
+     戻ったとき・画面へ復帰したときに呼ぶ。音がオンなら待ち状態
+     にし、最初のタップで本番を始める（タップ前はiPhoneが音を
+     止めるため）。最後に開いた日は本番が始まった時点で今日へ
+     進めるので、待ち状態のまま閉じたら次回も同じ頁が待ち状態で
+     出る。音オフでは自動で始める。動きを減らす環境でも省略せず
+     静かな形で出す。本番を表示できなかったとき（水辺以外の画面
+     にいるときなど）は最後に開いた日を進めず、水辺へ戻ったとき
+     に改めて確認するので、見ないまま消費されることはない */
   function checkDayTurnOnOpen() {
+    if (dayTurnState) return;
     var today = todayKey();
     var last = storedLastDay();
-    if (dayTurnDays(last, today) > 0 && !reducedMotion) {
-      if (dayTurnWaitsForTap()) {
-        playDayTurn(last, today, {
-          waitForTap: true,
-          onStart: function () { saveLastDay(today); }
-        });
-        return;
-      }
+    if (dayTurnDays(last, today) <= 0) {
       saveLastDay(today);
-      playDayTurn(last, today);
       return;
     }
-    saveLastDay(today);
+    if ($("screen-water").hidden) return;
+    var waits = dayTurnWaitsForTap();
+    var started = false;
+    try {
+      started = waits
+        ? playDayTurn(last, today, {
+            waitForTap: true,
+            onStart: function () { saveLastDay(today); }
+          })
+        : playDayTurn(last, today);
+    } catch (e) {
+      finishDayTurn(true);
+      return;
+    }
+    if (started && !waits) saveLastDay(today);
   }
 
   /* 赤い光が解けた瞬間。水辺全体の光（月・星・玉・漂う粒・水面）が
@@ -16958,6 +17023,12 @@
   function showScreen(name, opts) {
     opts = opts || {};
     if (SCREEN_ORDER.indexOf(name) < 0) return;
+    /* 水辺へ戻りきったら、日めくり本番が残っていないか確認する
+       （別の画面で日付が替わったときなど。試し再生の用事が
+       あるときはそちらを優先し、本番は次に戻ったときに確認する） */
+    if (name === "water" && !opts.onDone) {
+      opts.onDone = function () { checkDayTurnOnOpen(); };
+    }
     if (name === currentScreen) {
       /* すでにその画面（へ向かっている途中）なら何もしない。
          向かっている途中の場合は、終わったときの用事だけ引き継ぐ */
@@ -17148,12 +17219,8 @@
 
   /* 設定の「日めくりを見る」。水辺へ移って同じ5秒の演出を再生する。
      視差効果を減らす環境（アニメーションをいつも出すオフ）では
-     本番と同じく省略し、その旨だけ伝える */
+     本番と同じく、頁が静かに現れて薄れていく形で再生する */
   $("dayTurnPreviewBtn").addEventListener("click", function () {
-    if (reducedMotion) {
-      toast("視差効果を減らす設定のため、日めくりは省略されます");
-      return;
-    }
     /* 水辺がふわっと現れきってから始める（5秒の演出が
        フェードに食われないように。途中で別のタブへ移ったら出さない） */
     showScreen("water", {
@@ -17172,30 +17239,37 @@
       var prevDay = lastSeenDay;
       lastSeenDay = today;
       /* 待ち状態のまま日付が替わった場合は、消費されていない分も
-         含めてめくる（保存済みの最後の日が始点になる） */
-      var stored = storedLastDay();
-      var fromKey = (stored && dayTurnDays(stored, today) > 0) ? stored : prevDay;
-      finalizeWaterDaySummaries(today);
+         含めてめくる（保存済みの最後の日が始点になる）。保存が
+         なければ、開いていた昨日を始点にする */
+      if (!isValidKey(storedLastDay())) saveLastDay(prevDay);
+      if (dayTurnState) finishDayTurn(true);
+      try { finalizeWaterDaySummaries(today); } catch (e) {}
       refresh();
       renderCalendar();
-      if (!reducedMotion && dayTurnWaitsForTap()) {
-        /* 音の器が止まっているなら待ち状態にする。保存は本番が
-           始まった時点で進める */
-        playDayTurn(fromKey, today, {
-          waitForTap: true,
-          onStart: function () { saveLastDay(today); }
-        });
-      } else {
-        saveLastDay(today);
-        playDayTurn(fromKey, today);
-      }
+      /* 音がオンなら待ち状態で止まるので、見ていない間に始まって
+         消費されることはない。水辺以外の画面にいるときは表示せず、
+         水辺へ戻ったときに確認し直す */
+      checkDayTurnOnOpen();
     }
   }, 30000);
+
+  /* タブが復帰したとき（開いたまま眠っていた・戻る操作で
+     復元された等）も、日付が替わっていれば本番を確認する。
+     待ち状態が出ている間や消費済みの日は checkDayTurnOnOpen
+     側で何もしない */
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) checkDayTurnOnOpen();
+  });
+  window.addEventListener("pageshow", function (e) {
+    if (e.persisted) checkDayTurnOnOpen();
+  });
 
   /* ---------- 初期化 ---------- */
   updateSkyTimeTarget(true); /* 開いた時刻の空で始める */
   loadState();
-  finalizeWaterDaySummaries(todayKey());
+  /* 水の粒の日の控えは、失敗しても表示と日めくり本番を止めない
+     （控えは次に開いたときに作り直される） */
+  try { finalizeWaterDaySummaries(todayKey()); } catch (e) {}
   applyMotionSetting();
   /* 記録された空の様子を復元する。帯が出ていたなら、その見た目の
      まま水辺で出続け、タブを切り替えるまで終わらない。視差効果を
