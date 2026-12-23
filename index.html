@@ -70,6 +70,21 @@
         border-top-color:rgba(235,248,255,.9);
       }
       *{box-sizing:border-box; touch-action:pan-x pan-y;}
+      /* 長押しで iOS の「コピー／翻訳」などの文字選択メニューが
+         出ないように、入力欄を除く全体で選択とコールアウトを止める。
+         記入画面や検索欄など入力欄の中だけは今までどおり
+         文字の選択・貼り付け・カーソル移動ができるように戻す。 */
+      html,body,*{
+        -webkit-touch-callout:none;
+        -webkit-user-select:none;
+        user-select:none;
+      }
+      canvas,img{-webkit-user-drag:none;}
+      input,textarea,[contenteditable],[contenteditable] *{
+        -webkit-touch-callout:default;
+        -webkit-user-select:text;
+        user-select:text;
+      }
       html,body{height:100%;}
       html{background:var(--scene-top);}
       body{
@@ -2301,6 +2316,20 @@
 <script>
 (function(){
 "use strict";
+/* 長押しの「コピー／翻訳」メニュー対策の保険。CSS の
+   user-select / -webkit-touch-callout に加えて、入力欄の外では
+   contextmenu と selectstart 自体を止める。入力欄
+   (input / textarea / [contenteditable]) の中では止めないので、
+   記入・検索・貼り付け・カーソル移動は今までどおり使える。 */
+function isEditableTarget(t){
+  return !!(t && t.closest && t.closest("input, textarea, [contenteditable]"));
+}
+document.addEventListener("contextmenu", function(e){
+  if(!isEditableTarget(e.target)) e.preventDefault();
+});
+document.addEventListener("selectstart", function(e){
+  if(!isEditableTarget(e.target)) e.preventDefault();
+});
 var STORE_KEY = "migiwamemo.v1";
 var motionQuery = window.matchMedia? window.matchMedia("(prefers-reduced-motion: reduce)"): null;
 function osReduceMotion(){ return motionQuery? !!motionQuery.matches: false; }
