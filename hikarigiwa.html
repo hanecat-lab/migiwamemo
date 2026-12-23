@@ -114,7 +114,7 @@
      記録1件＝薄い紙の頁1枚。斜め上から見た平らな菱形の紙が、
      めくれずに整然と縦へ積み上がる。量は明るさと縁の厚みに加え、
      頁の大きさ（ほのか0.78／ともしび1.0／かがりび1.22倍）と
-     縁の光の色（淡い白金／金／深い琥珀）でも分かるようにする。
+     縁の光の色（銀青／淡い金／濃い金）でも分かるようにする。
      各頁の時刻は頁の左側の小さな札に横書きで出し、その札と
      紙の面がタップ範囲になる */
   body { --page-w: 268px; --page-h: 92px; }
@@ -224,18 +224,24 @@
   }
   .page-sheet.awaiting .page-time { pointer-events: none; }
   .page-time:active { opacity: .82; }
-  /* 帯の色も縁と同じ色分け：ほのかは淡い白金、かがりびは深い琥珀 */
+  /* 帯の色も縁と同じ色分け（月の満ち）：ほのかは銀青、ともしびは
+     淡い金、かがりびは濃い金 */
   .page-sheet[data-amount="1"] .page-time {
     font-size: 8.5px;
-    border-color: rgba(255, 242, 220, .34);
-    background: rgba(255, 240, 214, .12);
-    box-shadow: 0 0 10px rgba(255, 238, 205, .16), inset 0 0 8px rgba(255, 246, 226, .16);
+    border-color: rgba(190, 220, 252, .42);
+    background: rgba(150, 198, 246, .16);
+    box-shadow: 0 0 10px rgba(150, 200, 248, .24), inset 0 0 8px rgba(220, 240, 255, .20);
+  }
+  .page-sheet[data-amount="2"] .page-time {
+    border-color: rgba(255, 232, 178, .40);
+    background: rgba(255, 226, 156, .18);
+    box-shadow: 0 0 10px rgba(255, 224, 152, .26), inset 0 0 8px rgba(255, 240, 205, .20);
   }
   .page-sheet[data-amount="3"] .page-time {
     font-size: 10.5px;
-    border-color: rgba(255, 172, 78, .55);
-    background: rgba(255, 158, 62, .26);
-    box-shadow: 0 0 12px rgba(255, 150, 54, .42), inset 0 0 8px rgba(255, 178, 92, .32);
+    border-color: rgba(246, 190, 84, .58);
+    background: rgba(240, 176, 58, .26);
+    box-shadow: 0 0 12px rgba(240, 176, 58, .42), inset 0 0 8px rgba(255, 206, 110, .32);
   }
   body.warned .page-time {
     border-color: rgba(255, 224, 204, .37);
@@ -263,6 +269,22 @@
       radial-gradient(circle, rgba(255, 252, 240, .95) 0%, rgba(255, 240, 205, .55) 26%, rgba(255, 216, 142, 0) 62%),
       radial-gradient(circle, rgba(255, 205, 125, .42) 0%, rgba(255, 176, 84, .18) 48%, rgba(255, 176, 84, 0) 74%);
     will-change: left, top, transform, opacity;
+  }
+  /* 昇る光の色も量に合わせる（月の満ち）。警告の赤は下の指定が勝つ */
+  .fly-light[data-amount="1"] {
+    background:
+      radial-gradient(circle, rgba(248, 252, 255, .95) 0%, rgba(216, 238, 255, .55) 26%, rgba(176, 214, 250, 0) 62%),
+      radial-gradient(circle, rgba(150, 200, 248, .42) 0%, rgba(120, 180, 240, .18) 48%, rgba(120, 180, 240, 0) 74%);
+  }
+  .fly-light[data-amount="2"] {
+    background:
+      radial-gradient(circle, rgba(255, 253, 244, .95) 0%, rgba(255, 244, 214, .55) 26%, rgba(255, 230, 164, 0) 62%),
+      radial-gradient(circle, rgba(255, 228, 158, .42) 0%, rgba(255, 216, 130, .18) 48%, rgba(255, 216, 130, 0) 74%);
+  }
+  .fly-light[data-amount="3"] {
+    background:
+      radial-gradient(circle, rgba(255, 250, 234, .95) 0%, rgba(255, 236, 188, .55) 26%, rgba(242, 180, 62, 0) 62%),
+      radial-gradient(circle, rgba(242, 180, 62, .46) 0%, rgba(232, 164, 44, .20) 48%, rgba(232, 164, 44, 0) 74%);
   }
   body.warned .fly-light {
     background:
@@ -840,9 +862,9 @@
   .cal-dots { display: flex; align-items: center; justify-content: center; gap: 1px; min-height: 16px; }
   .cal-cell .cal-dot { border-radius: 50%; flex: none; }
   .cal-cell .cal-dot.none { width: 5px; height: 5px; background: rgba(190, 215, 250, .18); }
-  .cal-cell .cal-dot.a1 { width: 6px; height: 6px; background: radial-gradient(circle, #fff6dd 0%, rgba(255, 214, 140, .75) 60%, rgba(255, 200, 110, 0) 100%); box-shadow: 0 0 5px 2px rgba(255, 205, 120, .35); }
-  .cal-cell .cal-dot.a2 { width: 8px; height: 8px; background: radial-gradient(circle, #fffaf0 0%, #ffe3a6 55%, rgba(255, 200, 110, 0) 100%); box-shadow: 0 0 8px 2px rgba(255, 208, 128, .5); }
-  .cal-cell .cal-dot.a3 { width: 11px; height: 11px; background: radial-gradient(circle, #fffdf6 0%, #ffe9b8 45%, rgba(255, 196, 102, .25) 75%, rgba(255, 196, 102, 0) 100%); box-shadow: 0 0 11px 3px rgba(255, 210, 130, .62); }
+  .cal-cell .cal-dot.a1 { width: 6px; height: 6px; background: radial-gradient(circle, #f4faff 0%, rgba(168, 208, 248, .88) 55%, rgba(140, 190, 240, 0) 100%); box-shadow: 0 0 5px 2px rgba(150, 200, 248, .5); }
+  .cal-cell .cal-dot.a2 { width: 8px; height: 8px; background: radial-gradient(circle, #fffaf0 0%, #ffe9b0 55%, rgba(255, 222, 150, 0) 100%); box-shadow: 0 0 8px 2px rgba(255, 224, 152, .5); }
+  .cal-cell .cal-dot.a3 { width: 11px; height: 11px; background: radial-gradient(circle, #fff8e2 0%, #f7c65c 45%, rgba(240, 176, 58, .32) 75%, rgba(240, 176, 58, 0) 100%); box-shadow: 0 0 11px 3px rgba(242, 180, 62, .65); }
   .cal-cell .cal-more { font-size: 9.5px; color: rgba(255, 238, 194, .85); letter-spacing: 0; white-space: nowrap; }
   .cal-cell.warn-day { background: rgba(255, 92, 70, .13); }
   .cal-cell.warn-day .cal-dot.a1, .cal-cell.warn-day .cal-dot.a2, .cal-cell.warn-day .cal-dot.a3 {
@@ -860,9 +882,9 @@
   }
   .cal-legend span { display: inline-flex; align-items: center; gap: 6px; }
   .cal-legend i { border-radius: 50%; background: radial-gradient(circle, #fffaf0 0%, #ffe3a6 55%, rgba(255, 200, 110, 0) 100%); box-shadow: 0 0 8px 2px rgba(255, 208, 128, .45); }
-  .cal-legend .lg1 i { width: 8px; height: 8px; }
-  .cal-legend .lg2 i { width: 12px; height: 12px; }
-  .cal-legend .lg3 i { width: 16px; height: 16px; }
+  .cal-legend .lg1 i { width: 8px; height: 8px; background: radial-gradient(circle, #f4faff 0%, rgba(168, 208, 248, .88) 55%, rgba(140, 190, 240, 0) 100%); box-shadow: 0 0 8px 2px rgba(150, 200, 248, .5); }
+  .cal-legend .lg2 i { width: 12px; height: 12px; background: radial-gradient(circle, #fffaf0 0%, #ffe9b0 55%, rgba(255, 222, 150, 0) 100%); box-shadow: 0 0 8px 2px rgba(255, 224, 152, .5); }
+  .cal-legend .lg3 i { width: 16px; height: 16px; background: radial-gradient(circle, #fff8e2 0%, #f7c65c 45%, rgba(240, 176, 58, .32) 75%, rgba(240, 176, 58, 0) 100%); box-shadow: 0 0 11px 3px rgba(242, 180, 62, .65); }
   .cal-legend .lgw i { width: 12px; height: 12px; border-radius: 4px; background: rgba(255, 92, 70, .3); box-shadow: none; }
   .cal-note { margin: 12px 0 0; text-align: center; font-size: 12px; color: rgba(200, 220, 250, .6); letter-spacing: .06em; }
   .cal-note-sub { margin: 6px 0 0; text-align: center; font-size: 11px; color: rgba(200, 220, 250, .42); letter-spacing: .06em; }
@@ -891,9 +913,9 @@
     font-size: 13px; letter-spacing: .08em; color: rgba(232, 242, 255, .88);
   }
   .review-row .cal-dot { justify-self: center; border-radius: 50%; }
-  .review-row .cal-dot.a1 { width: 7px; height: 7px; background: radial-gradient(circle, #fff6dd 0%, rgba(255, 214, 140, .75) 60%, rgba(255, 200, 110, 0) 100%); box-shadow: 0 0 6px 2px rgba(255, 205, 120, .35); }
-  .review-row .cal-dot.a2 { width: 10px; height: 10px; background: radial-gradient(circle, #fffaf0 0%, #ffe3a6 55%, rgba(255, 200, 110, 0) 100%); box-shadow: 0 0 8px 2px rgba(255, 208, 128, .5); }
-  .review-row .cal-dot.a3 { width: 14px; height: 14px; background: radial-gradient(circle, #fffdf6 0%, #ffe9b8 45%, rgba(255, 196, 102, .25) 75%, rgba(255, 196, 102, 0) 100%); box-shadow: 0 0 11px 3px rgba(255, 210, 130, .62); }
+  .review-row .cal-dot.a1 { width: 7px; height: 7px; background: radial-gradient(circle, #f4faff 0%, rgba(168, 208, 248, .88) 55%, rgba(140, 190, 240, 0) 100%); box-shadow: 0 0 6px 2px rgba(150, 200, 248, .5); }
+  .review-row .cal-dot.a2 { width: 10px; height: 10px; background: radial-gradient(circle, #fffaf0 0%, #ffe9b0 55%, rgba(255, 222, 150, 0) 100%); box-shadow: 0 0 8px 2px rgba(255, 224, 152, .5); }
+  .review-row .cal-dot.a3 { width: 14px; height: 14px; background: radial-gradient(circle, #fff8e2 0%, #f7c65c 45%, rgba(240, 176, 58, .32) 75%, rgba(240, 176, 58, 0) 100%); box-shadow: 0 0 11px 3px rgba(242, 180, 62, .65); }
   /* 0件でも器が見えるよう、バーには薄い下地の光を残す */
   .review-bar {
     height: 6px; border-radius: 999px; overflow: hidden;
@@ -910,6 +932,9 @@
     box-shadow: 0 0 10px rgba(255, 208, 128, .55);
     transition: width .6s ease;
   }
+  .review-bar.a1 i { background: linear-gradient(90deg, rgba(150, 200, 248, .55), #cfe6fc); box-shadow: 0 0 10px rgba(150, 200, 248, .55); }
+  .review-bar.a2 i { background: linear-gradient(90deg, rgba(255, 226, 156, .55), #ffe9b0); box-shadow: 0 0 10px rgba(255, 224, 152, .55); }
+  .review-bar.a3 i { background: linear-gradient(90deg, rgba(240, 176, 58, .6), #f7c65c); box-shadow: 0 0 10px rgba(242, 180, 62, .6); }
   body.warned .review-bar i { background: linear-gradient(90deg, rgba(255, 140, 110, .55), #ffb59a); box-shadow: 0 0 10px rgba(255, 130, 100, .5); }
   .review-count { text-align: right; color: rgba(255, 243, 214, .95); white-space: nowrap; }
   .review-days { margin-top: 18px; display: grid; gap: 4px; }
@@ -928,9 +953,9 @@
   .review-days.month .review-day-dots { min-height: 13px; }
   .review-day .cal-dot { border-radius: 50%; flex: none; }
   .review-day .cal-dot.none { width: 4px; height: 4px; background: rgba(190, 215, 250, .2); }
-  .review-day .cal-dot.a1 { width: 6px; height: 6px; background: radial-gradient(circle, #fff6dd 0%, rgba(255, 214, 140, .75) 60%, rgba(255, 200, 110, 0) 100%); box-shadow: 0 0 5px 2px rgba(255, 205, 120, .35); }
-  .review-day .cal-dot.a2 { width: 8px; height: 8px; background: radial-gradient(circle, #fffaf0 0%, #ffe3a6 55%, rgba(255, 200, 110, 0) 100%); box-shadow: 0 0 8px 2px rgba(255, 208, 128, .5); }
-  .review-day .cal-dot.a3 { width: 11px; height: 11px; background: radial-gradient(circle, #fffdf6 0%, #ffe9b8 45%, rgba(255, 196, 102, .25) 75%, rgba(255, 196, 102, 0) 100%); box-shadow: 0 0 11px 3px rgba(255, 210, 130, .62); }
+  .review-day .cal-dot.a1 { width: 6px; height: 6px; background: radial-gradient(circle, #f4faff 0%, rgba(168, 208, 248, .88) 55%, rgba(140, 190, 240, 0) 100%); box-shadow: 0 0 5px 2px rgba(150, 200, 248, .5); }
+  .review-day .cal-dot.a2 { width: 8px; height: 8px; background: radial-gradient(circle, #fffaf0 0%, #ffe9b0 55%, rgba(255, 222, 150, 0) 100%); box-shadow: 0 0 8px 2px rgba(255, 224, 152, .5); }
+  .review-day .cal-dot.a3 { width: 11px; height: 11px; background: radial-gradient(circle, #fff8e2 0%, #f7c65c 45%, rgba(240, 176, 58, .32) 75%, rgba(240, 176, 58, 0) 100%); box-shadow: 0 0 11px 3px rgba(242, 180, 62, .65); }
   .review-day .cal-more { font-size: 9px; color: rgba(255, 238, 194, .85); white-space: nowrap; }
   .review-stats {
     margin-top: 18px; padding-top: 16px;
@@ -1482,9 +1507,9 @@
     text-align: left; padding: 6px 0;
   }
   .day-row-dot { border-radius: 50%; flex: none; background: radial-gradient(circle, #fffaf0 0%, #ffe3a6 55%, rgba(255, 200, 110, 0) 100%); box-shadow: 0 0 10px 3px rgba(255, 208, 128, .5); }
-  .day-row-dot.a1 { width: 10px; height: 10px; }
-  .day-row-dot.a2 { width: 15px; height: 15px; }
-  .day-row-dot.a3 { width: 20px; height: 20px; }
+  .day-row-dot.a1 { width: 10px; height: 10px; background: radial-gradient(circle, #f4faff 0%, rgba(168, 208, 248, .88) 55%, rgba(140, 190, 240, 0) 100%); box-shadow: 0 0 10px 3px rgba(150, 200, 248, .5); }
+  .day-row-dot.a2 { width: 15px; height: 15px; background: radial-gradient(circle, #fffaf0 0%, #ffe9b0 55%, rgba(255, 222, 150, 0) 100%); box-shadow: 0 0 10px 3px rgba(255, 224, 152, .5); }
+  .day-row-dot.a3 { width: 20px; height: 20px; background: radial-gradient(circle, #fff8e2 0%, #f7c65c 45%, rgba(240, 176, 58, .32) 75%, rgba(240, 176, 58, 0) 100%); box-shadow: 0 0 12px 3px rgba(242, 180, 62, .65); }
   body.warned .day-row-dot { background: radial-gradient(circle, #fff1e8 0%, #ffa07e 55%, rgba(255, 110, 80, 0) 100%); box-shadow: 0 0 10px 3px rgba(255, 120, 90, .5); }
   .day-row-text { min-width: 0; }
   .day-row-title { font-size: 15px; letter-spacing: .08em; color: #eef4ff; white-space: nowrap; }
@@ -4507,7 +4532,7 @@
     /* 玉の近くでは少し明るく、玉から離れるにつれて淡くなる。
        玉に届いたとき（端）には小さく光って溶け込む */
     var near = Math.abs(2 * clampV(u, 0, 1) - 1); /* 端で1、真ん中で0 */
-    return { x: x, y: y,
+    return { x: x, y: y, ferryU: u, ferryLeg: m.ferry.leg,
              alpha: 1.0 + 0.45 * Math.pow(near, 3),
              r: 1.08 + 0.30 * Math.pow(near, 4) };
   }
@@ -6173,8 +6198,23 @@
 
   /* 発光スプライト（暖色・涼色）。赤い警告への色移りは warnMix で作り直す。
      spriteBody は玉の下地になる丸い光の体で、中心だけが強くならず
-     縁の近くまで光が残って、薄く溶ける丸い輪郭を作る */
+     縁の近くまで光が残って、薄く溶ける丸い輪郭を作る。
+     玉の色は量ごとに分ける（月の満ち）：ほのかは月明かりの銀青、
+     ともしびは淡い金、かがりびは濃い金。月明かりから金へ満ちていく
+     並びで、警告の間はどれも今までの深い赤へ寄る */
   var spriteWarm = null, spriteCool = null, spriteBody = null, spriteMix = -1;
+  var spriteOrb = {};
+  var ORB_SPRITE_CONF = {
+    1: { core: [242, 249, 255], mid: [154, 199, 242],
+         accentCore: [250, 253, 255], accentMid: [196, 224, 250],
+         bodyCore: [236, 246, 255], bodyMid: [140, 190, 238] },
+    2: { core: [255, 249, 228], mid: [255, 226, 152],
+         accentCore: [238, 247, 255], accentMid: [176, 210, 242],
+         bodyCore: [255, 246, 220], bodyMid: [255, 222, 148] },
+    3: { core: [255, 240, 196], mid: [238, 168, 48],
+         accentCore: [255, 246, 218], accentMid: [255, 208, 112],
+         bodyCore: [255, 236, 188], bodyMid: [234, 162, 42] }
+  };
   function makeSprite(core, mid) {
     var c = document.createElement("canvas");
     c.width = c.height = 96;
@@ -6218,6 +6258,17 @@
       mixC([255, 240, 205], [255, 222, 196], warnMix),
       mixC([255, 196, 110], [255, 116, 84], warnMix)
     );
+    [1, 2, 3].forEach(function (amount) {
+      var cf = ORB_SPRITE_CONF[amount];
+      spriteOrb[amount] = {
+        main: makeSprite(mixC(cf.core, [255, 228, 206], warnMix),
+                         mixC(cf.mid, [255, 112, 80], warnMix)),
+        accent: makeSprite(mixC(cf.accentCore, [255, 216, 198], warnMix),
+                           mixC(cf.accentMid, [242, 108, 94], warnMix)),
+        body: makeBodySprite(mixC(cf.bodyCore, [255, 222, 196], warnMix),
+                             mixC(cf.bodyMid, [255, 116, 84], warnMix))
+      };
+    });
   }
 
   /* kind: "water"（3つの玉）/ "sheet"（編集シート） */
@@ -6266,6 +6317,7 @@
       });
     }
     return {
+      amount: amount,
       btn: btn,
       ball: btn.querySelector(".orb-ball"),
       label: btn.querySelector(".orb-label"),
@@ -6322,19 +6374,21 @@
 
     g.clearRect(0, 0, size, size);
     g.globalCompositeOperation = "lighter";
+    var spr = spriteOrb[c.amount] ||
+      { main: spriteWarm, accent: spriteCool, body: spriteBody };
 
     /* 周囲へにじむ淡い光。器からはみ出して名前へ被らないよう、
        以前より小さく・薄くして玉の近くに留める */
     var halo = R * 2.75 * spread * breathe;
     g.globalAlpha = (0.16 + 0.10 * c.gather) * bright * c.haloF * wave;
-    g.drawImage(spriteWarm, cx - halo / 2, cy - halo / 2, halo, halo);
+    g.drawImage(spr.main, cx - halo / 2, cy - halo / 2, halo, halo);
 
     /* 丸い光の体。縁ほど薄く溶ける下地が、粒の集まりに
        球のようなシルエットを与える。中心の濃さは抑えてあるので、
        かがりびでも白く潰れない */
     var body = R * 2.16 * spread;
     g.globalAlpha = Math.min(0.85, c.bodyF * bright * wave);
-    g.drawImage(spriteBody, cx - body * breatheX / 2, cy - body * breatheY / 2,
+    g.drawImage(spr.body, cx - body * breatheX / 2, cy - body * breatheY / 2,
                 body * breatheX, body * breatheY);
 
     /* 内部を流れる塊 */
@@ -6345,7 +6399,7 @@
       var by = cy + Math.sin(b.ang) * br * breatheY;
       var bs = R * 2 * b.size;
       g.globalAlpha = b.alpha * bright * wave;
-      g.drawImage(b.cool ? spriteCool : spriteWarm, bx - bs / 2, by - bs / 2, bs, bs);
+      g.drawImage(b.cool ? spr.accent : spr.main, bx - bs / 2, by - bs / 2, bs, bs);
     });
 
     /* 粒 */
@@ -6365,7 +6419,7 @@
       g.globalAlpha = Math.max(0, Math.min(0.95, a));
       var ps = p.size * scale *
         (still ? 1 : 1 + 0.18 * Math.sin(t * p.twSpeed + p.twPhase));
-      g.drawImage(p.cool ? spriteCool : spriteWarm, px - ps / 2, py - ps / 2, ps, ps);
+      g.drawImage(p.cool ? spr.accent : spr.main, px - ps / 2, py - ps / 2, ps, ps);
     });
 
     g.globalAlpha = 1;
@@ -6415,22 +6469,38 @@
      組み立ててから取り出す */
   /* 量ごとの頁の大きさ。束の中で段々が一目で分かる差にする */
   var PAGE_SCALE = { 0: 1, 1: 0.78, 2: 1, 3: 1.22 };
+  /* 頁の色も量で分ける（月の満ち）。face/face2 は面の色、hi は面の
+     明るい芯、edgeCol は縁の光、back は日めくりで見える裏側の陰影。
+     警告の間は面も縁も今までの赤みへ寄せる */
   var PAGE_STYLES = {
     /* 空白の頁（記録がなかった日）。淡い新しい頁として、めくれる姿が
        はっきり分かる明るさにする */
-    0: { pa: .37, pb: .25, glow: .34, edge: .70, thick: 1.4, edgeCol: "255,216,142", edgeColWarn: "255,205,180" },
-    /* ほのか：淡い白金色の縁 */
-    1: { pa: .27, pb: .17, glow: .22, edge: .58, thick: 1.2, edgeCol: "255,242,220", edgeColWarn: "255,236,226" },
-    /* ともしび：金色の縁 */
-    2: { pa: .43, pb: .29, glow: .38, edge: .72, thick: 2.0, edgeCol: "255,216,142", edgeColWarn: "255,196,158" },
-    /* かがりび：深い琥珀色の縁 */
-    3: { pa: .58, pb: .40, glow: .54, edge: .92, thick: 3.2, edgeCol: "255,166,66", edgeColWarn: "255,138,96" }
+    0: { pa: .37, pb: .25, glow: .34, edge: .70, thick: 1.4,
+         face: "255,216,142", face2: "255,176,84", hi: "255,240,205",
+         edgeCol: "255,216,142", edgeColWarn: "255,205,180",
+         back: ["184,142,94", "255,250,232", "246,222,178", "255,238,204", "240,208,152"] },
+    /* ほのか：銀青の頁 */
+    1: { pa: .34, pb: .22, glow: .26, edge: .62, thick: 1.2,
+         face: "214,236,255", face2: "156,204,248", hi: "244,251,255",
+         edgeCol: "190,224,252", edgeColWarn: "255,236,226",
+         back: ["120,152,196", "248,252,255", "210,232,250", "238,247,255", "186,216,244"] },
+    /* ともしび：淡い金の頁 */
+    2: { pa: .43, pb: .29, glow: .38, edge: .72, thick: 2.0,
+         face: "255,232,176", face2: "255,210,120", hi: "255,244,214",
+         edgeCol: "255,230,164", edgeColWarn: "255,196,158",
+         back: ["196,160,102", "255,252,238", "250,232,190", "255,244,214", "246,220,164"] },
+    /* かがりび：濃い金の頁 */
+    3: { pa: .58, pb: .40, glow: .54, edge: .92, thick: 3.2,
+         face: "255,214,120", face2: "242,176,62", hi: "255,238,196",
+         edgeCol: "242,180,62", edgeColWarn: "255,138,96",
+         back: ["176,124,44", "255,248,224", "246,214,140", "255,236,190", "238,196,104"] }
   };
   function makePageFace(amount) {
     var st = PAGE_STYLES[amount] || PAGE_STYLES[0];
     var warned = document.body.classList.contains("warned");
-    var page = warned ? "255,224,204" : "255,216,142";
-    var page2 = warned ? "255,150,118" : "255,176,84";
+    var page = warned ? "255,224,204" : st.face;
+    var page2 = warned ? "255,150,118" : st.face2;
+    var hi = warned ? "255,240,205" : st.hi;
     /* 縁の光の色は量で変える。面の明るさ（pa/pb）は今のまま */
     var edgeCol = warned ? st.edgeColWarn : st.edgeCol;
     function col(rgb, a) { return "rgba(" + rgb + "," + Math.min(1, a).toFixed(3) + ")"; }
@@ -6445,13 +6515,13 @@
           '<stop offset="1" stop-color="rgb(190,214,255)" stop-opacity="' + (st.pb * .5).toFixed(3) + '"/>' +
         '</linearGradient>' +
         '<linearGradient id="' + uid + 'c" x1="0" y1="0" x2="0.35" y2="1">' +
-          '<stop offset="0" stop-color="rgb(255,240,205)" stop-opacity="' + (st.pa * 1.65).toFixed(3) + '"/>' +
+          '<stop offset="0" stop-color="rgb(' + hi + ')" stop-opacity="' + (st.pa * 1.65).toFixed(3) + '"/>' +
           '<stop offset="0.55" stop-color="rgb(' + page + ')" stop-opacity="' + (st.pa * 1.45).toFixed(3) + '"/>' +
           '<stop offset="1" stop-color="rgb(' + page2 + ')" stop-opacity="' + (st.pb * 1.55).toFixed(3) + '"/>' +
         '</linearGradient>' +
         '<radialGradient id="' + uid + 'g" cx="0.5" cy="0.5" r="0.5">' +
-          '<stop offset="0" stop-color="rgb(255,232,180)" stop-opacity="' + (st.pa * .9).toFixed(3) + '"/>' +
-          '<stop offset="1" stop-color="rgb(255,246,220)" stop-opacity="0"/>' +
+          '<stop offset="0" stop-color="rgb(' + page + ')" stop-opacity="' + (st.pa * .9).toFixed(3) + '"/>' +
+          '<stop offset="1" stop-color="rgb(' + hi + ')" stop-opacity="0"/>' +
         '</radialGradient>' +
         '<radialGradient id="' + uid + 'h" cx="0.5" cy="0.5" r="0.5">' +
           '<stop offset="0" stop-color="rgb(' + page2 + ')" stop-opacity="' + (st.glow * .55).toFixed(3) + '"/>' +
@@ -6470,11 +6540,11 @@
       '<polygon fill="url(#' + uid + 'p)" stroke="' + col(edgeCol, st.edge) + '" stroke-width="1.4" stroke-linejoin="round" points="59,62 134,36 209,62 134,88"/>' +
       '<ellipse cx="134" cy="62" rx="58" ry="17" fill="url(#' + uid + 'g)"/>' +
       '<polygon fill="' + col(page2, st.pb * .85) + '" points="59,62 209,62 134,88"/>' +
-      '<polygon fill="' + col("255,228,172", st.pa * .62) + '" stroke="' + col("255,240,205", st.edge * .5) + '" stroke-width="0.8" stroke-linejoin="round" points="84,62 134,46 184,62 134,78"/>' +
+      '<polygon fill="' + col(page, st.pa * .62) + '" stroke="' + col(hi, st.edge * .5) + '" stroke-width="0.8" stroke-linejoin="round" points="84,62 134,46 184,62 134,78"/>' +
       /* 紙の面に沿う淡い線。薄い紙が平らに置かれている感じを出す */
-      '<polyline fill="none" stroke="' + col("255,240,205", st.edge * .30) + '" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" points="71,62 134,41.5 197,62"/>' +
-      '<polyline fill="none" stroke="' + col("255,240,205", st.edge * .18) + '" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" points="97,62 134,50.5 171,62"/>' +
-      '<polyline fill="none" stroke="' + col("255,205,125", st.edge * .42) + '" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" points="63,66 134,91.5 205,66"/>' +
+      '<polyline fill="none" stroke="' + col(hi, st.edge * .30) + '" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" points="71,62 134,41.5 197,62"/>' +
+      '<polyline fill="none" stroke="' + col(hi, st.edge * .18) + '" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" points="97,62 134,50.5 171,62"/>' +
+      '<polyline fill="none" stroke="' + col(edgeCol, st.edge * .42) + '" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" points="63,66 134,91.5 205,66"/>' +
       '<polyline fill="none" stroke="' + col(edgeCol, st.edge * .8) + '" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" points="59,62 134,36 209,62"/>' +
       '<polyline fill="none" stroke="' + col(edgeCol, st.edge * 1.05) + '" stroke-width="' + st.thick + '" stroke-linecap="round" stroke-linejoin="round" points="59,62 134,88 209,62"/>' +
       '<circle fill="rgba(255,252,240,0.5)" cx="104" cy="58" r="0.9"/><circle fill="rgba(255,252,240,0.5)" cx="150" cy="68" r="0.7"/>' +
@@ -6532,11 +6602,13 @@
   function makeTurnPageFace(amount) {
     var st = PAGE_STYLES[amount] || PAGE_STYLES[0];
     var warned = document.body.classList.contains("warned");
-    var page = warned ? "255,224,204" : "255,216,142";
-    var page2 = warned ? "255,150,118" : "255,176,84";
+    var page = warned ? "255,224,204" : st.face;
+    var page2 = warned ? "255,150,118" : st.face2;
+    var hi = warned ? "255,240,205" : st.hi;
     var edgeCol = warned ? st.edgeColWarn : st.edgeCol;
     /* 裏側は表より少し柔らかく薄い色合い。量が多いほど少し濃い */
     var backA = 0.38 + st.pa * 0.58;
+    var back = warned ? PAGE_STYLES[0].back : st.back;
     function col(rgb, a) { return "rgba(" + rgb + "," + Math.min(1, a).toFixed(3) + ")"; }
     var uid = "tf" + (++pageFaceSeq);
     var holder = document.createElement("div");
@@ -6549,8 +6621,8 @@
           '<stop offset="1" stop-color="rgb(190,214,255)" stop-opacity="' + (st.pb * .5).toFixed(3) + '"/>' +
         '</linearGradient>' +
         '<radialGradient id="' + uid + 'g" cx="0.5" cy="0.5" r="0.5">' +
-          '<stop offset="0" stop-color="rgb(255,232,180)" stop-opacity="' + (st.pa * .9).toFixed(3) + '"/>' +
-          '<stop offset="1" stop-color="rgb(255,246,220)" stop-opacity="0"/>' +
+          '<stop offset="0" stop-color="rgb(' + page + ')" stop-opacity="' + (st.pa * .9).toFixed(3) + '"/>' +
+          '<stop offset="1" stop-color="rgb(' + hi + ')" stop-opacity="0"/>' +
         '</radialGradient>' +
         '<radialGradient id="' + uid + 'h" cx="0.5" cy="0.5" r="0.5">' +
           '<stop offset="0" stop-color="rgb(' + page2 + ')" stop-opacity="' + (st.glow * .55).toFixed(3) + '"/>' +
@@ -6565,11 +6637,11 @@
            谷と山の差で紙が丸く曲がる立体感を出すが、山の中心が
            白く潰れるほどは強くしない。向きは毎フレーム境目に合わせる */
         '<linearGradient id="' + uid + 'b" gradientUnits="userSpaceOnUse" x1="190" y1="68" x2="114" y2="42">' +
-          '<stop offset="0" stop-color="rgb(184,142,94)" stop-opacity="' + (backA * .96).toFixed(3) + '"/>' +
-          '<stop offset="0.13" stop-color="rgb(255,250,232)" stop-opacity="' + Math.min(1, backA * 1.08).toFixed(3) + '"/>' +
-          '<stop offset="0.34" stop-color="rgb(246,222,178)" stop-opacity="' + (backA * .88).toFixed(3) + '"/>' +
-          '<stop offset="0.62" stop-color="rgb(255,238,204)" stop-opacity="' + (backA * .94).toFixed(3) + '"/>' +
-          '<stop offset="1" stop-color="rgb(240,208,152)" stop-opacity="' + (backA * .86).toFixed(3) + '"/>' +
+          '<stop offset="0" stop-color="rgb(' + back[0] + ')" stop-opacity="' + (backA * .96).toFixed(3) + '"/>' +
+          '<stop offset="0.13" stop-color="rgb(' + back[1] + ')" stop-opacity="' + Math.min(1, backA * 1.08).toFixed(3) + '"/>' +
+          '<stop offset="0.34" stop-color="rgb(' + back[2] + ')" stop-opacity="' + (backA * .88).toFixed(3) + '"/>' +
+          '<stop offset="0.62" stop-color="rgb(' + back[3] + ')" stop-opacity="' + (backA * .94).toFixed(3) + '"/>' +
+          '<stop offset="1" stop-color="rgb(' + back[4] + ')" stop-opacity="' + (backA * .86).toFixed(3) + '"/>' +
         '</linearGradient>' +
         '<clipPath id="' + uid + 'fc"><path class="tf-front-clip" d="M 59 62 L 134 36 L 209 62 L 209 65 L 134 91 L 59 65 Z"/></clipPath>' +
         '<clipPath id="' + uid + 'bc"><path class="tf-back-clip" d="M -10 -10 L -9 -10 L -9 -9 Z"/></clipPath>' +
@@ -6585,10 +6657,10 @@
         '<polygon fill="url(#' + uid + 'p)" stroke="' + col(edgeCol, st.edge) + '" stroke-width="1.4" stroke-linejoin="round" points="59,62 134,36 209,62 134,88"/>' +
         '<ellipse cx="134" cy="62" rx="58" ry="17" fill="url(#' + uid + 'g)"/>' +
         '<polygon fill="' + col(page2, st.pb * .85) + '" points="59,62 209,62 134,88"/>' +
-        '<polygon fill="' + col("255,228,172", st.pa * .62) + '" stroke="' + col("255,240,205", st.edge * .5) + '" stroke-width="0.8" stroke-linejoin="round" points="84,62 134,46 184,62 134,78"/>' +
-        '<polyline fill="none" stroke="' + col("255,240,205", st.edge * .30) + '" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" points="71,62 134,41.5 197,62"/>' +
-        '<polyline fill="none" stroke="' + col("255,240,205", st.edge * .18) + '" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" points="97,62 134,50.5 171,62"/>' +
-        '<polyline fill="none" stroke="' + col("255,205,125", st.edge * .42) + '" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" points="63,66 134,91.5 205,66"/>' +
+        '<polygon fill="' + col(page, st.pa * .62) + '" stroke="' + col(hi, st.edge * .5) + '" stroke-width="0.8" stroke-linejoin="round" points="84,62 134,46 184,62 134,78"/>' +
+        '<polyline fill="none" stroke="' + col(hi, st.edge * .30) + '" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" points="71,62 134,41.5 197,62"/>' +
+        '<polyline fill="none" stroke="' + col(hi, st.edge * .18) + '" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" points="97,62 134,50.5 171,62"/>' +
+        '<polyline fill="none" stroke="' + col(edgeCol, st.edge * .42) + '" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" points="63,66 134,91.5 205,66"/>' +
         '<polyline fill="none" stroke="' + col(edgeCol, st.edge * .8) + '" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" points="59,62 134,36 209,62"/>' +
         '<polyline fill="none" stroke="' + col(edgeCol, st.edge * 1.05) + '" stroke-width="' + st.thick + '" stroke-linecap="round" stroke-linejoin="round" points="59,62 134,88 209,62"/>' +
         '<circle fill="rgba(255,252,240,0.5)" cx="104" cy="58" r="0.9"/><circle fill="rgba(255,252,240,0.5)" cx="150" cy="68" r="0.7"/>' +
@@ -7382,7 +7454,7 @@
     return base * rand(0.75, 1.3);
   }
 
-  /* 束の頁の映り込み。頁ごとに、量の色（淡い白金・金・深い琥珀）を
+  /* 束の頁の映り込み。頁ごとに、量の色（銀青・淡い金・濃い金）を
      持った扁平な菱形を水面へ映し、重なりの形がなんとなく分かるように
      する。菱形は横帯に切って描き、各帯と粒は星の反射と同じく波の
      高さ場（少し遅れて追う hGlow）の傾きで横へずれて明るさが変わる。
@@ -7391,10 +7463,10 @@
      頁が出現・移動している間は補間の途中位置と透明度から描くので、
      映り込みも滑らかに追従する。0件の日は出さない */
   var PAGE_EDGE_RGB = {
-    /* 0 は空白の頁の淡い光、1 ほのか＝白金、2 ともしび＝金、
-       3 かがりび＝深い琥珀 */
+    /* 0 は空白の頁の淡い光、1 ほのか＝銀青、2 ともしび＝淡い金、
+       3 かがりび＝濃い金（月の満ち） */
     0: [255, 224, 176],
-    1: [255, 242, 220], 2: [255, 216, 142], 3: [255, 166, 66]
+    1: [190, 224, 252], 2: [255, 230, 164], 3: [242, 180, 62]
   };
   /* 量から縁の色を引く。量が小数のとき（束の平均など）は隣の量の
      色と混ぜ、警告の赤みにも warnMix でそっと寄せる */
@@ -7435,10 +7507,9 @@
         !stackReflectionPages.length) return;
     var nowMs = t * 1000;
     var n = stackReflectionPages.length;
-    /* 量が大きい頁が多いほど、映り込みは広く・明るく・琥珀色に寄る */
+    /* 量が大きい頁が多いほど、映り込みは広く・明るく、色も濃い金へ寄る */
     var glowNorm = clampV(stackGlowLevel / 1.15, 0, 1);
-    var warmth = clampV((stackAvgAmount - 1) / 2, 0, 1);
-    var poolCol = mixC(mixC([255, 238, 205], [255, 186, 96], warmth), [255, 160, 130], warnMix);
+    var poolCol = mixC([255, 248, 235], pageEdgeRGB(stackAvgAmount || 2), 0.62);
     var glowR = 112 + 54 * glowNorm;
     /* 束全体の浮遊に映り込みもそっと追従する */
     var floatX = reducedMotion ? 0 : Math.sin(t * Math.PI * 2 / 8.3 + 1.3) * 0.7;
@@ -7489,12 +7560,12 @@
       var halfH = Math.max(3.0, stackBoxH * scale * poseScale * 0.070);
       var edgeCol = mixC(PAGE_EDGE_RGB[amount] || PAGE_EDGE_RGB[2],
         [255, 150, 118], warnMix);
-      var faceCol = mixC(edgeCol, [255, 176, 84], 0.35);
+      var faceCol = mixC(edgeCol, [255, 252, 240], 0.22);
       /* 上の頁（新しい頁）の映り込みほど少し濃く */
       var topF = n > 1 ? 0.72 + 0.28 * (page.index / (n - 1)) : 1;
       var baseA = alphaF * density * topF * (0.55 + 0.45 * glowNorm) * relief;
 
-      /* 面と縁は通常合成で描き、琥珀色が白く飛ばないようにする。
+      /* 面と縁は通常合成で描き、量の色が白く飛ばないようにする。
          粒だけ加算合成で瞬かせる */
       ctx.globalCompositeOperation = "source-over";
       /* 菱形の面を横帯に切って描く。帯は左右3つに割り、それぞれ
@@ -7657,11 +7728,16 @@
         var ty = 2 * iu * (my - a.y) + 2 * u * (b.y - my);
         var rAvg = a.r + (b.r - a.r) * u;
         var wdt = rAvg * 2.0, hgt = rAvg * 1.65;
-        ctx.globalAlpha = 0.027 * env * breath;
+        /* 橋の色は、渡る先の玉の色へ少しずつ移る */
         ctx.save();
         ctx.translate(x, y);
         ctx.rotate(Math.atan2(ty, tx));
-        ctx.drawImage(spriteWarm, -wdt / 2, -hgt / 2, wdt, hgt);
+        ctx.globalAlpha = 0.027 * env * breath * (1 - u);
+        ctx.drawImage((spriteOrb[leg + 1] || {}).main || spriteWarm,
+          -wdt / 2, -hgt / 2, wdt, hgt);
+        ctx.globalAlpha = 0.027 * env * breath * u;
+        ctx.drawImage((spriteOrb[leg + 2] || {}).main || spriteWarm,
+          -wdt / 2, -hgt / 2, wdt, hgt);
         ctx.restore();
       }
     }
@@ -7672,7 +7748,6 @@
     if ($("screen-water").hidden || typeof clusters === "undefined") return;
     var geom = waterRingGeom();
     var capY = geom ? geom.top - 16 : H;
-    var col = mixC(palColor("glow"), [255, 150, 118], warnMix);
     /* 映り込みの居場所を先に集め、映り込み同士の間へ淡い
        光のにじみを置いてから、それぞれの映り込みを描く */
     var infos = [];
@@ -7686,7 +7761,7 @@
       var topY = center.y + r + 17;
       var len = Math.min(r * 0.82, capY - topY);
       if (len < 6) return;
-      infos.push({ idx: idx, center: center, r: r, topY: topY, len: len });
+      infos.push({ idx: idx, amount: c.amount, center: center, r: r, topY: topY, len: len });
     });
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
@@ -7706,9 +7781,13 @@
           var wave = waveAt(x, y);
           var rAvg = ia.r + (ib.r - ia.r) * u;
           var wdt = rAvg * 2.1, hgt = 20 + rAvg * 0.16;
-          ctx.globalAlpha = 0.070 * env * breath
+          var linkA = 0.070 * env * breath
             * clampV(wave.bright, 0.4, 1.2);
-          ctx.drawImage(spriteWarm,
+          ctx.globalAlpha = linkA * (1 - u);
+          ctx.drawImage((spriteOrb[leg + 1] || {}).main || spriteWarm,
+            x + wave.off * 0.35 - wdt / 2, y - hgt / 2, wdt, hgt);
+          ctx.globalAlpha = linkA * u;
+          ctx.drawImage((spriteOrb[leg + 2] || {}).main || spriteWarm,
             x + wave.off * 0.35 - wdt / 2, y - hgt / 2, wdt, hgt);
         }
       }
@@ -7716,6 +7795,8 @@
     }
     infos.forEach(function (info) {
       var idx = info.idx, center = info.center;
+      /* 映り込みの色も玉の色に合わせる（水の暖色を少しだけ残す） */
+      var col = mixC(pageEdgeRGB(info.amount), palColor("glow"), 0.22);
       var r = info.r, topY = info.topY, len = info.len;
       var rows = 7;
       for (var row = 0; row < rows; row++) {
@@ -7773,6 +7854,7 @@
     /* 昇る光の塊。量が大きいほど大きく明るい */
     var light = document.createElement("div");
     light.className = "fly-light";
+    light.setAttribute("data-amount", String(amount));
     light.setAttribute("aria-hidden", "true");
     var lightSize = 56 + amount * 18;
     light.style.width = lightSize + "px";
@@ -7822,14 +7904,14 @@
         light.style.opacity = String(Math.min(1, q / 0.14));
         /* 光の跡に尾が残り、小さな粒がこぼれて昇る */
         if (q > 0.03) {
-          trails.push({ x: x + rand(-4, 4), y: y + rand(-4, 4), r: 2.4 + amount * 0.7, life: 0, maxLife: 0.6 });
+          trails.push({ x: x + rand(-4, 4), y: y + rand(-4, 4), r: 2.4 + amount * 0.7, life: 0, maxLife: 0.6, amount: amount });
           if (trails.length > 180) trails.shift();
           if (Math.random() < 0.6) {
             sparks.push({
               x: x + rand(-9, 9), y: y + rand(-6, 10),
               vx: rand(-9, 9), vy: rand(-52, -20),
               r: rand(0.8, 1.9), life: 0, maxLife: rand(0.5, 1.0),
-              warm: true
+              warm: true, amount: amount
             });
             if (sparks.length > 700) sparks.splice(0, sparks.length - 700);
           }
@@ -7857,11 +7939,11 @@
             updatePageMotion(now);
           }
           /* 弾ける粒の数も量で変える */
-          burst(to.x, to.y, 8 + amount * 6, 62 + amount * 12);
+          burst(to.x, to.y, 8 + amount * 6, 62 + amount * 12, amount);
           /* 光が着いた場所へ小さな波紋の輪を落とす。束は空にあるので
              水面の波紋とは別に輪を描き、真下の水面にもそっと波紋を落とす */
-          rings.push({ x: to.x, y: to.y, life: 0, maxLife: 0.95, amount: amount, delay: 0 });
-          rings.push({ x: to.x, y: to.y, life: 0, maxLife: 0.95, amount: amount, delay: 0.16 });
+          rings.push({ x: to.x, y: to.y, life: 0, maxLife: 0.95, amount: amount, tinted: true, delay: 0 });
+          rings.push({ x: to.x, y: to.y, life: 0, maxLife: 0.95, amount: amount, tinted: true, delay: 0.16 });
           addRipple(to.x, horizonY + waterDepth() * 0.10, 0.20 + amount * 0.13);
         }
         /* 光は横に広がって薄くなり、浮いてくる頁に溶けていく */
@@ -10755,9 +10837,12 @@
     trails = trails.filter(function (p) { p.life += dt; return p.life < p.maxLife; });
     trails.forEach(function (p) {
       var fade = 1 - p.life / p.maxLife;
+      var trailCol = p.amount != null
+        ? mixC(pageEdgeRGB(p.amount), [255, 252, 240], 0.3)
+        : palColor("glow");
       var g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 3.2);
-      g.addColorStop(0, rgba(palColor("glow"), 0.5 * fade));
-      g.addColorStop(1, rgba(palColor("glow"), 0));
+      g.addColorStop(0, rgba(trailCol, 0.5 * fade));
+      g.addColorStop(1, rgba(trailCol, 0));
       ctx.fillStyle = g;
       ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 3.2, 0, Math.PI * 2); ctx.fill();
     });
@@ -10847,11 +10932,19 @@
         tw = 0.80 + 0.20 * Math.sin(t * 1.6 + m.sway * 2);
       }
       var mr = Math.max(0.01, m.r * 4 * disp.r);
+      /* 玉の間を渡る粒は、渡る先の玉の色へ少しずつ寄る */
+      var moteCol = palColor("glow");
+      if (disp.ferryU != null) {
+        moteCol = mixC(
+          mixC(pageEdgeRGB(disp.ferryLeg + 1), pageEdgeRGB(disp.ferryLeg + 2),
+            disp.ferryU),
+          [255, 252, 240], 0.35);
+      }
       var g = ctx.createRadialGradient(disp.x, disp.y, 0,
         disp.x, disp.y, mr);
-      g.addColorStop(0, rgba(palColor("glow"),
+      g.addColorStop(0, rgba(moteCol,
         Math.min(1, m.alpha * tw * (1 + reliefPulse * 0.9) * disp.alpha)));
-      g.addColorStop(1, rgba(palColor("glow"), 0));
+      g.addColorStop(1, rgba(moteCol, 0));
       ctx.fillStyle = g;
       ctx.beginPath(); ctx.arc(disp.x, disp.y, mr, 0, Math.PI * 2);
       ctx.fill();
@@ -11219,7 +11312,7 @@
     refresh();
     var counts = { 1: 22, 2: 46, 3: 84 };
     var powers = { 1: 105, 2: 150, 3: 205 };
-    burst(c.x, c.y, counts[amount], powers[amount]);
+    burst(c.x, c.y, counts[amount], powers[amount], amount);
     addRipple(c.x, c.y + 26, amount * 0.55);
     triggerRecordBreath();
     if (!flyToStack(c, index, amount, ghostGen)) {
@@ -16623,7 +16716,7 @@
       html += '<div class="review-row">' +
         '<span class="cal-dot a' + amount + '" aria-hidden="true"></span>' +
         "<span>" + AMOUNT_NAMES[amount] + "</span>" +
-        '<span class="review-bar" aria-hidden="true"><i style="width:' + share + '%"></i></span>' +
+        '<span class="review-bar a' + amount + '" aria-hidden="true"><i style="width:' + share + '%"></i></span>' +
         '<span class="review-count">' + sum.counts[amount] + "件</span></div>";
     });
     html += "</div>";
@@ -17135,7 +17228,7 @@
     amountBell(amount, isNew ? nth : 1);
     if (isNew) maybePlayStreakMilestone(streakBeforeSheet);
     triggerRecordBreath();
-    burst(W / 2, H * 0.45, amount === 3 ? 70 : amount === 2 ? 44 : 22, 170);
+    burst(W / 2, H * 0.45, amount === 3 ? 70 : amount === 2 ? 44 : 22, 170, amount);
     addRipple(W / 2, H * 0.58, amount * 0.6);
     if (wasWarned && !isWarnedNow()) celebrateRelief(W / 2, H * 0.45);
     toast("光を保存しました");
